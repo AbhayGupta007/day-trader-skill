@@ -403,6 +403,15 @@ def write_cards():
         doc["findings"].append("Machine learning on 1h/15m candles (40+ features, monthly walk-forward) predicts the next "
                                "candle 53-55% right (58-59% when confident), but flipping long/short on it is wiped out "
                                "by fees and slippage; breakeven needs ~64-65% on 1h, and even 70% loses on 15m.")
+    sw = [os.path.join(os.path.dirname(HERE), "research", f"swing_study_{tf}.json") for tf in ("4h", "1d")]
+    if any(os.path.exists(p) for p in sw):
+        doc["findings"].append("Turning-point model (swings of 5%/10% on 4h/1d, monthly walk-forward): knows the current "
+                               "swing's direction 59-66% of the time but cannot predict how far a move goes (correlation "
+                               "~0). Long/short loses everywhere; long-or-flat on BTC daily matches buy and hold before "
+                               "tax but ~26 taxed trades a year bring it to about zero.")
+        doc["findings"].append("Valuation (Mayer multiple) alone hurts; the 200-day regime rule plus a 50% trim above "
+                               "Mayer 2.4 matched buy and hold on return (+22.4% vs +23.6%/yr, 2018-2026, after tax) with "
+                               "a -54% instead of -77% worst drawdown.")
     rb = json.load(open(ROBUST)) if os.path.exists(ROBUST) else None
     if rb:
         g, bh = rb["grid"], rb["btc_buy_hold"]

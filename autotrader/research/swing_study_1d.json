@@ -1,0 +1,278 @@
+[
+ {
+  "symbol": "BTCUSDT",
+  "tf": "1d",
+  "bars": 3345,
+  "swings": 158,
+  "threshold_pct": 10.0,
+  "fit_seconds": 88,
+  "test_span": [
+   "2019-08-12",
+   "2026-11-12"
+  ],
+  "direction_accuracy_pct": 65.95579682047305,
+  "remaining_move_corr": 0.0704445303615428,
+  "avg_swing_pct": 28.48962494943157,
+  "buy_hold_after_tax_cagr_pct": 23.72910039459839,
+  "strategies": {
+   "longshort th=0.05 k=3": {
+    "trades": 374,
+    "gross_cagr_pct": 14.697993372799111,
+    "after_costs_cagr_pct": 2.531087635298701,
+    "after_tax_cagr_pct": -26.8425645767402,
+    "max_drawdown_pct": -93.80384184171366,
+    "trades_per_day": 0.14118535296338242,
+    "in_market_pct": 81.91489361702128,
+    "trades_per_week": 0.9882974707436769
+   },
+   "longshort th=0.05 k=6": {
+    "trades": 367,
+    "gross_cagr_pct": 12.489193727068514,
+    "after_costs_cagr_pct": 0.6847134292279788,
+    "after_tax_cagr_pct": -27.821384821316585,
+    "max_drawdown_pct": -94.47478898599263,
+    "trades_per_day": 0.1385428463571159,
+    "in_market_pct": 81.4969604863222,
+    "trades_per_week": 0.9697999244998112
+   },
+   "longshort th=0.1 k=3": {
+    "trades": 350,
+    "gross_cagr_pct": 9.65656201766043,
+    "after_costs_cagr_pct": -1.39910599304367,
+    "after_tax_cagr_pct": -28.734297917484085,
+    "max_drawdown_pct": -94.89432215715722,
+    "trades_per_day": 0.1321253303133258,
+    "in_market_pct": 79.63525835866263,
+    "trades_per_week": 0.9248773121932805
+   },
+   "longshort th=0.1 k=6": {
+    "trades": 346,
+    "gross_cagr_pct": 8.069374977323251,
+    "after_costs_cagr_pct": -2.755420343589876,
+    "after_tax_cagr_pct": -29.53374150130098,
+    "max_drawdown_pct": -95.37653646309717,
+    "trades_per_day": 0.13061532653831634,
+    "in_market_pct": 79.33130699088146,
+    "trades_per_week": 0.9143072857682144
+   },
+   "longshort th=0.15 k=3": {
+    "trades": 325,
+    "gross_cagr_pct": 7.129310206490658,
+    "after_costs_cagr_pct": -3.168813058102926,
+    "after_tax_cagr_pct": -28.816284430080476,
+    "max_drawdown_pct": -94.7425513521657,
+    "trades_per_day": 0.1226878067195168,
+    "in_market_pct": 77.3176291793313,
+    "trades_per_week": 0.8588146470366176
+   },
+   "longshort th=0.15 k=6": {
+    "trades": 321,
+    "gross_cagr_pct": 7.194085438138953,
+    "after_costs_cagr_pct": -3.036479519857682,
+    "after_tax_cagr_pct": -28.709354013084354,
+    "max_drawdown_pct": -94.78722975178698,
+    "trades_per_day": 0.12117780294450736,
+    "in_market_pct": 77.08966565349544,
+    "trades_per_week": 0.8482446206115515
+   },
+   "longflat th=0.05 k=3": {
+    "trades": 198,
+    "gross_cagr_pct": 29.217322019874015,
+    "after_costs_cagr_pct": 24.373295245700135,
+    "after_tax_cagr_pct": -1.2244161179717161,
+    "max_drawdown_pct": -70.52861304053478,
+    "trades_per_day": 0.07474518686296716,
+    "in_market_pct": 53.00151975683891,
+    "trades_per_week": 0.5232163080407701
+   },
+   "longflat th=0.05 k=6": {
+    "trades": 194,
+    "gross_cagr_pct": 27.712324193851945,
+    "after_costs_cagr_pct": 23.019635956409946,
+    "after_tax_cagr_pct": -2.0651156542089377,
+    "max_drawdown_pct": -72.45846701725603,
+    "trades_per_day": 0.07323518308795772,
+    "in_market_pct": 52.735562310030396,
+    "trades_per_week": 0.512646281615704
+   },
+   "longflat th=0.1 k=3": {
+    "trades": 184,
+    "gross_cagr_pct": 28.76580508775246,
+    "after_costs_cagr_pct": 24.273988468280972,
+    "after_tax_cagr_pct": -0.6934421970657967,
+    "max_drawdown_pct": -68.95076908581498,
+    "trades_per_day": 0.06946017365043412,
+    "in_market_pct": 51.899696048632215,
+    "trades_per_week": 0.4862212155530389
+   },
+   "longflat th=0.1 k=6": {
+    "trades": 181,
+    "gross_cagr_pct": 27.134472194836224,
+    "after_costs_cagr_pct": 22.77061512535772,
+    "after_tax_cagr_pct": -1.6594492540269234,
+    "max_drawdown_pct": -71.36783166071056,
+    "trades_per_day": 0.06832767081917705,
+    "in_market_pct": 51.671732522796354,
+    "trades_per_week": 0.47829369573423935
+   },
+   "longflat th=0.15 k=3": {
+    "trades": 171,
+    "gross_cagr_pct": 24.41187888447709,
+    "after_costs_cagr_pct": 20.373535581175183,
+    "after_tax_cagr_pct": -2.505821477383907,
+    "max_drawdown_pct": -69.478861948712,
+    "trades_per_day": 0.06455266138165346,
+    "in_market_pct": 50.41793313069909,
+    "trades_per_week": 0.4518686296715742
+   },
+   "longflat th=0.15 k=6": {
+    "trades": 168,
+    "gross_cagr_pct": 24.715125023200414,
+    "after_costs_cagr_pct": 20.736814224951416,
+    "after_tax_cagr_pct": -2.211591082149844,
+    "max_drawdown_pct": -68.98101996743733,
+    "trades_per_day": 0.06342015855039637,
+    "in_market_pct": 50.26595744680851,
+    "trades_per_week": 0.4439411098527746
+   }
+  }
+ },
+ {
+  "symbol": "ETHUSDT",
+  "tf": "1d",
+  "bars": 3345,
+  "swings": 224,
+  "threshold_pct": 10.0,
+  "fit_seconds": 88,
+  "test_span": [
+   "2019-08-12",
+   "2026-11-12"
+  ],
+  "direction_accuracy_pct": 59.17022101589764,
+  "remaining_move_corr": -0.06126018277641772,
+  "avg_swing_pct": 28.658202538968762,
+  "buy_hold_after_tax_cagr_pct": 30.71873477193727,
+  "strategies": {
+   "longshort th=0.05 k=3": {
+    "trades": 463,
+    "gross_cagr_pct": -39.702501526866705,
+    "after_costs_cagr_pct": -46.68425842751337,
+    "after_tax_cagr_pct": -64.43335951713047,
+    "max_drawdown_pct": -99.95254309091737,
+    "trades_per_day": 0.1747829369573424,
+    "in_market_pct": 75.94984802431611,
+    "trades_per_week": 1.2234805587013968
+   },
+   "longshort th=0.05 k=6": {
+    "trades": 451,
+    "gross_cagr_pct": -41.285751950509045,
+    "after_costs_cagr_pct": -47.90122411635167,
+    "after_tax_cagr_pct": -64.74952807450303,
+    "max_drawdown_pct": -99.9555209616966,
+    "trades_per_day": 0.1702529256323141,
+    "in_market_pct": 75.11398176291793,
+    "trades_per_week": 1.1917704794261987
+   },
+   "longshort th=0.1 k=3": {
+    "trades": 429,
+    "gross_cagr_pct": -36.775032835897115,
+    "after_costs_cagr_pct": -43.63370966450706,
+    "after_tax_cagr_pct": -61.46683862053717,
+    "max_drawdown_pct": -99.91779179834572,
+    "trades_per_day": 0.16194790486976218,
+    "in_market_pct": 73.40425531914893,
+    "trades_per_week": 1.1336353340883352
+   },
+   "longshort th=0.1 k=6": {
+    "trades": 416,
+    "gross_cagr_pct": -38.35091340512983,
+    "after_costs_cagr_pct": -44.831994371864944,
+    "after_tax_cagr_pct": -61.74814527015792,
+    "max_drawdown_pct": -99.92428394223128,
+    "trades_per_day": 0.15704039260098152,
+    "in_market_pct": 72.53039513677811,
+    "trades_per_week": 1.0992827482068706
+   },
+   "longshort th=0.15 k=3": {
+    "trades": 392,
+    "gross_cagr_pct": -37.11766319053053,
+    "after_costs_cagr_pct": -43.49463811526325,
+    "after_tax_cagr_pct": -59.86513065770862,
+    "max_drawdown_pct": -99.88551090430158,
+    "trades_per_day": 0.14798036995092487,
+    "in_market_pct": 69.83282674772036,
+    "trades_per_week": 1.0358625896564742
+   },
+   "longshort th=0.15 k=6": {
+    "trades": 381,
+    "gross_cagr_pct": -37.543674156131026,
+    "after_costs_cagr_pct": -43.687296383328714,
+    "after_tax_cagr_pct": -59.64251651162815,
+    "max_drawdown_pct": -99.88423808251382,
+    "trades_per_day": 0.1438278595696489,
+    "in_market_pct": 69.11094224924013,
+    "trades_per_week": 1.0067950169875424
+   },
+   "longflat th=0.05 k=3": {
+    "trades": 250,
+    "gross_cagr_pct": 1.4927084785710365,
+    "after_costs_cagr_pct": -3.2873388845824913,
+    "after_tax_cagr_pct": -27.597543776591195,
+    "max_drawdown_pct": -96.25266774406172,
+    "trades_per_day": 0.09437523593808984,
+    "in_market_pct": 52.92553191489362,
+    "trades_per_week": 0.6606266515666289
+   },
+   "longflat th=0.05 k=6": {
+    "trades": 247,
+    "gross_cagr_pct": -0.5738200803532489,
+    "after_costs_cagr_pct": -5.201675259539473,
+    "after_tax_cagr_pct": -28.644185973779013,
+    "max_drawdown_pct": -96.56089606160917,
+    "trades_per_day": 0.09324273310683277,
+    "in_market_pct": 52.545592705167174,
+    "trades_per_week": 0.6526991317478295
+   },
+   "longflat th=0.1 k=3": {
+    "trades": 234,
+    "gross_cagr_pct": 0.8112905396398196,
+    "after_costs_cagr_pct": -3.639607143263579,
+    "after_tax_cagr_pct": -26.61280869866317,
+    "max_drawdown_pct": -95.8200239249245,
+    "trades_per_day": 0.08833522083805209,
+    "in_market_pct": 51.671732522796354,
+    "trades_per_week": 0.6183465458663646
+   },
+   "longflat th=0.1 k=6": {
+    "trades": 230,
+    "gross_cagr_pct": -1.1062349724964005,
+    "after_costs_cagr_pct": -5.399480122044187,
+    "after_tax_cagr_pct": -27.560746919507253,
+    "max_drawdown_pct": -96.16383837878493,
+    "trades_per_day": 0.08682521706304266,
+    "in_market_pct": 51.253799392097264,
+    "trades_per_week": 0.6077765194412986
+   },
+   "longflat th=0.15 k=3": {
+    "trades": 218,
+    "gross_cagr_pct": -5.346044678587091,
+    "after_costs_cagr_pct": -9.245315631204265,
+    "after_tax_cagr_pct": -29.305578174462,
+    "max_drawdown_pct": -96.15352130592734,
+    "trades_per_day": 0.08229520573801434,
+    "in_market_pct": 49.69604863221885,
+    "trades_per_week": 0.5760664401661004
+   },
+   "longflat th=0.15 k=6": {
+    "trades": 214,
+    "gross_cagr_pct": -6.378141999123277,
+    "after_costs_cagr_pct": -10.165580861896462,
+    "after_tax_cagr_pct": -29.796628709659267,
+    "max_drawdown_pct": -96.31196686233694,
+    "trades_per_day": 0.08078520196300491,
+    "in_market_pct": 49.316109422492396,
+    "trades_per_week": 0.5654964137410344
+   }
+  }
+ }
+]

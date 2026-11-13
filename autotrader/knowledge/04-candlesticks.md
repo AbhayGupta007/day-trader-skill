@@ -14,7 +14,7 @@ and moved 3.20% on average either way. A pattern is only useful if it beats that
 | bearish engulfing | bearish | 2,588 | 47.7% | -0.18% |
 | hammer | bullish | 867 | 44.8% | -0.58% |
 | shooting star | bearish | 556 | 54.3% | +0.06% |
-| doji | neutral | 6,281 | n/a | 3.06% (size, either way) |
+| doji | neutral | 6,280 | n/a | 3.06% (size, either way) |
 | morning star | bullish | 905 | 48.3% | +0.07% |
 | evening star | bearish | 966 | 48.9% | -0.15% |
 | inside bar | neutral | 10,535 | n/a | 3.13% (size, either way) |

@@ -65,6 +65,14 @@ Research findings so far (all on Binance history, costs included):
     direction 53-55% out of sample (58-59% when confident) but every variant is wiped
     out by costs; breakeven needs ~64-65% on 1h; on 15m even 70% loses.
 
+11. Valuation (Mayer multiple, 2018-2026, fair span): regime rule + 50% trim above
+    Mayer 2.4 = +22.4%/yr after tax with -54% max DD vs buy and hold +23.6%, -77%.
+    Best risk-adjusted result so far (not statistically proven).
+12. Turning-point model (the owner's idea: predict swing direction and extent, trade
+    whole swings): direction 59-66% right, but the remaining move is unpredictable
+    (correlation ~0). Long/short loses everywhere; long-or-flat BTC daily matches buy and
+    hold before tax but ~26 taxed trades/yr bring it to ~0.
+
 Implication: the data favours a **slow** bot (a few trades a year per idea), not a
 day-trader. The automatic loop (Phases 3-4) will be built around regime allocation
 first, in watch-only mode, while research continues.
