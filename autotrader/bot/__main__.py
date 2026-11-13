@@ -1,0 +1,70 @@
+"""python -m autotrader.bot <command>
+
+  tick [--mode watch|demo] [--no-brain]   run one decision cycle (default: watch, brain on)
+  status                                  the bot's ledger and last decision
+  journal [-n 10]                         recent decisions
+  seal                                    fingerprint the locked guard after a human reviewed the limits
+  stop | resume                           kill switch: block (or allow) new entries
+"""
+
+import argparse
+import json
+import os
+import sys
+
+from . import guard
+from .loop import bot_dir, load_cfg, load_state, tick
+from .skills import tc as load_tc
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("cmd", choices=["tick", "status", "journal", "seal", "stop", "resume"])
+    p.add_argument("--mode", choices=["watch", "demo"])
+    p.add_argument("--no-brain", action="store_true")
+    p.add_argument("-n", type=int, default=10)
+    a = p.parse_args(argv)
+    os.environ.setdefault("TRADER_DIR", os.path.join(os.path.dirname(os.path.dirname(guard.HERE)), "trader"))
+    tc = load_tc()
+    d = bot_dir(tc)
+    if a.cmd == "seal":
+        print(json.dumps(guard.seal(), indent=2))
+        print("Sealed. The bot refuses to trade if guard.py or limits.locked.json change without a new seal.")
+        return 0
+    if a.cmd in ("stop", "resume"):
+        os.makedirs(d, exist_ok=True)
+        path = os.path.join(d, "STOP")
+        if a.cmd == "stop":
+            open(path, "w").write("kill switch on\n")
+            print("Kill switch ON: the bot will not open or add to positions (it can still sell).")
+        else:
+            if os.path.exists(path):
+                os.remove(path)
+            print("Kill switch OFF.")
+        return 0
+    if a.cmd == "status":
+        cfg = load_cfg(tc)
+        st = load_state(tc, cfg)
+        print(json.dumps({k: st[k] for k in ("cash", "qty", "avg_cost", "peak_equity", "realised_pnl", "tax_estimate",
+                                             "regime_on", "stop_order_id") if k in st}, indent=2))
+        rp = os.path.join(d, "last_report.md")
+        if os.path.exists(rp):
+            print("\n" + open(rp).read())
+        return 0
+    if a.cmd == "journal":
+        path = os.path.join(d, "journal.jsonl")
+        if not os.path.exists(path):
+            print("No journal yet.")
+            return 0
+        for line in open(path).read().splitlines()[-a.n:]:
+            r = json.loads(line)
+            f = r["final"]
+            print(tc.fmt_ms(r["ts"]), r["mode"], f["kind"].upper(), f"{f.get('value', 0):.2f}", "-", f.get("note", ""))
+        return 0
+    rec, report = tick(mode=a.mode, use_brain=not a.no_brain)
+    print(report)
+    return 1 if rec["errors"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

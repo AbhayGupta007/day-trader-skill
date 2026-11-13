@@ -1,0 +1,10 @@
+[Unit]
+Description=autotrader daily tick (watch/demo mode, see autotrader/bot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/mnt/data/Insta bot/day-trader-skill
+ExecStart="/mnt/data/Insta bot/day-trader-skill/autotrader/.venv/bin/python" -m autotrader.bot tick
+TimeoutStartSec=900

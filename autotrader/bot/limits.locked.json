@@ -1,0 +1,13 @@
+{
+  "_note": "LOCKED. Only a human edits this file, then re-seals with: python -m autotrader.bot seal. The AI never changes it.",
+  "allowed_modes": ["watch", "demo"],
+  "allowed_symbols": ["BTCUSDT", "ETHUSDT"],
+  "max_alloc_pct": 60,
+  "disaster_stop_min_pct": 5,
+  "disaster_stop_max_pct": 30,
+  "max_order_pct": 60,
+  "max_orders_per_day": 4,
+  "max_drawdown_pct": 25,
+  "max_leverage": 1,
+  "brain_may_increase_size": false
+}

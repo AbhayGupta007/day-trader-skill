@@ -58,3 +58,24 @@ def filter_by_regime(sig, regime):
     s.side[(s.side > 0) & (regime != 1)] = 0
     s.side[(s.side < 0) & (regime != -1)] = 0
     return s
+
+
+def sma_band_state(closes, n=200, band=0.02):
+    """Hysteresis regime on one series: turns ON when the close is more than
+    `band` above its n-period SMA, OFF when more than `band` below, otherwise
+    keeps its last state. Returns (on: bool array, sma: array). Causal."""
+    c = np.asarray(closes, float)
+    m = np.full(len(c), np.nan)
+    if len(c) >= n:
+        cs = np.cumsum(np.insert(c, 0, 0.0))
+        m[n - 1:] = (cs[n:] - cs[:-n]) / n
+    on = np.zeros(len(c), bool)
+    state = False
+    for d in range(len(c)):
+        if np.isfinite(m[d]):
+            if not state and c[d] > m[d] * (1 + band):
+                state = True
+            elif state and c[d] < m[d] * (1 - band):
+                state = False
+        on[d] = state
+    return on, m

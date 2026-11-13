@@ -14,8 +14,16 @@ Status (2026-11-13, branch `crypto`):
   (`autotrader/knowledge/cards.json`) for the brain.
 - **All 11 skills ported to crypto** and verified on Binance Demo (spot long, perp
   short, OCO and algo stops).
-- **Phase 4 ~35%** (execution layer done; loop, locked guard, reconciliation, drills left).
-- Phases 3, 5-8 not started.
+- **Phase 3 v1 done** (`autotrader/bot/brain.py`): Claude via the Claude Code CLI
+  (subscription, tools disabled, JSON schema) reviews each daily decision with the
+  market context, strategy cards and findings; it can only follow, reduce or veto an
+  entry (enforced in code); falls back to rules if unavailable.
+- **Phase 4 ~65%** (`autotrader/bot/`): daily tick using the skills (data, scanner,
+  analyst, whales, news, exit, guard, broker, alerts), the BTC regime rule, a locked
+  fingerprinted guard (kill switch, drawdown breaker, limits), its own ledger,
+  journal and plain-language reports, watch and demo modes, systemd timer files.
+  Left: reconciliation against Binance on start, failure drills, demo soak test.
+- Phases 5-8 not started.
 
 Research findings so far (all on Binance history, costs included):
 1. No strategy has passed the gate. Every card is `no_edge`.

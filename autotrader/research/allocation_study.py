@@ -25,6 +25,7 @@ import numpy as np
 from ..backtest.allocation import run_allocation, stats
 from ..core import resample
 from ..data import get_bars, get_funding
+from ..regime import sma_band_state
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "allocation_study.json")
@@ -69,18 +70,8 @@ def summary(res, t, c_btc=None):
 # ---------------------------------------------------------------- 1. regime allocation
 
 def regime_onoff(c, n, band=0.02):
-    m = sma(c, n)
-    on = np.zeros(len(c), bool)
-    state = False
-    for d in range(len(c)):
-        if not np.isfinite(m[d]):
-            continue
-        if not state and c[d] > m[d] * (1 + band):
-            state = True
-        elif state and c[d] < m[d] * (1 - band):
-            state = False
-        on[d] = state
-    return on
+    """Same function the live bot uses (autotrader.regime.sma_band_state)."""
+    return sma_band_state(c, n, band)[0]
 
 
 def study_regime(t, o, c, rng):

@@ -1,0 +1,57 @@
+# The bot
+
+One daily decision cycle that uses the 11 skills, the only strategy that has
+survived testing so far (hold BTC above its 200-day average, else USDT), the
+Claude brain (follow / reduce / veto entries only) and a locked guard.
+
+```bash
+PY=autotrader/.venv/bin/python
+$PY -m autotrader.bot tick                 # one cycle, watch mode (no orders), brain on
+$PY -m autotrader.bot tick --no-brain
+$PY -m autotrader.bot tick --mode demo     # real orders on Binance Demo (needs .env demo keys)
+$PY -m autotrader.bot status               # ledger + last report
+$PY -m autotrader.bot journal -n 20        # recent decisions
+$PY -m autotrader.bot stop | resume        # kill switch for new entries
+$PY -m autotrader.bot seal                 # after a HUMAN edits limits.locked.json
+```
+
+Files (all under `trader/bot/`, git-ignored): `config.json` (optional
+overrides), `state.json` (the bot's own ledger), `journal.jsonl` (every input,
+decision and result), `reports/YYYY-MM-DD.md`, `last_report.md`, `STOP`.
+
+## Config (`trader/bot/config.json`, all optional)
+
+| key | default | meaning |
+| --- | --- | --- |
+| mode | watch | watch = decide and log only; demo = Binance Demo orders |
+| capital | 1000 | USDT the bot manages (its own ledger, separate from manual trades) |
+| alloc_fraction | 0.5 | share of its capital in BTC when the regime is on |
+| sma_n / band | 200 / 0.02 | the regime rule |
+| disaster_stop_pct | 15 | exchange-side stop under the position while the bot is off |
+| use_brain / brain_daily_calls | true / 3 | the Claude review and its daily budget |
+| notify | true | desktop notification when something happens |
+
+## Safety design
+
+- **Locked guard** (`guard.py`, `limits.locked.json`): fingerprinted; if either
+  changes without `seal`, the bot drops to watch mode. Spot only, no leverage,
+  whitelist, max allocation, max order, required disaster stop, orders per day,
+  kill switch, drawdown breaker. Exits are never blocked.
+- **Brain** can only follow, reduce or veto an entry. Code enforces it.
+- **News veto** blocks new entries on a hack or outage naming the coin or
+  Binance, or a stablecoin depeg. Never blocks exits.
+- **Live trading is not allowed** by the locked limits. Adding it is a human edit
+  plus a new seal, after the readiness gates in AUTONOMOUS_PLAN.md.
+
+## Run it every day (optional, your decision)
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp autotrader/bot/deploy/autotrader-bot.* ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now autotrader-bot.timer
+systemctl --user list-timers autotrader-bot.timer      # next run
+journalctl --user -u autotrader-bot.service            # logs
+```
+
+`Persistent=true` runs a missed tick at the next boot if the PC was off.

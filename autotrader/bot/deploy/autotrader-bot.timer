@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the autotrader tick daily after the 00:00 UTC candle close
+
+[Timer]
+OnCalendar=*-*-* 00:10:00 UTC
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target
