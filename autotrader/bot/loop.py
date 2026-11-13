@@ -19,6 +19,7 @@ The bot runs its own small ledger (`capital` USDT plus the BTC it bought), so
 it never touches positions opened by hand on the same account.
 """
 
+import fcntl
 import json
 import os
 import time
@@ -26,7 +27,7 @@ import time
 import numpy as np
 
 from ..regime import sma_band_state
-from . import brain, guard
+from . import brain, guard, safety
 from .skills import skill, tc as load_tc
 
 DEFAULTS = {
@@ -229,13 +230,27 @@ def shadow_fill(st, act, price):
     return {"filled_qty": qty, "fill_price": price, "fee": qty * price * FEE, "gain": gain}
 
 
-def demo_execute(cfg, st, act, stop_price, tc):
-    """Demo mode: real orders on Binance Demo spot, with an exchange-side stop."""
+def exchange_client(tc):
+    """The real Binance Demo/live client (tests pass a fake instead)."""
+    return skill("broker").Binance(tc.load_config(), "spot")
+
+
+def demo_execute(cfg, st, act, stop_price, tc, bx=None, flt=None):
+    """Demo mode: real orders on Binance, ending in a known, protected state.
+
+    Buy: market buy (recovered by client id if the request fails in transit),
+    then the disaster stop with retries; if the stop cannot be placed, the
+    bought quantity is sold back so nothing is left unprotected.
+    Sell: cancel the stop, market sell, re-protect any remainder.
+    """
     broker = skill("broker")
-    bx = broker.Binance(tc.load_config(), "spot")
+    bx = bx or exchange_client(tc)
     sym = cfg["symbol"]
-    flt = tc.filters(sym, "spot")
-    dec = tc._dec(flt["step"])
+    base = tc.base_asset(sym)
+    flt = flt or tc.filters(sym, "spot")
+    dec, tdec = tc._dec(flt["step"]), tc._dec(flt["tick"])
+    price = act["price"]
+    out = {}
     if st.get("stop_order_id"):
         try:
             bx.call("DELETE", "/api/v3/order", {"symbol": sym, "orderId": st["stop_order_id"]})
@@ -243,55 +258,85 @@ def demo_execute(cfg, st, act, stop_price, tc):
             if e.code != -2011:                                   # -2011: already gone (filled or cancelled)
                 raise
         st["stop_order_id"] = None
-    price = act["price"]
+    stamp = int(time.time() * 1000)
     if act["kind"] == "buy":
-        qty = tc.round_step(act["value"] / price, flt["step"], "down")
+        qty = tc.round_step(min(act["value"], st["cash"] / (1 + FEE)) / price, flt["step"], "down")
         if qty * price < flt["min_notional"]:
             return {"skipped": "below Binance's minimum order"}
-        res = bx.call("POST", "/api/v3/order", {"symbol": sym, "side": "BUY", "type": "MARKET",
-                                                "quantity": f"{qty:.{dec}f}", "newOrderRespType": "FULL",
-                                                "newClientOrderId": f"atbot-buy-{int(time.time())}"})
-        got = float(res["executedQty"]) - sum(float(f["commission"]) for f in res.get("fills", [])
-                                              if f["commissionAsset"] == tc.base_asset(sym))
-        spent = float(res["cummulativeQuoteQty"]) + sum(float(f["commission"]) for f in res.get("fills", [])
+        res = safety.post_order(bx, broker, {"symbol": sym, "side": "BUY", "type": "MARKET",
+                                             "quantity": f"{qty:.{dec}f}", "newOrderRespType": "FULL",
+                                             "newClientOrderId": f"atbot-buy-{stamp}"})
+        fills = safety.fills_of(bx, res, sym)
+        got = float(res["executedQty"]) - sum(float(f["commission"]) for f in fills if f["commissionAsset"] == base)
+        spent = float(res["cummulativeQuoteQty"]) + sum(float(f["commission"]) for f in fills
                                                          if f["commissionAsset"] == cfg.get("quote", "USDT"))
-        st["avg_cost"] = (st["avg_cost"] * st["qty"] + spent) / (st["qty"] + got)
-        st["qty"] += got
-        st["cash"] -= spent
-        fill = {"filled_qty": got, "fill_price": spent / max(got, 1e-12), "order_id": res["orderId"]}
-    else:
-        qty = st["qty"] if act.get("all") else min(st["qty"], act["value"] / price)
-        qty = tc.round_step(qty, flt["step"], "down")
+        if got > 0:
+            st["avg_cost"] = (st["avg_cost"] * st["qty"] + spent) / (st["qty"] + got)
+            st["qty"] += got
+            st["cash"] -= spent
+        out = {"filled_qty": got, "fill_price": spent / max(got, 1e-12), "order_id": res.get("orderId"),
+               "recovered_after_network_error": bool(res.get("_recovered"))}
+    elif act["kind"] == "sell":
+        want = st["qty"] if act.get("all") else min(st["qty"], act["value"] / price)
+        qty = tc.round_step(want, flt["step"], "down")
         if qty * price < flt["min_notional"]:
             return {"skipped": "below Binance's minimum order"}
-        res = bx.call("POST", "/api/v3/order", {"symbol": sym, "side": "SELL", "type": "MARKET",
-                                                "quantity": f"{qty:.{dec}f}", "newOrderRespType": "FULL",
-                                                "newClientOrderId": f"atbot-sell-{int(time.time())}"})
-        sold = float(res["executedQty"])
-        proceeds = float(res["cummulativeQuoteQty"]) - sum(float(f["commission"]) for f in res.get("fills", [])
-                                                            if f["commissionAsset"] == cfg.get("quote", "USDT"))
-        gain = proceeds - sold * st["avg_cost"]
-        st["cash"] += proceeds
-        st["qty"] -= sold
-        st["realised_pnl"] += gain
-        st["tax_estimate"] += 0.30 * gain if gain > 0 else 0.0
-        if st["qty"] <= 1e-12:
-            st["qty"], st["avg_cost"] = 0.0, 0.0
-        fill = {"filled_qty": sold, "fill_price": proceeds / max(sold, 1e-12), "order_id": res["orderId"], "gain": gain}
+        res = safety.post_order(bx, broker, {"symbol": sym, "side": "SELL", "type": "MARKET",
+                                             "quantity": f"{qty:.{dec}f}", "newOrderRespType": "FULL",
+                                             "newClientOrderId": f"atbot-sell-{stamp}"})
+        out = book_sale(st, res, safety.fills_of(bx, res, sym), cfg)
+        out["recovered_after_network_error"] = bool(res.get("_recovered"))
+    # protect whatever the bot now holds
     hold = tc.round_step(st["qty"], flt["step"], "down")
     if hold * stop_price >= flt["min_notional"]:
-        res = bx.call("POST", "/api/v3/order", {"symbol": sym, "side": "SELL", "type": "STOP_LOSS",
-                                                "quantity": f"{hold:.{dec}f}",
-                                                "stopPrice": f"{stop_price:.{tc._dec(flt['tick'])}f}",
-                                                "newClientOrderId": f"atbot-stop-{int(time.time())}"})
-        st["stop_order_id"] = res["orderId"]
-        fill["stop_order_id"] = res["orderId"]
-    return fill
+        sid, err = safety.place_stop(bx, broker, sym, f"{hold:.{dec}f}", f"{stop_price:.{tdec}f}",
+                                     pause=cfg.get("_retry_pause", 1.0))
+        if sid:
+            st["stop_order_id"] = sid
+            out["stop_order_id"] = sid
+        else:
+            out["stop_failed"] = str(err)
+            res = safety.post_order(bx, broker, {"symbol": sym, "side": "SELL", "type": "MARKET",
+                                                 "quantity": f"{hold:.{dec}f}", "newOrderRespType": "FULL",
+                                                 "newClientOrderId": f"atbot-failsafe-{stamp}"})
+            out["failsafe_sale"] = book_sale(st, res, safety.fills_of(bx, res, sym), cfg)
+    st.pop("_needs_stop", None)
+    return out
+
+
+def book_sale(st, res, fills, cfg):
+    sold = float(res["executedQty"])
+    proceeds = float(res["cummulativeQuoteQty"]) - sum(float(f["commission"]) for f in fills
+                                                        if f["commissionAsset"] == cfg.get("quote", "USDT"))
+    gain = proceeds - sold * st["avg_cost"]
+    st["cash"] += proceeds
+    st["qty"] -= sold
+    st["realised_pnl"] += gain
+    st["tax_estimate"] += 0.30 * gain if gain > 0 else 0.0
+    if st["qty"] <= 1e-12:
+        st["qty"], st["avg_cost"] = 0.0, 0.0
+    return {"filled_qty": sold, "fill_price": proceeds / max(sold, 1e-12), "order_id": res.get("orderId"), "gain": gain}
 
 
 # ---------------------------------------------------------------- the tick
 
-def tick(mode=None, use_brain=None, now=None, brain_runner=None):
+def tick(mode=None, use_brain=None, now=None, brain_runner=None, exchange=None):
+    """Run one cycle under a lock: two ticks at once could double an order."""
+    tc = load_tc()
+    os.makedirs(bot_dir(tc), exist_ok=True)
+    with open(os.path.join(bot_dir(tc), "tick.lock"), "w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            msg = "Another tick is already running. Nothing done."
+            return {"errors": [msg], "final": {"kind": "hold"}}, msg + "\n"
+        try:
+            return _tick(mode, use_brain, now, brain_runner, exchange)
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
+
+
+def _tick(mode, use_brain, now, brain_runner, exchange):
     tc = load_tc()
     cfg = load_cfg(tc)
     if mode:
@@ -312,6 +357,24 @@ def tick(mode=None, use_brain=None, now=None, brain_runner=None):
         if cfg["mode"] != "watch":
             rec["errors"].append(f"guard: {e} -> running in watch mode")
             cfg["mode"] = "watch"
+
+    # 1b. reconcile the ledger with Binance (demo mode)
+    bx = None
+    if cfg["mode"] == "demo":
+        try:
+            bx = exchange or exchange_client(tc)
+            flt0 = tc.filters(cfg["symbol"], "spot")
+            px0 = tc.price(cfg["symbol"], "spot") if now is None else None
+            events, halt = safety.reconcile(st, bx, skill("broker"), cfg["symbol"], tc.base_asset(cfg["symbol"]),
+                                            flt0["min_notional"], px0 or 0.0)
+            rec["reconcile"] = {"events": events, "halt": halt}
+            if halt:
+                rec["errors"].append(f"reconcile: {halt} -> watch mode for this run")
+                cfg["mode"] = "watch"
+        except Exception as e:  # noqa: BLE001
+            rec["errors"].append(f"reconcile failed ({e}) -> watch mode for this run")
+            cfg["mode"] = "watch"
+    rec["mode"] = cfg["mode"]
 
     # 2-6. market
     ctx, errs, used = gather(cfg, tc, now)
@@ -378,7 +441,7 @@ def tick(mode=None, use_brain=None, now=None, brain_runner=None):
     if final["kind"] in ("buy", "sell"):
         try:
             if cfg["mode"] == "demo":
-                rec["execution"] = demo_execute(cfg, st, final, stop_price, tc)
+                rec["execution"] = demo_execute(cfg, st, final, stop_price, tc, bx=bx)
                 rec["skills_used"].append("broker")
             else:
                 rec["execution"] = dict(shadow_fill(st, final, ctx["price"]), shadow=True)
@@ -386,6 +449,13 @@ def tick(mode=None, use_brain=None, now=None, brain_runner=None):
         except Exception as e:  # noqa: BLE001
             rec["errors"].append(f"execution: {e}")
             rec["execution"] = {"failed": str(e)}
+    elif cfg["mode"] == "demo" and st.get("_needs_stop"):
+        try:                                                      # no trade today, but the position lost its stop
+            rec["execution"] = demo_execute(cfg, st, dict(final, kind="protect", price=ctx["price"]), stop_price, tc, bx=bx)
+            rec["skills_used"].append("broker")
+        except Exception as e:  # noqa: BLE001
+            rec["errors"].append(f"re-protect: {e}")
+    st.pop("_needs_stop", None)
 
     equity = st["cash"] + st["qty"] * ctx["price"]
     st["peak_equity"] = max(st["peak_equity"], equity)
@@ -447,6 +517,11 @@ def render(rec, cfg, tc):
     if "guard_check" in rec:
         gc = rec["guard_check"]
         L += ["## Locked guard", "", "- PASS" if gc["ok"] else "- BLOCK: " + "; ".join(gc["reasons"]), ""]
+    if rec.get("reconcile") and (rec["reconcile"]["events"] or rec["reconcile"]["halt"]):
+        L += ["## Reconciliation with Binance", ""] + [f"- {e}" for e in rec["reconcile"]["events"]]
+        if rec["reconcile"]["halt"]:
+            L.append(f"- HALT: {rec['reconcile']['halt']}")
+        L.append("")
     if rec.get("execution"):
         L += ["## Execution", "", f"- {json.dumps(rec['execution'], default=str)}",
               f"- Disaster stop: {rec['disaster_stop']:,.2f}", ""]

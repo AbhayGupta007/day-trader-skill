@@ -40,6 +40,18 @@ decision and result), `reports/YYYY-MM-DD.md`, `last_report.md`, `STOP`.
 - **Brain** can only follow, reduce or veto an entry. Code enforces it.
 - **News veto** blocks new entries on a hack or outage naming the coin or
   Binance, or a stablecoin depeg. Never blocks exits.
+- **Reconciliation** (demo mode, every run, before deciding): the bot's ledger is
+  checked against the Binance account and its stop order. A stop that filled while
+  the bot was off is booked; a stop cancelled outside the bot is re-placed; coins
+  missing from the account (sold by hand) halt trading for that run.
+- **Orders end in a known state**: if a request fails in transit, the bot asks
+  Binance by client order id whether it went through before doing anything else
+  (no double orders). If the stop cannot be placed after 3 tries, the position is
+  sold back: never left unprotected.
+- **One run at a time**: a lock file stops two ticks from overlapping.
+- **Failure drills** (`autotrader/tests/test_drills.py`) simulate each of these
+  against a fake Binance; deliberately breaking the recovery or the failsafe makes
+  them fail.
 - **Live trading is not allowed** by the locked limits. Adding it is a human edit
   plus a new seal, after the readiness gates in AUTONOMOUS_PLAN.md.
 

@@ -18,11 +18,13 @@ Status (2026-11-13, branch `crypto`):
   (subscription, tools disabled, JSON schema) reviews each daily decision with the
   market context, strategy cards and findings; it can only follow, reduce or veto an
   entry (enforced in code); falls back to rules if unavailable.
-- **Phase 4 ~65%** (`autotrader/bot/`): daily tick using the skills (data, scanner,
+- **Phase 4 ~90%** (`autotrader/bot/`): daily tick using the skills (data, scanner,
   analyst, whales, news, exit, guard, broker, alerts), the BTC regime rule, a locked
   fingerprinted guard (kill switch, drawdown breaker, limits), its own ledger,
   journal and plain-language reports, watch and demo modes, systemd timer files.
-  Left: reconciliation against Binance on start, failure drills, demo soak test.
+  Reconciliation with Binance before every demo decision, order recovery by client
+  id after network errors, stop retries with a sell-back failsafe, a run lock, and
+  10 failure drills. Left: the demo soak test (a couple of weeks of real demo orders).
 - Phases 5-8 not started.
 
 Research findings so far (all on Binance history, costs included):
