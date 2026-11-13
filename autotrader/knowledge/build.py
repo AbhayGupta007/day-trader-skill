@@ -24,6 +24,7 @@ TREND_STUDY = os.path.join(os.path.dirname(HERE), "research", "trend_study.json"
 CARDS = os.path.join(HERE, "cards.json")
 ALLOC = os.path.join(os.path.dirname(HERE), "research", "allocation_study.json")
 ROBUST = os.path.join(os.path.dirname(HERE), "research", "regime_research.json")
+SIGNALS = os.path.join(os.path.dirname(HERE), "research", "signal_study.json")
 SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT"]
 FWD = 10
 
@@ -298,6 +299,21 @@ def write_strategies():
               "drawdown) but not a return booster (it usually gave up some return in strong rallies), and it does",
               "not carry over to choppier coins. Nothing tested so far beats simply holding BTC on return after",
               "India's tax.", ""]
+    sg = json.load(open(SIGNALS)) if os.path.exists(SIGNALS) else None
+    if sg:
+        L += ["", "## New data: funding, basis, taker flow, capitulation (event studies)", "",
+              "Every time a signal hit an extreme (bottom/top 5% of its own past year), what did the next 7/14/30",
+              "days return beyond normal? Compared with 5,000 random-day draws; a pass needs p below "
+              f"{sg['alpha']:.4f} ({sg['n_tests']} tests).", "",
+              "| signal | side | days | events | excess return | p-value | 1st half | 2nd half |",
+              "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+        for r in sg["rows"]:
+            if "p_value" in r:
+                L.append(f"| {r['signal']} | {r['side']} | {r['h']} | {r['events']} | {r['mean_excess_pct']:+.2f}% | "
+                         f"{r['p_value']:.3f} | {r['first_half_pct']:+.2f}% | {r['second_half_pct']:+.2f}% |")
+        L += ["", "**What it shows:** nothing passes. The one hint is a **high perp premium (basis)**, followed by",
+              "above-normal returns in both halves of the data (p about 0.015): strength tends to continue. It is",
+              "now tracked live by the bot as a shadow signal (logged, never traded) for an honest forward test.", ""]
     L += ["", "## What the results say", "",
           "- **Nothing passed yet.** That is a normal, useful result: it stops the bot from trading noise.",
           "- **Costs decide most short-timeframe strategies.** On 1h bars the random-entry baseline loses about",
@@ -357,6 +373,12 @@ def write_cards():
         doc["findings"].append("BTC regime allocation (hold BTC above its 200-day average) is the only candidate: "
                                "+17% a year after tax, -41% max drawdown vs -75% buy and hold, 16 trades in 5 years.")
         doc["findings"].append("Cross-sectional momentum has a real pre-tax signal, but per-trade tax makes it lose.")
+    sg = json.load(open(SIGNALS)) if os.path.exists(SIGNALS) else None
+    if sg:
+        doc["signal_study"] = sg
+        doc["findings"].append("New data (funding, basis, taker flow, capitulation): no signal passes. A high perp "
+                               "premium (basis) hinted at continuation (p~0.015, stable in both halves); it is being "
+                               "forward-tested as a shadow signal, not traded.")
     rb = json.load(open(ROBUST)) if os.path.exists(ROBUST) else None
     if rb:
         g, bh = rb["grid"], rb["btc_buy_hold"]

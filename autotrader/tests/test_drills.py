@@ -107,6 +107,7 @@ def env(tmp_path, monkeypatch):
                                             "distance_pct": 11.0, "flipped_today": False, "bar": "b"},
                  "news": {"items_24h": 0, "headlines": [], "veto_tags": [], "veto_because": []}}, [], ["data"])
     monkeypatch.setattr(loop, "gather", fake_gather)
+    monkeypatch.setattr(loop, "shadow_basis", lambda st, tc_, now=None: None)   # no network in drills
     return tmp_path, state
 
 

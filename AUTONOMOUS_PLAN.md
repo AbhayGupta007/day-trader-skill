@@ -50,6 +50,10 @@ Research findings so far (all on Binance history, costs included):
    **It is a risk reducer, not a return booster.** Nothing tested beats holding BTC
    on return after India's tax.
 
+8. New data (event studies on funding, perp basis, taker flow, capitulation; 21 tests):
+   nothing passes the corrected bar. A high perp premium hinted at continuation
+   (p~0.015, stable in both halves); it is forward-tested live as a shadow signal.
+
 Implication: the data favours a **slow** bot (a few trades a year per idea), not a
 day-trader. The automatic loop (Phases 3-4) will be built around regime allocation
 first, in watch-only mode, while research continues.

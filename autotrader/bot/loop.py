@@ -161,6 +161,50 @@ def gather(cfg, tc, now=None):
     return ctx, errors, used
 
 
+SHADOW_COINS = ("BTCUSDT", "ETHUSDT")
+SHADOW_H = (7, 14, 30)
+
+
+def shadow_basis(st, tc, now=None):
+    """Forward test of the one hint from the signal study: a perp premium in the
+    top 5% of its past year. Logged and scored, never traded, never shown to
+    the brain. Mutates st["shadow"]; returns a summary for the report."""
+    sh = st.setdefault("shadow", {"events": []})
+    out = {}
+    for sym in SHADOW_COINS:
+        spot = tc.klines(sym, "1d", 400, "spot", now=now)
+        perp = tc.klines(sym, "1d", 400, "perp", now=now)
+        pc = {b["t"]: b["c"] for b in perp}
+        series = [(b["t"], pc[b["t"]] / b["c"] - 1, b["c"]) for b in spot if b["t"] in pc]
+        if len(series) < 200:
+            continue
+        vals = np.array([x[1] for x in series])
+        hist = vals[-365:]
+        pct = float((hist < vals[-1]).mean())
+        prev = float((vals[-366:-1] < vals[-2]).mean()) if len(vals) > 2 else 0.0
+        t_last, close_last = series[-1][0], series[-1][2]
+        closes = {x[0]: x[2] for x in series}
+        fired = pct >= 0.95 and prev < 0.95
+        last_ev = max((e["t"] for e in sh["events"] if e["coin"] == sym), default=0)
+        if fired and t_last - last_ev >= 14 * 86_400_000:
+            sh["events"].append({"coin": sym, "t": t_last, "entry": close_last, "premium_pct": 100 * vals[-1],
+                                 "results": {}})
+        for e in sh["events"]:
+            if e["coin"] != sym:
+                continue
+            for h in SHADOW_H:
+                key = str(h)
+                tt = e["t"] + h * 86_400_000
+                if key not in e["results"] and tt in closes:
+                    e["results"][key] = 100 * (closes[tt] / e["entry"] - 1)
+        out[sym] = {"premium_pct": round(100 * vals[-1], 4), "percentile": round(pct, 3), "fired_today": bool(fired)}
+    done = {h: [e["results"][str(h)] for e in sh["events"] if str(h) in e["results"]] for h in SHADOW_H}
+    out["track_record"] = {f"{h}d": {"n": len(v), "avg_pct": round(float(np.mean(v)), 2) if v else None}
+                           for h, v in done.items()}
+    out["events_total"] = len(sh["events"])
+    return out
+
+
 def news_veto(items, base, tags, nw, why=None):
     """Only substantial news blocks an entry: a hack or outage that names the
     coin or Binance, or a stablecoin that actually lost its peg. A headline that
@@ -382,6 +426,12 @@ def _tick(mode, use_brain, now, brain_runner, exchange):
     rec["skills_used"] += used
     rec["context"] = ctx
 
+    # 6b. shadow forward test (logged only: not in the rules, not shown to the brain)
+    try:
+        rec["shadow"] = shadow_basis(st, tc, now)
+    except Exception as e:  # noqa: BLE001
+        rec["errors"].append(f"shadow: {e}")
+
     # 7. rules
     act = decide(cfg, ctx, st)
     rec["rules"] = dict(act)
@@ -540,6 +590,18 @@ def render(rec, cfg, tc):
         L += [f"  - veto because: {w_}" for w_ in n.get("veto_because", [])]
         L += [f"  - {h}" for h in n["headlines"][:6]]
     led = rec["ledger"]
+    sh = rec.get("shadow")
+    if sh:
+        L += ["", "## Shadow forward test (perp premium, never traded)", ""]
+        for coin in SHADOW_COINS:
+            if coin in sh:
+                x = sh[coin]
+                L.append(f"- {coin}: premium {x['premium_pct']:+.4f}%, {x['percentile']:.0%} of its past year"
+                         f"{' -> SIGNAL FIRED today (logged)' if x['fired_today'] else ''}")
+        tr = sh["track_record"]
+        L.append(f"- Events so far: {sh['events_total']}; results " +
+                 ", ".join(f"{k}: {v['n']} done" + (f", avg {v['avg_pct']:+.2f}%" if v["avg_pct"] is not None else "")
+                           for k, v in tr.items()))
     L += ["", "## The bot's ledger", "",
           f"- Equity {led['equity']:,.2f} USDT ({led['return_pct']:+.2f}% since start), cash {led['cash']:,.2f}, "
           f"BTC {led['qty']:.6f}",

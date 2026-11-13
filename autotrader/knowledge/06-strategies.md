@@ -121,6 +121,40 @@ not carry over to choppier coins. Nothing tested so far beats simply holding BTC
 India's tax.
 
 
+## New data: funding, basis, taker flow, capitulation (event studies)
+
+Every time a signal hit an extreme (bottom/top 5% of its own past year), what did the next 7/14/30
+days return beyond normal? Compared with 5,000 random-day draws; a pass needs p below 0.0024 (21 tests).
+
+| signal | side | days | events | excess return | p-value | 1st half | 2nd half |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| taker | low | 7 | 341 | -0.18% | 0.789 | -0.08% | -0.25% |
+| taker | low | 14 | 339 | -0.23% | 0.801 | +0.64% | -0.85% |
+| taker | low | 30 | 334 | -0.04% | 0.976 | +2.02% | -1.54% |
+| taker | high | 7 | 295 | +1.03% | 0.134 | +2.33% | +0.20% |
+| taker | high | 14 | 291 | +1.41% | 0.148 | +1.72% | +1.21% |
+| taker | high | 30 | 289 | +1.68% | 0.283 | +4.08% | +0.09% |
+| capitulation | event | 7 | 204 | +0.56% | 0.518 | -0.27% | +1.30% |
+| capitulation | event | 14 | 203 | +1.70% | 0.171 | +0.69% | +2.62% |
+| capitulation | event | 30 | 203 | -0.02% | 0.992 | +0.34% | -0.35% |
+| funding | low | 7 | 93 | +1.26% | 0.280 | +2.16% | +0.66% |
+| funding | low | 14 | 92 | +2.63% | 0.113 | +4.16% | +1.60% |
+| funding | low | 30 | 92 | +0.92% | 0.748 | +3.87% | -1.07% |
+| funding | high | 7 | 64 | +0.89% | 0.502 | +2.60% | -2.37% |
+| funding | high | 14 | 63 | +0.99% | 0.608 | +2.13% | -1.30% |
+| funding | high | 30 | 60 | +3.91% | 0.223 | +5.87% | -0.66% |
+| basis | low | 7 | 169 | -0.85% | 0.320 | -1.11% | -0.72% |
+| basis | low | 14 | 165 | -1.17% | 0.343 | -1.37% | -1.06% |
+| basis | low | 30 | 165 | -0.00% | 0.999 | +2.52% | -1.37% |
+| basis | high | 7 | 118 | +2.46% | 0.015 | +3.04% | +1.48% |
+| basis | high | 14 | 114 | +3.51% | 0.017 | +3.32% | +3.85% |
+| basis | high | 30 | 113 | +6.01% | 0.014 | +5.09% | +7.76% |
+
+**What it shows:** nothing passes. The one hint is a **high perp premium (basis)**, followed by
+above-normal returns in both halves of the data (p about 0.015): strength tends to continue. It is
+now tracked live by the bot as a shadow signal (logged, never traded) for an honest forward test.
+
+
 ## What the results say
 
 - **Nothing passed yet.** That is a normal, useful result: it stops the bot from trading noise.

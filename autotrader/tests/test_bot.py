@@ -181,12 +181,14 @@ def test_full_tick_in_watch_mode_offline(tmp_path, monkeypatch):
                                        "flipped_today": True, "bar": "b"},
             "news": {"items_24h": 0, "headlines": [], "veto_tags": [], "veto_because": []}}
     monkeypatch.setattr(loop, "gather", lambda cfg, tc_, now=None: (fake, [], ["data"]))
+    monkeypatch.setattr(loop, "shadow_basis", lambda st, tc_, now=None: None)
     runner = lambda cmd: envelope({"decision": "reduce", "size_factor": 0.5, "confidence": "medium",  # noqa: E731
                                    "reasoning": "test", "risks": []})
     rec, report = loop.tick(mode="watch", use_brain=True, brain_runner=runner)
     assert rec["final"]["kind"] == "buy" and abs(rec["final"]["value"] - rec["rules"]["value"] / 2) < 1e-6
     assert rec["guard_check"]["ok"] and rec["execution"]["shadow"]
     assert "brain reduced" in rec["brain"]["effect"]
+    assert "shadow" not in rec["context"]                                    # kept out of the context the brain reads
     assert os.path.exists(tmp_path / "bot" / "journal.jsonl") and "Bot report" in report
     st_ = json.load(open(tmp_path / "bot" / "state.json"))
     assert st_["qty"] > 0 and st_["cash"] < 1000
@@ -194,3 +196,26 @@ def test_full_tick_in_watch_mode_offline(tmp_path, monkeypatch):
     assert rec2["final"]["kind"] == "buy"
     rec3, _ = loop.tick(mode="watch", use_brain=False)       # at the target now
     assert rec3["final"]["kind"] == "hold"
+
+
+def test_shadow_basis_logs_and_scores_without_trading(monkeypatch):
+    tc = load_tc()
+    day = 86_400_000
+    n = 420
+
+    def kl(sym, interval, limit, market, now=None, **kw):
+        prem = [0.0001] * (n - 40) + [0.003] + [0.0001] * 39          # one spike 40 days ago
+        return [{"t": i * day, "o": 100.0 + i, "h": 0, "l": 0, "c": (100.0 + i) * ((1 + prem[i]) if market == "perp" else 1),
+                 "v": 1, "qv": 1} for i in range(n)]
+    monkeypatch.setattr(tc, "klines", kl)
+    st = {}
+    # replay: the spike day, then 40 days later
+    monkeypatch.setattr(tc, "klines", lambda *a, **k: kl(*a, **k)[: n - 39])
+    first = loop.shadow_basis(st, tc)
+    assert first["BTCUSDT"]["fired_today"] and first["events_total"] == 2      # BTC and ETH each logged once
+    monkeypatch.setattr(tc, "klines", kl)
+    later = loop.shadow_basis(st, tc)
+    assert later["track_record"]["7d"]["n"] == 2 and later["track_record"]["30d"]["n"] == 2
+    assert later["track_record"]["30d"]["avg_pct"] > 0
+    prompt = brain.build_prompt({"market": {"price": 1}})
+    assert "track_record" not in prompt and "premium_pct" not in prompt      # live shadow readings never reach the brain
