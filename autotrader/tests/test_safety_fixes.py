@@ -1,0 +1,193 @@
+"""The safety fixes: no position without a stop, one position per coin, ordering of close/modify,
+a timeout that works on a silent process, single-session locks, the Host check and the stop watchdog."""
+
+import http.client
+import sys
+import threading
+import time
+from http.server import ThreadingHTTPServer
+
+import pytest
+
+from autotrader.bot import pro, pro_exec
+from autotrader.bot.skills import tc as load_tc
+
+
+class BinanceError(RuntimeError):
+    def __init__(self, code, msg=""):
+        super().__init__(msg)
+        self.code = code
+
+
+class Broker:
+    BinanceError = BinanceError
+
+
+class FakeFutures:
+    def __init__(self, held=0.0, fail_algo=False, liq=0.0):
+        self.calls, self.held, self.fail_algo, self.liq = [], held, fail_algo, liq
+        self.algos = [{"algoId": 1, "orderType": "STOP_MARKET"}] if held else []
+
+    def call(self, method, path, params):
+        self.calls.append((method, path, dict(params)))
+        if path == "/fapi/v2/positionRisk":
+            return [{"positionAmt": str(self.held), "unRealizedProfit": "0", "liquidationPrice": str(self.liq)}]
+        if path == "/fapi/v1/openAlgoOrders":
+            return list(self.algos)
+        if path == "/fapi/v1/algoOrder" and method == "POST":
+            if self.fail_algo:
+                raise BinanceError(-2021, "Order would immediately trigger.")
+            return {"algoId": 99}
+        if path == "/fapi/v1/order":
+            if params.get("reduceOnly"):
+                self.held = 0.0
+            else:
+                self.held = float(params["quantity"]) * (1 if params["side"] == "BUY" else -1)
+            return {"executedQty": params["quantity"], "avgPrice": "100"}
+        return {}
+
+
+@pytest.fixture
+def fake(monkeypatch):
+    tc = load_tc()
+    monkeypatch.setattr(tc, "price", lambda s, m="spot": 100.0)
+    monkeypatch.setattr(pro_exec, "flt", lambda s, m: {"step": 0.001, "tick": 0.01, "min_notional": 5})
+    box = {}
+
+    def install(fu):
+        box["fu"] = fu
+        monkeypatch.setattr(pro_exec, "clients", lambda: (None, fu, Broker))
+        return fu
+    return install
+
+
+OPEN = {"type": "open", "symbol": "SOLUSDT", "market": "perp", "side": "long", "margin_usdt": 100, "leverage": 3,
+        "stop": 95, "target": 110}
+
+
+def test_check_levels():
+    assert pro_exec.check_levels("long", 100, 95, 110, 3) == []
+    assert "wrong side" in pro_exec.check_levels("long", 100, 101, 110, 3)[0]
+    assert "wrong side" in pro_exec.check_levels("short", 100, 105, 101, 3)[0]           # target above price
+    assert "liquidated" in pro_exec.check_levels("long", 100, 85, None, 10)[0]           # 15% stop at 10x
+    assert pro_exec.check_levels("long", 100, 85, None, 3) == []
+
+
+def test_bad_stop_is_refused_before_any_order(fake):
+    fu = fake(FakeFutures())
+    r = pro_exec.execute(dict(OPEN, stop=101))
+    assert not r["ok"] and "wrong side" in r["why"]
+    assert not any(p == "/fapi/v1/order" for _, p, _ in fu.calls)
+
+
+def test_failed_stop_closes_the_position_again(fake):
+    fu = fake(FakeFutures(fail_algo=True))
+    r = pro_exec.execute(OPEN)
+    assert not r["ok"] and r["flattened"]
+    orders = [c for c in fu.calls if c[1] == "/fapi/v1/order"]
+    assert len(orders) == 2 and orders[1][2]["reduceOnly"] == "true" and fu.held == 0
+
+
+def test_one_position_per_coin(fake):
+    fu = fake(FakeFutures(held=1.0))
+    r = pro_exec.execute(OPEN)
+    assert not r["ok"] and "already holding" in r["why"]
+    assert not any(p == "/fapi/v1/order" for _, p, _ in fu.calls)
+
+
+def test_close_sells_before_removing_the_stop(fake):
+    fu = fake(FakeFutures(held=1.0))
+    r = pro_exec.execute({"type": "close", "symbol": "SOLUSDT", "market": "perp"})
+    assert r["ok"]
+    seq = [(m, p) for m, p, _ in fu.calls if p in ("/fapi/v1/order", "/fapi/v1/algoOrder")]
+    assert seq[0] == ("POST", "/fapi/v1/order") and ("DELETE", "/fapi/v1/algoOrder") in seq[1:]
+
+
+def test_modify_places_new_stop_before_removing_old(fake):
+    fu = fake(FakeFutures(held=1.0))
+    r = pro_exec.execute({"type": "modify", "symbol": "SOLUSDT", "market": "perp", "stop": 97, "target": 120})
+    assert r["ok"]
+    seq = [(m, p) for m, p, _ in fu.calls if p == "/fapi/v1/algoOrder"]
+    assert seq[0] == ("POST", "/fapi/v1/algoOrder") and seq[-1] == ("DELETE", "/fapi/v1/algoOrder")
+
+
+def test_modify_failure_keeps_the_old_stop(fake):
+    fu = fake(FakeFutures(held=1.0, fail_algo=True))
+    r = pro_exec.execute({"type": "modify", "symbol": "SOLUSDT", "market": "perp", "stop": 97, "target": None})
+    assert not r["ok"] and "still in place" in r["why"]
+    assert not any(m == "DELETE" for m, p, _ in fu.calls)
+
+
+def test_modify_refuses_stop_beyond_liquidation(fake):
+    fu = fake(FakeFutures(held=1.0, liq=90.0))
+    r = pro_exec.execute({"type": "modify", "symbol": "SOLUSDT", "market": "perp", "stop": 89, "target": None})
+    assert not r["ok"] and "liquidation" in r["why"]
+
+
+def test_timeout_works_on_a_silent_process():
+    t0 = time.time()
+    with pytest.raises(RuntimeError, match="timed out"):
+        pro._stream_claude([sys.executable, "-c", "import time; time.sleep(30)"], None, 1, lambda *a: None)
+    assert time.time() - t0 < 10
+
+
+def test_only_one_claude_session_at_a_time(tmp_path, monkeypatch):
+    monkeypatch.setenv("TRADER_DIR", str(tmp_path))
+    tc = load_tc()
+    first = pro.claude_lock(tc)
+    with pytest.raises(pro.Busy):
+        pro.claude_lock(tc)
+    rec = pro.run_session("test", runner=lambda cmd: "")
+    assert "already running" in rec["errors"][0]
+    first.close()
+    pro.claude_lock(tc).close()                                    # free again
+
+
+def test_only_one_watcher(tmp_path, monkeypatch):
+    monkeypatch.setenv("TRADER_DIR", str(tmp_path))
+    tc = load_tc()
+    h = pro.instance_lock(tc, "a")
+    with pytest.raises(SystemExit):
+        pro.instance_lock(tc, "b")
+    h.close()
+
+
+def test_dashboard_refuses_foreign_host(tmp_path, monkeypatch):
+    monkeypatch.setenv("TRADER_DIR", str(tmp_path))
+    from autotrader.dashboard import server
+
+    class Eng:
+        def get(self):
+            return {"status": "running", "claude_busy": False, "last": {}}
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), server.make_handler(Eng()))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    port = srv.server_address[1]
+    try:
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        c.request("GET", "/", headers={"Host": "evil.example:80"})
+        assert c.getresponse().status == 403
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        c.request("GET", "/")
+        assert c.getresponse().status == 200
+    finally:
+        srv.shutdown()
+
+
+def test_stop_watchdog_restores_the_planned_stop(tmp_path, monkeypatch):
+    monkeypatch.setenv("TRADER_DIR", str(tmp_path))
+    from autotrader.dashboard import engine as eng_mod
+    (tmp_path / "trades.jsonl").write_text('{"ts": 1, "symbol": "SOLUSDT", "market": "perp", "side": "long", '
+                                           '"stop": 95, "target": 110}\n')
+    done = []
+    monkeypatch.setattr(eng_mod, "execute", lambda a: done.append(a) or {"ok": True})
+    e = eng_mod.Engine.__new__(eng_mod.Engine)
+    e.tc, e.lock, e.data = load_tc(), threading.Lock(), {"last": {}}
+    acct = {"errors": [], "perp": {"positions": [{"symbol": "SOLUSDT", "side": "long", "mark": 100.0}],
+                                   "stops_and_targets": []}, "spot": {"holdings": [], "open_orders": []}}
+    e.stop_watchdog(acct)
+    assert done == []                                             # first sighting: maybe an order in flight
+    e.stop_watchdog(acct)
+    assert done and done[0]["type"] == "modify" and done[0]["stop"] == 95
+    acct["perp"]["stops_and_targets"] = [{"symbol": "SOLUSDT", "type": "STOP_MARKET"}]
+    e.stop_watchdog(acct)
+    assert e.data["unprotected"] == []

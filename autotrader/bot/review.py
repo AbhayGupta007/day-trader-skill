@@ -101,6 +101,19 @@ def due(tc=None):
 
 def run_review(reason="manual", runner=None):
     tc = load_tc()
+    os.makedirs(pro.pdir(tc), exist_ok=True)
+    try:
+        lock = pro.claude_lock(tc)
+    except pro.Busy as e:
+        pro.event(tc, "error", f"review skipped: {e}")
+        return {"ts": tc.now_ms(), "reason": reason, "errors": [str(e)]}
+    try:
+        return _run_review(tc, reason, runner)
+    finally:
+        lock.close()
+
+
+def _run_review(tc, reason, runner):
     cfg = pro.cfg_of(tc)
     st = pro.load_state(tc)
     now = tc.now_ms()

@@ -35,6 +35,7 @@ DEFAULTS = {"coins": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DO
             "benchmark_daily_tick": True,
             # demo exploration: trade every session to gather experience fast (never applies to live)
             "explore": True, "explore_risk_pct": 0.5, "explore_max_open": 6, "explore_max_leverage": 5,
+            "explore_min_expected_r": -0.3,
             # self-review: weekly with >= min new finished trades, or as soon as max new trades finished
             "review_every_days": 7, "review_min_trades": 5, "review_max_trades": 20, "review_timeout_s": 1800}
 
@@ -168,6 +169,11 @@ grouped by intent, setup_type, side and coin, with a calibration table (the chan
 was really hit). It is given to you every session. Learn from it: favour setup types that pay, rework or drop those
 that lose, and if your stated chances run higher than the real hit rates, lower them. Label every idea and trade with
 the closest `setup_type` so the record is meaningful.
+
+Order rules (the executor enforces them and refuses the order otherwise): one position per coin (to change a
+position, close or modify it); the stop must be on the losing side of the current price and the target on the
+winning side; on perps the stop must be reached well before liquidation (with leverage L, liquidation is roughly
+1/L away from the entry, so a 10% stop needs L <= 6). If a stop cannot be placed after a fill, the position is closed.
 
 Costs to keep in mind: fees and slippage are about 0.07% per side on perps and 0.15% per side on spot, and perps pay
 or receive funding every 8 hours, so very small targets need a high win rate. Positions are isolated margin.
@@ -323,6 +329,8 @@ def explore_size(equity, price, stop, risk_pct=0.5, max_lev=5):
 def fallback_trade(ideas, prices, held, equity, cfg):
     """The best idea that is still valid at the current price, as an explore action (or None)."""
     for i in sorted(ideas, key=lambda x: -float(x.get("expected_r", -9))):
+        if float(i.get("expected_r", -9)) < cfg.get("explore_min_expected_r", -0.3):
+            continue                                              # Claude itself judged it clearly bad
         sym = str(i["symbol"]).upper()
         sym = sym if sym.endswith("USDT") else sym + "USDT"
         px = prices.get(sym)
@@ -380,8 +388,8 @@ def _log_trade(tc, a, r, ideas):
                                  "stop": a.get("stop"), "target": a.get("target"), "setup": a.get("strategy"),
                                  "probability": idea.get("probability"), "expected_r": idea.get("expected_r"),
                                  "did": r.get("did")}) + "\n")
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as e:  # noqa: BLE001
+        event(tc, "error", f"could not record the {a.get('symbol')} trade for the track record: {e}")
 
 
 def ledger_line(o):
@@ -390,8 +398,52 @@ def ledger_line(o):
             f"-> {o['how']}, {o['pnl_usdt']:+.2f} USDT{r} after {o['hours']}h")
 
 
+class Busy(RuntimeError):
+    pass
+
+
+def claude_lock(tc):
+    """An exclusive lock for any Claude session (trading or review), across processes."""
+    import fcntl
+    fh = open(os.path.join(pdir(tc), "claude.lock"), "w")
+    try:
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        fh.close()
+        raise Busy("another Claude session is already running (another dashboard or terminal?)") from None
+    return fh
+
+
+def instance_lock(tc, what):
+    """Only one watcher (dashboard or `pro run`) may run at a time. Keep the returned handle open."""
+    import fcntl
+    fh = open(os.path.join(pdir(tc), "instance.lock"), "w")
+    try:
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        fh.close()
+        raise SystemExit(f"Refusing to start {what}: the trader is already running (a dashboard or `pro run`). "
+                         "Stop the other one first.") from None
+    fh.write(str(os.getpid()))
+    fh.flush()
+    return fh
+
+
 def run_session(reason="manual", runner=None):
     tc = load_tc()
+    os.makedirs(pdir(tc), exist_ok=True)
+    try:
+        lock = claude_lock(tc)
+    except Busy as e:
+        event(tc, "error", f"session skipped: {e}")
+        return {"ts": tc.now_ms(), "reason": reason, "errors": [str(e)]}
+    try:
+        return _run_session(tc, reason, runner)
+    finally:
+        lock.close()
+
+
+def _run_session(tc, reason, runner):
     event(tc, "session", f"Claude session started: {reason}")
     cfg = cfg_of(tc)
     st = load_state(tc)
@@ -553,25 +605,41 @@ def run_session(reason="manual", runner=None):
 
 
 def _stream_claude(cmd, env, timeout, on_tool):
-    """Run Claude Code and read its stream, reporting each tool call as it happens."""
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=ROOT, env=env)
-    lines, start = [], time.time()
-    for line in proc.stdout:
-        lines.append(line)
+    """Run Claude Code and read its stream, reporting each tool call as it happens.
+    The timeout holds even if Claude goes silent (the reading happens in a thread), and stderr goes to a file so
+    it can never fill a pipe and freeze the process."""
+    import tempfile
+    import threading
+    lines = []
+    with tempfile.TemporaryFile("w+") as err:
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=err, text=True, cwd=ROOT, env=env)
+
+        def reader():
+            for line in proc.stdout:
+                lines.append(line)
+                try:
+                    e = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if e.get("type") == "assistant":
+                    for c in e.get("message", {}).get("content", []) or []:
+                        if c.get("type") == "tool_use" and c.get("name") != "StructuredOutput":
+                            try:
+                                on_tool(*describe_tool(c["name"], c.get("input", {})))
+                            except Exception:  # noqa: BLE001
+                                pass
+        t = threading.Thread(target=reader, daemon=True)
+        t.start()
         try:
-            e = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if e.get("type") == "assistant":
-            for c in e.get("message", {}).get("content", []) or []:
-                if c.get("type") == "tool_use" and c.get("name") != "StructuredOutput":
-                    on_tool(*describe_tool(c["name"], c.get("input", {})))
-        if time.time() - start > timeout:
+            proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
             proc.kill()
-            raise RuntimeError(f"session timed out after {timeout}s")
-    proc.wait()
-    if proc.returncode != 0 and not lines:
-        raise RuntimeError(f"claude exited {proc.returncode}: {proc.stderr.read()[:300]}")
+            proc.wait()
+            raise RuntimeError(f"session timed out after {timeout}s") from None
+        t.join(10)
+        if proc.returncode != 0 and not lines:
+            err.seek(0)
+            raise RuntimeError(f"claude exited {proc.returncode}: {err.read()[:300]}")
     return "".join(lines)
 
 
@@ -651,6 +719,8 @@ def triggers(st, cfg, tc, snap_key=None, prices=None):
 
 def run_forever(say=print):
     tc = load_tc()
+    os.makedirs(pdir(tc), exist_ok=True)
+    _lock = instance_lock(tc, "pro run")  # noqa: F841  held for the life of the process
     cfg = cfg_of(tc)
     say(f"Claude trader is watching (demo). Ctrl+C to stop. State and reports: {pdir(tc)}")
     last_status = 0

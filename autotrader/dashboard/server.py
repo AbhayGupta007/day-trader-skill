@@ -83,7 +83,14 @@ def make_handler(engine):
             self.end_headers()
             self.wfile.write(data)
 
+        def _local(self):
+            """Only answer requests addressed to this machine (blocks DNS-rebinding web pages)."""
+            port = self.server.server_address[1]
+            return self.headers.get("Host", "") in (f"127.0.0.1:{port}", f"localhost:{port}")
+
         def do_GET(self):
+            if not self._local():
+                return self._send(403, {"error": "wrong host"})
             path = self.path.split("?")[0]
             if path == "/":
                 html = open(os.path.join(HERE, "index.html")).read().replace("__TOKEN__", TOKEN)
@@ -130,7 +137,7 @@ def make_handler(engine):
             return self._send(404, {"error": "not found"})
 
         def do_POST(self):
-            if self.headers.get("X-Token") != TOKEN:
+            if not self._local() or self.headers.get("X-Token") != TOKEN:
                 return self._send(403, {"error": "bad token"})
             n = int(self.headers.get("Content-Length") or 0)
             body = json.loads(self.rfile.read(n) or b"{}")
@@ -202,6 +209,8 @@ def _research_summary():
 
 def serve(port=8765, open_browser=True):
     os.environ["TRADER_DIR"] = os.path.join(ROOT, "trader", "pro")
+    os.makedirs(os.environ["TRADER_DIR"], exist_ok=True)
+    _lock = pro.instance_lock(load_tc(), "the dashboard")  # noqa: F841  held while the dashboard runs
     engine = Engine()
     engine.start()
     srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(engine))

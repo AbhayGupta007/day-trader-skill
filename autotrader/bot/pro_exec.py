@@ -180,6 +180,41 @@ def _place_spot_protection(sp, sym, qty_txt, stop, target, f):
     return []
 
 
+# ---------------------------------------------------------------- checks before ordering
+
+MAINT = 0.005      # approximate maintenance margin rate used to estimate the liquidation distance
+
+
+def check_levels(side, price, stop, target, leverage=1, market="perp"):
+    """Problems with a stop/target before any order is sent (empty list = fine).
+    The stop must be on the losing side of the price and the target on the winning side; on perps the stop
+    must be hit well before liquidation, otherwise the 'stop' can never work."""
+    bad = []
+    up = side == "long"
+    if stop:
+        if (up and stop >= price) or (not up and stop <= price):
+            bad.append(f"stop {stop:g} is on the wrong side of the price {price:g} for a {side}")
+        elif market == "perp":
+            liq = 1 / max(1.0, float(leverage or 1)) - MAINT
+            if abs(price - stop) / price > 0.8 * liq:
+                bad.append(f"stop {abs(price - stop) / price:.1%} away but x{leverage} is liquidated about "
+                           f"{liq:.1%} away: lower the leverage")
+    if target and ((up and target <= price) or (not up and target >= price)):
+        bad.append(f"target {target:g} is on the wrong side of the price {price:g} for a {side}")
+    return bad
+
+
+def _flatten_perp(fu, broker, sym, f):
+    pos = [p for p in fu.call("GET", "/fapi/v2/positionRisk", {"symbol": sym}) if float(p["positionAmt"]) != 0]
+    if pos:
+        amt = float(pos[0]["positionAmt"])
+        _post(fu, broker, "/fapi/v1/order", {"symbol": sym, "side": "SELL" if amt > 0 else "BUY", "type": "MARKET",
+                                             "quantity": fmt_qty(abs(amt), f), "reduceOnly": "true",
+                                             "newOrderRespType": "RESULT", "newClientOrderId": _cid("flat")},
+              "/fapi/v1/order")
+    _cancel_perp_protection(fu, broker, sym)
+
+
 # ---------------------------------------------------------------- actions
 
 def execute(action):
@@ -196,6 +231,13 @@ def execute(action):
             if kind == "open":
                 side = action["side"]
                 lev = max(1, int(round(float(action.get("leverage") or 1))))
+                held = [p for p in fu.call("GET", "/fapi/v2/positionRisk", {"symbol": sym}) if float(p["positionAmt"]) != 0]
+                if held:
+                    return {"ok": False, "why": f"already holding a {sym} perp position: close or modify it instead "
+                                                "(one position per coin)"}
+                bad = check_levels(side, price, action.get("stop"), action.get("target"), lev, "perp")
+                if bad:
+                    return {"ok": False, "why": "; ".join(bad)}
                 try:
                     fu.call("POST", "/fapi/v1/marginType", {"symbol": sym, "marginType": "ISOLATED"})
                 except broker.BinanceError as e:
@@ -209,34 +251,66 @@ def execute(action):
                                                          "type": "MARKET", "quantity": fmt_qty(qty, f),
                                                          "newOrderRespType": "RESULT", "newClientOrderId": _cid("open")},
                           "/fapi/v1/order")
-                prot = _place_perp_protection(fu, sym, side, action.get("stop"), action.get("target"), f)
-                return {"ok": True, "did": f"opened {side} {r.get('executedQty')} {sym} perp x{lev} "
-                                           f"avg {r.get('avgPrice')}", "protection": prot,
-                        "recovered": bool(r.get("_recovered"))}
+                try:
+                    prot = _place_perp_protection(fu, sym, side, action.get("stop"), action.get("target"), f)
+                except Exception as e:  # noqa: BLE001
+                    try:                                          # never leave a position without its stop
+                        _flatten_perp(fu, broker, sym, f)
+                        return {"ok": False, "flattened": True,
+                                "why": f"the stop/target could not be placed ({e}); the position was closed again"}
+                    except Exception as e2:  # noqa: BLE001
+                        return {"ok": False, "unprotected": True,
+                                "why": f"UNPROTECTED: stop failed ({e}) and closing failed ({e2})"}
+                avg = r.get("avgPrice")
+                avg = avg if avg and float(avg) > 0 else price
+                return {"ok": True, "did": f"opened {side} {r.get('executedQty')} {sym} perp x{lev} avg about {avg}",
+                        "protection": prot, "recovered": bool(r.get("_recovered"))}
             pos = [p for p in fu.call("GET", "/fapi/v2/positionRisk", {"symbol": sym}) if float(p["positionAmt"]) != 0]
             if kind == "close":
-                cancelled = _cancel_perp_protection(fu, broker, sym)
                 if not pos:
+                    cancelled = _cancel_perp_protection(fu, broker, sym)
                     return {"ok": True, "did": f"no open {sym} perp position (cancelled {cancelled} stop/target orders)"}
                 amt = float(pos[0]["positionAmt"])
                 r = _post(fu, broker, "/fapi/v1/order", {"symbol": sym, "side": "SELL" if amt > 0 else "BUY",
                                                          "type": "MARKET", "quantity": fmt_qty(abs(amt), f),
                                                          "reduceOnly": "true", "newOrderRespType": "RESULT",
                                                          "newClientOrderId": _cid("close")}, "/fapi/v1/order")
-                return {"ok": True, "did": f"closed {sym} perp {amt:+g} at about {r.get('avgPrice')}",
+                _cancel_perp_protection(fu, broker, sym)          # only after the position is gone
+                return {"ok": True, "did": f"closed {sym} perp {amt:+g} at about {r.get('avgPrice') or price}",
                         "pnl_usdt": float(pos[0]["unRealizedProfit"])}
             if kind == "modify":
                 if not pos:
                     return {"ok": False, "why": f"no open {sym} perp position to modify"}
                 side = "long" if float(pos[0]["positionAmt"]) > 0 else "short"
-                _cancel_perp_protection(fu, broker, sym)
-                prot = _place_perp_protection(fu, sym, side, action.get("stop"), action.get("target"), f)
+                bad = check_levels(side, price, action.get("stop"), action.get("target"), 1, "spot")
+                liqp, stop = float(pos[0].get("liquidationPrice") or 0), action.get("stop")
+                if liqp > 0 and stop and ((side == "long" and stop <= liqp) or (side == "short" and stop >= liqp)):
+                    bad.append(f"stop {stop:g} is beyond the liquidation price {liqp:g}: it could never trigger")
+                if bad:
+                    return {"ok": False, "why": "; ".join(bad) + " (nothing changed)"}
+                old = _perp_algo_orders(fu, sym)
+                try:
+                    prot = _place_perp_protection(fu, sym, side, action.get("stop"), action.get("target"), f)
+                except Exception as e:  # noqa: BLE001
+                    return {"ok": False, "why": f"new stop/target refused ({e}); the old ones are still in place"}
+                for o in old:                                     # the new orders exist: remove the old ones
+                    try:
+                        fu.call("DELETE", "/fapi/v1/algoOrder", {"algoId": o["algoId"]})
+                    except broker.BinanceError:
+                        pass
                 return {"ok": True, "did": f"new protection on {sym} perp", "protection": prot}
         else:
             base = tc.base_asset(sym)
             if kind == "open":
                 if action.get("side") == "short":
                     return {"ok": False, "why": "spot cannot be sold short: use market perp"}
+                acct0 = sp.call("GET", "/api/v3/account", {})
+                held = next((float(b["free"]) + float(b["locked"]) for b in acct0["balances"] if b["asset"] == base), 0.0)
+                if held * price >= f["min_notional"]:
+                    return {"ok": False, "why": f"already holding {base} on spot: close or modify it instead (one position per coin)"}
+                bad = check_levels("long", price, action.get("stop"), action.get("target"), 1, "spot")
+                if bad:
+                    return {"ok": False, "why": "; ".join(bad)}
                 qty = float(action["margin_usdt"]) / price
                 if qty * price < f["min_notional"]:
                     return {"ok": False, "why": f"order value under Binance's minimum {f['min_notional']}"}
@@ -245,7 +319,18 @@ def execute(action):
                                                         "newClientOrderId": _cid("buy")}, "/api/v3/order")
                 fills = r.get("fills") or []
                 got = float(r["executedQty"]) - sum(float(x["commission"]) for x in fills if x["commissionAsset"] == base)
-                prot = _place_spot_protection(sp, sym, fmt_qty(got, f), action.get("stop"), action.get("target"), f)
+                try:
+                    prot = _place_spot_protection(sp, sym, fmt_qty(got, f), action.get("stop"), action.get("target"), f)
+                except Exception as e:  # noqa: BLE001
+                    try:
+                        _post(sp, broker, "/api/v3/order", {"symbol": sym, "side": "SELL", "type": "MARKET",
+                                                            "quantity": fmt_qty(got, f), "newClientOrderId": _cid("flat")},
+                              "/api/v3/order")
+                        return {"ok": False, "flattened": True,
+                                "why": f"the stop/target could not be placed ({e}); the coins were sold again"}
+                    except Exception as e2:  # noqa: BLE001
+                        return {"ok": False, "unprotected": True,
+                                "why": f"UNPROTECTED: stop failed ({e}) and selling failed ({e2})"}
                 return {"ok": True, "did": f"bought {got:g} {base} for {float(r['cummulativeQuoteQty']):.2f} USDT",
                         "protection": prot, "recovered": bool(r.get("_recovered"))}
             acct = sp.call("GET", "/api/v3/account", {})
@@ -263,10 +348,20 @@ def execute(action):
             if kind == "modify":
                 if have * price < f["min_notional"]:
                     return {"ok": False, "why": f"no {base} position to protect"}
-                _cancel_spot_orders(sp, broker, sym)
+                bad = check_levels("long", price, action.get("stop"), action.get("target"), 1, "spot")
+                if bad:
+                    return {"ok": False, "why": "; ".join(bad) + " (nothing changed)"}
+                _cancel_spot_orders(sp, broker, sym)              # spot orders lock the coins: cancel first
                 acct = sp.call("GET", "/api/v3/account", {})
                 free = next((float(b["free"]) for b in acct["balances"] if b["asset"] == base), 0.0)
-                prot = _place_spot_protection(sp, sym, fmt_qty(free, f), action.get("stop"), action.get("target"), f)
+                try:
+                    prot = _place_spot_protection(sp, sym, fmt_qty(free, f), action.get("stop"), action.get("target"), f)
+                except Exception as e:  # noqa: BLE001
+                    _post(sp, broker, "/api/v3/order", {"symbol": sym, "side": "SELL", "type": "MARKET",
+                                                        "quantity": fmt_qty(free, f), "newClientOrderId": _cid("flat")},
+                          "/api/v3/order")
+                    return {"ok": False, "flattened": True,
+                            "why": f"the new stop/target was refused ({e}); sold the coins rather than hold them unprotected"}
                 return {"ok": True, "did": f"new protection on {base}", "protection": prot}
         return {"ok": False, "why": f"unknown action {kind!r}"}
     except Exception as e:  # noqa: BLE001

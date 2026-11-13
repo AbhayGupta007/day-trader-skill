@@ -197,13 +197,14 @@ function renderCharts(d) {
 
 function renderPositions(d) {
   const a = d.account; if (!a) return;
+  const warn = (d.unprotected || []).length ? `<div style="background:var(--down);color:#fff;padding:8px;border-radius:6px;margin-bottom:8px"><b>⚠ Unprotected:</b> ${d.unprotected.map(esc).join("; ")}. Claude has been told; you can also close it from the Binance app.</div>` : "";
   const pos = (a.perp?.positions || []).map(p => `<tr><td>${esc(p.symbol)}</td><td class="${p.side === "long" ? "up" : "down"}">${esc(p.side)} x${p.leverage}</td>
     <td class="num">${fmt(p.qty, 4)}</td><td class="num">${fmt(p.entry)}</td><td class="num">${fmt(p.mark)}</td>
     <td class="num ${p.pnl_usdt >= 0 ? "up" : "down"}">${fmt(p.pnl_usdt)}</td><td class="num">${fmt(p.liquidation)}</td></tr>`).join("");
   const spot = (a.spot?.holdings || []).map(h => `<tr><td>${esc(h.asset)} (spot)</td><td class="up">long</td><td class="num">${fmt(h.qty, 6)}</td><td></td><td class="num">${fmt(h.price)}</td><td class="num">${fmt(h.value_usdt)}</td><td></td></tr>`).join("");
   const orders = [...(a.perp?.stops_and_targets || []).map(o => `${esc(o.symbol)} ${esc(o.type)} ${esc(o.side)} @ ${fmt(+o.trigger)}`),
                   ...(a.spot?.open_orders || []).map(o => `${esc(o.symbol)} ${esc(o.type)} ${esc(o.side)} ${o.stop && +o.stop ? "stop " + fmt(+o.stop) : ""} ${o.price && +o.price ? "@ " + fmt(+o.price) : ""}`)];
-  $("positions").innerHTML = (pos || spot) ? `<table><tr><th>Market</th><th>Side</th><th class="num">Qty</th><th class="num">Entry</th><th class="num">Mark</th><th class="num">P&amp;L</th><th class="num">Liq.</th></tr>${pos}${spot}</table>` : "<p class='muted'>No open positions.</p>";
+  $("positions").innerHTML = warn + ((pos || spot) ? `<table><tr><th>Market</th><th>Side</th><th class="num">Qty</th><th class="num">Entry</th><th class="num">Mark</th><th class="num">P&amp;L</th><th class="num">Liq.</th></tr>${pos}${spot}</table>` : "<p class='muted'>No open positions.</p>");
   $("positions").innerHTML += `<div class="small" style="margin-top:6px"><b>Stops / targets on Binance:</b> ${orders.join("; ") || "none"}</div>`;
 }
 

@@ -54,7 +54,9 @@ class Engine:
                                  "change_pct": float(r["priceChangePercent"]),
                                  "volume_musd": round(float(r["quoteVolume"]) / 1e6)} for r in rows])
         elif key == "account":
-            self.put("account", snapshot())
+            acct = snapshot()
+            self.put("account", acct)
+            self.stop_watchdog(acct)
         elif key == "regime":
             out = []
             for s in self.coins:
@@ -188,13 +190,54 @@ class Engine:
             path = os.path.join(pro.pdir(tc), "equity.jsonl")
             with open(path, "a") as fh:
                 fh.write(json.dumps({"ts": tc.now_ms(), "equity": acct.get("equity_usdt"), "btc": btc}) + "\n")
-        if key in ("regime", "analyst", "whales", "scanner", "news", "prices", "patterns"):
+        if key in ("regime", "analyst", "whales", "scanner", "news", "prices", "patterns", "account"):
             self._write_overview()
+
+    def stop_watchdog(self, acct):
+        """Every open position must have a stop on Binance. A position seen without one on two checks in a row
+        (so an order being placed right now is not mistaken for a problem) gets the stop recorded for that trade,
+        if it is still on the right side of the price; otherwise the dashboard and Claude are warned."""
+        tc = self.tc
+        if acct.get("errors"):
+            return
+        stops = {o["symbol"] for o in acct.get("perp", {}).get("stops_and_targets", []) if "STOP" in str(o.get("type"))
+                 and "TAKE" not in str(o.get("type"))}
+        spot_stops = {o["symbol"] for o in acct.get("spot", {}).get("open_orders", []) if "STOP" in str(o.get("type"))}
+        naked = [("perp", p["symbol"], p["side"], p["mark"]) for p in acct.get("perp", {}).get("positions", [])
+                 if p["symbol"] not in stops]
+        naked += [("spot", h["asset"] + "USDT", "long", h["price"]) for h in acct.get("spot", {}).get("holdings", [])
+                  if h["value_usdt"] >= 10 and h["asset"] + "USDT" not in spot_stops]
+        seen = getattr(self, "_naked", {})
+        now_naked = {}
+        warnings = []
+        for market, sym, side, px in naked:
+            key = (market, sym)
+            now_naked[key] = seen.get(key, 0) + 1
+            if now_naked[key] < 2:
+                continue
+            planned = [t for t in ledger.read_jsonl(os.path.join(pro.pdir(tc), "trades.jsonl"))
+                       if t["symbol"] == sym and t["market"] == market]
+            stop = planned[-1].get("stop") if planned else None
+            target = planned[-1].get("target") if planned else None
+            from ..bot.pro_exec import check_levels
+            if stop and not check_levels(side, px, stop, None, 1, "spot") and now_naked[key] == 2:
+                r = execute({"type": "modify", "symbol": sym, "market": market, "stop": stop,
+                             "target": target if target and not check_levels(side, px, None, target, 1, "spot") else None})
+                pro.event(tc, "order" if r.get("ok") else "error",
+                          f"stop watchdog: {sym} {market} had no stop on Binance; "
+                          + (f"placed the planned stop {stop}" if r.get("ok") else f"could not place it: {r.get('why')}"))
+            else:
+                warnings.append(f"{sym} {market} {side} has NO stop on Binance")
+                if now_naked[key] in (2, 30):                     # once, then again after ~30 minutes
+                    pro.event(tc, "error", f"stop watchdog: {sym} {market} {side} has NO stop on Binance "
+                                           "(no valid planned stop to restore); Claude will be told")
+        self._naked = now_naked
+        self.put("unprotected", warnings)
 
     def _write_overview(self):
         """The market picture Claude receives at the start of every session."""
         d = self.get()
-        ov = {"updated": self.tc.now_ms(), "coins": d.get("regimes", []), "crowding": d.get("analyst", []),
+        ov = {"updated": self.tc.now_ms(), "WARNINGS": d.get("unprotected") or [], "coins": d.get("regimes", []), "crowding": d.get("analyst", []),
               "whales_10min": d.get("whales", []), "top_perps_24h": (d.get("prices") or [])[:12],
               "scanner_hits": (d.get("scanner") or {}).get("hits", [])[:40],
               "patterns_1h_4h": d.get("patterns", []),
