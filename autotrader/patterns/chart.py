@@ -18,10 +18,11 @@ class PatternHits:
     stop: np.ndarray
     target: np.ndarray
     name: str = ""
+    meta: dict = None          # breakout bar -> {"pivots": [...], "neckline": price} for drawing/explaining
 
     @staticmethod
     def empty(n, name=""):
-        return PatternHits(np.zeros(n, np.int8), np.full(n, np.nan), np.full(n, np.nan), name)
+        return PatternHits(np.zeros(n, np.int8), np.full(n, np.nan), np.full(n, np.nan), name, {})
 
 
 def _walk(n, piv):
@@ -53,17 +54,18 @@ def double_top_bottom(h, l, c, k=5, tol=0.015, min_depth=0.03, max_wait=60):
                 if a.kind == "L" and b.kind == "L" and abs(b.price - a.price) / a.price <= tol \
                         and (m.price - max(a.price, b.price)) / m.price >= min_depth:
                     lo = min(a.price, b.price)
-                    armed = (1, m.price, lo, m.price + (m.price - lo), i + max_wait)
+                    armed = (1, m.price, lo, m.price + (m.price - lo), i + max_wait, [a, m, b])
                 elif a.kind == "H" and b.kind == "H" and abs(b.price - a.price) / a.price <= tol \
                         and (min(a.price, b.price) - m.price) / m.price >= min_depth:
                     hi = max(a.price, b.price)
-                    armed = (-1, m.price, hi, m.price - (hi - m.price), i + max_wait)
+                    armed = (-1, m.price, hi, m.price - (hi - m.price), i + max_wait, [a, m, b])
         if armed is not None:
-            side, neck, stop, tgt, exp = armed
+            side, neck, stop, tgt, exp, pivs = armed
             if i > exp or (side > 0 and c[i] < stop) or (side < 0 and c[i] > stop):
                 armed = None
             elif (side > 0 and c[i] > neck) or (side < 0 and c[i] < neck):
                 out.side[i], out.stop[i], out.target[i] = side, stop, tgt
+                out.meta[i] = {"pivots": pivs, "neckline": neck}
                 armed = None
     return out
 
@@ -81,17 +83,18 @@ def head_and_shoulders(h, l, c, k=5, shoulder_tol=0.03, max_wait=60):
             if s1.kind == "H" and hd.price > max(s1.price, s2.price) \
                     and abs(s1.price - s2.price) / hd.price <= shoulder_tol:
                 neck = (t1.price + t2.price) / 2
-                armed = (-1, neck, s2.price, neck - (hd.price - neck), i + max_wait)
+                armed = (-1, neck, s2.price, neck - (hd.price - neck), i + max_wait, [s1, t1, hd, t2, s2])
             elif s1.kind == "L" and hd.price < min(s1.price, s2.price) \
                     and abs(s1.price - s2.price) / hd.price <= shoulder_tol:
                 neck = (t1.price + t2.price) / 2
-                armed = (1, neck, s2.price, neck + (neck - hd.price), i + max_wait)
+                armed = (1, neck, s2.price, neck + (neck - hd.price), i + max_wait, [s1, t1, hd, t2, s2])
         if armed is not None:
-            side, neck, stop, tgt, exp = armed
+            side, neck, stop, tgt, exp, pivs = armed
             if i > exp or (side > 0 and c[i] < stop) or (side < 0 and c[i] > stop):
                 armed = None
             elif (side > 0 and c[i] > neck) or (side < 0 and c[i] < neck):
                 out.side[i], out.stop[i], out.target[i] = side, stop, tgt
+                out.meta[i] = {"pivots": pivs, "neckline": neck}
                 armed = None
     return out
 
@@ -115,16 +118,18 @@ def triangle(h, l, c, k=5, max_wait=40, flat_tol=0.005):
                 converging = (h2.price - l2.price) < (h1.price - l1.price)
                 if highs_ok and lows_ok and converging:
                     height = h1.price - l1.price
-                    armed = (h2.price, l2.price, height, i + max_wait)
+                    armed = (h2.price, l2.price, height, i + max_wait, [h1, h2, l1, l2])
         if armed is not None:
-            top, bot, height, exp = armed
+            top, bot, height, exp, pivs = armed
             if i > exp:
                 armed = None
             elif c[i] > top:
                 out.side[i], out.stop[i], out.target[i] = 1, bot, c[i] + height
+                out.meta[i] = {"pivots": pivs}
                 armed = None
             elif c[i] < bot:
                 out.side[i], out.stop[i], out.target[i] = -1, top, c[i] - height
+                out.meta[i] = {"pivots": pivs}
                 armed = None
     return out
 
@@ -149,6 +154,8 @@ def flag(h, l, c, atr, impulse_bars=8, impulse_atr=4.0, flag_bars=6, flag_frac=0
             out.side[i], out.stop[i], out.target[i] = 1, fl, c[i] + abs(imp)
         elif imp < 0 and c[i] < fl:
             out.side[i], out.stop[i], out.target[i] = -1, fh, c[i] - abs(imp)
+        if out.side[i]:
+            out.meta[i] = {"impulse": (fs - 1 - impulse_bars, fs - 1), "flag": (fs, fe - 1, fh, fl)}
     return out
 
 

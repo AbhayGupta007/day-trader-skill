@@ -1,0 +1,6803 @@
+{
+ "generated": 1794549048.8285515,
+ "rows": [
+  {
+   "strategy": "ema_cross",
+   "symbol": "ETHUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -6.691160600555102,
+   "oos_after_tax_pct": -8.386246842878931,
+   "windows_positive_pct": 14.285714285714285,
+   "trades": 15,
+   "expectancy_r": -0.4521899277934694,
+   "params_chosen": [
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "BTCUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 2.8681813522469124,
+   "oos_after_tax_pct": -0.8590082810915778,
+   "windows_positive_pct": 57.14285714285714,
+   "trades": 12,
+   "expectancy_r": 0.26717647058086963,
+   "params_chosen": [
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "SOLUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -3.1519140009209856,
+   "oos_after_tax_pct": -5.776028623323837,
+   "windows_positive_pct": 14.285714285714285,
+   "trades": 15,
+   "expectancy_r": -0.19623557775770303,
+   "params_chosen": [
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 2.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 20,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "BTCUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 18.459064760789023,
+   "oos_after_tax_pct": 2.6112528681281777,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 31,
+   "expectancy_r": 0.6913451958401257,
+   "params_chosen": [
+    {
+     "fast": 30,
+     "slow": 200,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 200,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 20,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 200,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 100,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "ETHUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 15.161513282578776,
+   "oos_after_tax_pct": -3.471631304091649,
+   "windows_positive_pct": 66.66666666666666,
+   "trades": 43,
+   "expectancy_r": 0.43557872426205396,
+   "params_chosen": [
+    {
+     "fast": 10,
+     "slow": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 200,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "BNBUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 44.384232526041714,
+   "oos_after_tax_pct": 28.041466369541766,
+   "windows_positive_pct": 57.14285714285714,
+   "trades": 12,
+   "expectancy_r": 3.357101772876744,
+   "params_chosen": [
+    {
+     "fast": 10,
+     "slow": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "SOLUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 73.56975567878077,
+   "oos_after_tax_pct": 38.98277316348027,
+   "windows_positive_pct": 66.66666666666666,
+   "trades": 27,
+   "expectancy_r": 2.5417249628657412,
+   "params_chosen": [
+    {
+     "fast": 30,
+     "slow": 200,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 200,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 20,
+     "slow": 200,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 20,
+     "slow": 200,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "XRPUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -4.195321703496202,
+   "oos_after_tax_pct": -5.568914497443345,
+   "windows_positive_pct": 28.57142857142857,
+   "trades": 10,
+   "expectancy_r": -0.4178310246119228,
+   "params_chosen": [
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 2.5
+    },
+    {
+     "fast": 10,
+     "slow": 100,
+     "atr_mult": 2.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "BNBUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -12.33459931084855,
+   "oos_after_tax_pct": -17.896702188782555,
+   "windows_positive_pct": 16.666666666666664,
+   "trades": 33,
+   "expectancy_r": -0.36694754039174354,
+   "params_chosen": [
+    {
+     "fast": 30,
+     "slow": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 200,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 20,
+     "slow": 200,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 200,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 200,
+     "atr_mult": 2.5
+    },
+    {
+     "fast": 10,
+     "slow": 100,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "ADAUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 0.7520991624416107,
+   "oos_after_tax_pct": -2.3899374238358084,
+   "windows_positive_pct": 28.57142857142857,
+   "trades": 12,
+   "expectancy_r": 0.08928919226515476,
+   "params_chosen": [
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "DOGEUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 31.116842841159563,
+   "oos_after_tax_pct": 19.23230438918546,
+   "windows_positive_pct": 57.14285714285714,
+   "trades": 9,
+   "expectancy_r": 3.3413358680438643,
+   "params_chosen": [
+    {
+     "fast": 20,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "XRPUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -21.77423393514456,
+   "oos_after_tax_pct": -26.399373759491397,
+   "windows_positive_pct": 16.666666666666664,
+   "trades": 40,
+   "expectancy_r": -0.5905430239060296,
+   "params_chosen": [
+    {
+     "fast": 20,
+     "slow": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 20,
+     "slow": 50,
+     "atr_mult": 2.5
+    },
+    {
+     "fast": 10,
+     "slow": 100,
+     "atr_mult": 2.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 2.5
+    },
+    {
+     "fast": 30,
+     "slow": 200,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 100,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "AVAXUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -2.4413414118238164,
+   "oos_after_tax_pct": -4.324290559996036,
+   "windows_positive_pct": 28.57142857142857,
+   "trades": 11,
+   "expectancy_r": -0.20884256093431233,
+   "params_chosen": [
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 2.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "ADAUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -11.067963160302751,
+   "oos_after_tax_pct": -20.3548616927145,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 45,
+   "expectancy_r": -0.18680677306433913,
+   "params_chosen": [
+    {
+     "fast": 30,
+     "slow": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 20,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 100,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "LINKUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 2.5277397789743583,
+   "oos_after_tax_pct": -1.456319623747937,
+   "windows_positive_pct": 28.57142857142857,
+   "trades": 14,
+   "expectancy_r": 0.20816983101271366,
+   "params_chosen": [
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 2.5
+    },
+    {
+     "fast": 10,
+     "slow": 200,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 20,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "DOGEUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 57.31064210193295,
+   "oos_after_tax_pct": 25.974520640855037,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 36,
+   "expectancy_r": 1.9890742317970203,
+   "params_chosen": [
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 20,
+     "slow": 200,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 20,
+     "slow": 200,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 100,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "LTCUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -9.565067241310988,
+   "oos_after_tax_pct": -10.367848085738206,
+   "windows_positive_pct": 28.57142857142857,
+   "trades": 15,
+   "expectancy_r": -0.6641711515502836,
+   "params_chosen": [
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 2.5
+    },
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 2.5
+    },
+    {
+     "fast": 10,
+     "slow": 100,
+     "atr_mult": 2.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "AVAXUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -15.595512459596161,
+   "oos_after_tax_pct": -23.19424569048011,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 47,
+   "expectancy_r": -0.301080362817935,
+   "params_chosen": [
+    {
+     "fast": 20,
+     "slow": 200,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 20,
+     "slow": 200,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 100,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "TRXUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 24.262118909673514,
+   "oos_after_tax_pct": 13.495609180622047,
+   "windows_positive_pct": 57.14285714285714,
+   "trades": 13,
+   "expectancy_r": 1.8228625342536673,
+   "params_chosen": [
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 2.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "LINKUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 10.687590642573808,
+   "oos_after_tax_pct": -4.149357962658251,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 40,
+   "expectancy_r": 0.4865847319831465,
+   "params_chosen": [
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 200,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 20,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 20,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 2.5
+    },
+    {
+     "fast": 20,
+     "slow": 50,
+     "atr_mult": 2.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "DOTUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -8.685105293095274,
+   "oos_after_tax_pct": -9.459945935475256,
+   "windows_positive_pct": 14.285714285714285,
+   "trades": 14,
+   "expectancy_r": -0.6425201329278024,
+   "params_chosen": [
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 2.5
+    },
+    {
+     "fast": 20,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 2.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "LTCUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -34.85207633358516,
+   "oos_after_tax_pct": -37.690143963206346,
+   "windows_positive_pct": 0.0,
+   "trades": 51,
+   "expectancy_r": -0.8240182270557252,
+   "params_chosen": [
+    {
+     "fast": 10,
+     "slow": 200,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 200,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 200,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 2.5
+    },
+    {
+     "fast": 20,
+     "slow": 100,
+     "atr_mult": 2.5
+    },
+    {
+     "fast": 20,
+     "slow": 100,
+     "atr_mult": 2.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "BCHUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 11.146878827569552,
+   "oos_after_tax_pct": 4.479002574260393,
+   "windows_positive_pct": 42.857142857142854,
+   "trades": 12,
+   "expectancy_r": 0.9710996193511098,
+   "params_chosen": [
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "TRXUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 67.56964826613266,
+   "oos_after_tax_pct": 37.260769706817555,
+   "windows_positive_pct": 100.0,
+   "trades": 22,
+   "expectancy_r": 2.8599917957955623,
+   "params_chosen": [
+    {
+     "fast": 20,
+     "slow": 50,
+     "atr_mult": 2.5
+    },
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 2.5
+    },
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 20,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 200,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "BTCUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 8.922726885774267,
+   "oos_after_tax_pct": 3.5232021855971407,
+   "windows_positive_pct": 71.42857142857143,
+   "trades": 13,
+   "expectancy_r": 0.6942461250460467,
+   "params_chosen": [
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "BTCUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 25.40353234585271,
+   "oos_after_tax_pct": 7.008008760624884,
+   "windows_positive_pct": 83.33333333333334,
+   "trades": 38,
+   "expectancy_r": 0.6858700843792139,
+   "params_chosen": [
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "DOTUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -25.746119363088347,
+   "oos_after_tax_pct": -29.898496482002212,
+   "windows_positive_pct": 16.666666666666664,
+   "trades": 44,
+   "expectancy_r": -0.6472821426361283,
+   "params_chosen": [
+    {
+     "fast": 20,
+     "slow": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 200,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "ETHUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -4.227463896043327,
+   "oos_after_tax_pct": -5.6418580895802535,
+   "windows_positive_pct": 14.285714285714285,
+   "trades": 12,
+   "expectancy_r": -0.3521067713075425,
+   "params_chosen": [
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "ETHUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 1.7394903621740454,
+   "oos_after_tax_pct": -9.800551443468208,
+   "windows_positive_pct": 50.0,
+   "trades": 40,
+   "expectancy_r": 0.12430998164951657,
+   "params_chosen": [
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "SOLUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 10.801692338929758,
+   "oos_after_tax_pct": 4.814332353710515,
+   "windows_positive_pct": 71.42857142857143,
+   "trades": 14,
+   "expectancy_r": 0.7868881993164634,
+   "params_chosen": [
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "BNBUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 16.875738864572654,
+   "oos_after_tax_pct": 9.275849157860726,
+   "windows_positive_pct": 42.857142857142854,
+   "trades": 12,
+   "expectancy_r": 1.4371545985253487,
+   "params_chosen": [
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "SOLUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 37.66276488796798,
+   "oos_after_tax_pct": 14.878198963308176,
+   "windows_positive_pct": 66.66666666666666,
+   "trades": 38,
+   "expectancy_r": 0.9667696001517928,
+   "params_chosen": [
+    {
+     "lookback": 336,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "BNBUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 19.02734245490345,
+   "oos_after_tax_pct": -0.5231377646158997,
+   "windows_positive_pct": 50.0,
+   "trades": 54,
+   "expectancy_r": 0.3891504031382393,
+   "params_chosen": [
+    {
+     "lookback": 168,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "XRPUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -8.91659440585938,
+   "oos_after_tax_pct": -9.313496162099998,
+   "windows_positive_pct": 0.0,
+   "trades": 13,
+   "expectancy_r": -0.7133405192371789,
+   "params_chosen": [
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "ADAUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 4.2245638077532455,
+   "oos_after_tax_pct": 1.2011142265939467,
+   "windows_positive_pct": 42.857142857142854,
+   "trades": 10,
+   "expectancy_r": 0.44047421807297205,
+   "params_chosen": [
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "XRPUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 13.716382737449573,
+   "oos_after_tax_pct": 1.995054752998815,
+   "windows_positive_pct": 66.66666666666666,
+   "trades": 33,
+   "expectancy_r": 0.43274173862056614,
+   "params_chosen": [
+    {
+     "lookback": 336,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "DOGEUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 20.426185514675986,
+   "oos_after_tax_pct": 10.963460055030595,
+   "windows_positive_pct": 57.14285714285714,
+   "trades": 14,
+   "expectancy_r": 1.5075868718797785,
+   "params_chosen": [
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "ADAUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 3.0239905127072753,
+   "oos_after_tax_pct": -7.199487527173465,
+   "windows_positive_pct": 66.66666666666666,
+   "trades": 37,
+   "expectancy_r": 0.13521340007347385,
+   "params_chosen": [
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "AVAXUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -1.8998861440763792,
+   "oos_after_tax_pct": -4.536480610083116,
+   "windows_positive_pct": 71.42857142857143,
+   "trades": 15,
+   "expectancy_r": -0.11620008965504391,
+   "params_chosen": [
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "DOGEUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 12.44936425330041,
+   "oos_after_tax_pct": -6.65994580497018,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 54,
+   "expectancy_r": 0.3622465416046861,
+   "params_chosen": [
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "LINKUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -1.2733782779765557,
+   "oos_after_tax_pct": -4.601808058971002,
+   "windows_positive_pct": 42.857142857142854,
+   "trades": 16,
+   "expectancy_r": -0.04952860547274107,
+   "params_chosen": [
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "AVAXUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -0.46745082795013326,
+   "oos_after_tax_pct": -8.626781881419255,
+   "windows_positive_pct": 50.0,
+   "trades": 34,
+   "expectancy_r": 0.0471477516533589,
+   "params_chosen": [
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "ema_cross",
+   "symbol": "BCHUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -1.9861823996248584,
+   "oos_after_tax_pct": -13.221822177745246,
+   "windows_positive_pct": 16.666666666666664,
+   "trades": 42,
+   "expectancy_r": 0.22185623010229205,
+   "params_chosen": [
+    {
+     "fast": 30,
+     "slow": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 20,
+     "slow": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 10,
+     "slow": 200,
+     "atr_mult": 1.5
+    },
+    {
+     "fast": 30,
+     "slow": 50,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "LTCUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -3.7933859203408637,
+   "oos_after_tax_pct": -5.529160197845218,
+   "windows_positive_pct": 57.14285714285714,
+   "trades": 15,
+   "expectancy_r": -0.2503988274253816,
+   "params_chosen": [
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "TRXUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 29.465176559295834,
+   "oos_after_tax_pct": 18.501756854431605,
+   "windows_positive_pct": 71.42857142857143,
+   "trades": 9,
+   "expectancy_r": 3.0290835701182672,
+   "params_chosen": [
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "LINKUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 16.691140472400235,
+   "oos_after_tax_pct": -0.5729741201392358,
+   "windows_positive_pct": 50.0,
+   "trades": 48,
+   "expectancy_r": 0.4100839595405465,
+   "params_chosen": [
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "DOTUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -4.8749993266650415,
+   "oos_after_tax_pct": -6.161492405628188,
+   "windows_positive_pct": 28.57142857142857,
+   "trades": 14,
+   "expectancy_r": -0.35070359833230536,
+   "params_chosen": [
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "LTCUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -19.484291235888573,
+   "oos_after_tax_pct": -25.629676048740745,
+   "windows_positive_pct": 16.666666666666664,
+   "trades": 50,
+   "expectancy_r": -0.4135794893037605,
+   "params_chosen": [
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "TRXUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 52.217410259794825,
+   "oos_after_tax_pct": 26.095895035229113,
+   "windows_positive_pct": 83.33333333333334,
+   "trades": 32,
+   "expectancy_r": 1.3865113267473008,
+   "params_chosen": [
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "BCHUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 17.545467909327293,
+   "oos_after_tax_pct": 10.284151571909561,
+   "windows_positive_pct": 71.42857142857143,
+   "trades": 10,
+   "expectancy_r": 1.719331914326269,
+   "params_chosen": [
+    {
+     "lookback": 168,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "DOTUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -15.792166351829017,
+   "oos_after_tax_pct": -24.12986897157914,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 50,
+   "expectancy_r": -0.3098180277225696,
+   "params_chosen": [
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 168,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "BTCUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 9.9030889997072,
+   "oos_after_tax_pct": 1.8254336946146088,
+   "windows_positive_pct": 57.14285714285714,
+   "trades": 20,
+   "expectancy_r": 0.5316562841353579,
+   "params_chosen": [
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "tsmom",
+   "symbol": "BCHUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 16.82681739501053,
+   "oos_after_tax_pct": -1.4595336245964208,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 47,
+   "expectancy_r": 0.46495691120932553,
+   "params_chosen": [
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 3.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 336,
+     "atr_mult": 2.0
+    },
+    {
+     "lookback": 72,
+     "atr_mult": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "ETHUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 2.7326441375468358,
+   "oos_after_tax_pct": -2.2226971775306748,
+   "windows_positive_pct": 57.14285714285714,
+   "trades": 19,
+   "expectancy_r": 0.16240745352912356,
+   "params_chosen": [
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "SOLUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 23.574242588735906,
+   "oos_after_tax_pct": 11.978543911096896,
+   "windows_positive_pct": 57.14285714285714,
+   "trades": 16,
+   "expectancy_r": 1.459950900952629,
+   "params_chosen": [
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "BTCUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 3.5308505555995406,
+   "oos_after_tax_pct": -15.160314985910494,
+   "windows_positive_pct": 50.0,
+   "trades": 58,
+   "expectancy_r": 0.21038871150521185,
+   "params_chosen": [
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "BNBUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 25.35574392249764,
+   "oos_after_tax_pct": 12.513517129627893,
+   "windows_positive_pct": 42.857142857142854,
+   "trades": 18,
+   "expectancy_r": 1.4286335511164012,
+   "params_chosen": [
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "ETHUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 6.207364514393809,
+   "oos_after_tax_pct": -9.059837566644779,
+   "windows_positive_pct": 66.66666666666666,
+   "trades": 44,
+   "expectancy_r": 0.21774414844200096,
+   "params_chosen": [
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "SOLUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 6.985802212165271,
+   "oos_after_tax_pct": -7.123026826662393,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 43,
+   "expectancy_r": 0.295151940109417,
+   "params_chosen": [
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 2.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "XRPUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 2.8104116940031343,
+   "oos_after_tax_pct": -1.4194850683029836,
+   "windows_positive_pct": 14.285714285714285,
+   "trades": 12,
+   "expectancy_r": 0.3174393877803889,
+   "params_chosen": [
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "ADAUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -5.513299907505099,
+   "oos_after_tax_pct": -8.306541158635683,
+   "windows_positive_pct": 28.57142857142857,
+   "trades": 16,
+   "expectancy_r": -0.33516465130990614,
+   "params_chosen": [
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "BNBUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 20.8915368110667,
+   "oos_after_tax_pct": 1.9109046788361672,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 40,
+   "expectancy_r": 0.6731436812262593,
+   "params_chosen": [
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 100,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 2.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "DOGEUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 11.598102324163296,
+   "oos_after_tax_pct": 3.8631358871819677,
+   "windows_positive_pct": 28.57142857142857,
+   "trades": 14,
+   "expectancy_r": 0.9373825790739378,
+   "params_chosen": [
+    {
+     "n": 55,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "XRPUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -1.3414877599558839,
+   "oos_after_tax_pct": -10.434550880925498,
+   "windows_positive_pct": 50.0,
+   "trades": 32,
+   "expectancy_r": 0.03442405200980492,
+   "params_chosen": [
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "ADAUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 0.4971862060384469,
+   "oos_after_tax_pct": -7.430890701726323,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 25,
+   "expectancy_r": 0.09088389506344093,
+   "params_chosen": [
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "AVAXUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -6.886971679466214,
+   "oos_after_tax_pct": -9.80924128994507,
+   "windows_positive_pct": 42.857142857142854,
+   "trades": 21,
+   "expectancy_r": -0.3273302464326785,
+   "params_chosen": [
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "DOGEUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 2.5567228026126987,
+   "oos_after_tax_pct": -16.919739094770257,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 65,
+   "expectancy_r": 0.19784336209057418,
+   "params_chosen": [
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "LINKUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 4.378251257333243,
+   "oos_after_tax_pct": 0.32229252720490376,
+   "windows_positive_pct": 28.57142857142857,
+   "trades": 13,
+   "expectancy_r": 0.37368225106871183,
+   "params_chosen": [
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "AVAXUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -10.887732731758993,
+   "oos_after_tax_pct": -19.905281145290353,
+   "windows_positive_pct": 50.0,
+   "trades": 45,
+   "expectancy_r": -0.1969821500502982,
+   "params_chosen": [
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "LTCUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -14.4398814943138,
+   "oos_after_tax_pct": -15.350066019862396,
+   "windows_positive_pct": 14.285714285714285,
+   "trades": 21,
+   "expectancy_r": -0.7360328027658052,
+   "params_chosen": [
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "TRXUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 19.955049971922723,
+   "oos_after_tax_pct": 8.12896900571518,
+   "windows_positive_pct": 42.857142857142854,
+   "trades": 19,
+   "expectancy_r": 1.08942829631993,
+   "params_chosen": [
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "LINKUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 9.622481581049435,
+   "oos_after_tax_pct": -4.842817465284677,
+   "windows_positive_pct": 16.666666666666664,
+   "trades": 40,
+   "expectancy_r": 0.5330532211986313,
+   "params_chosen": [
+    {
+     "n": 55,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 100,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "LTCUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -41.40191272528231,
+   "oos_after_tax_pct": -45.59311261525234,
+   "windows_positive_pct": 0.0,
+   "trades": 69,
+   "expectancy_r": -0.7532396712130635,
+   "params_chosen": [
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "DOTUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -10.697242574140153,
+   "oos_after_tax_pct": -11.951813825686909,
+   "windows_positive_pct": 28.57142857142857,
+   "trades": 19,
+   "expectancy_r": -0.5892261480890048,
+   "params_chosen": [
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "TRXUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 56.5892346588166,
+   "oos_after_tax_pct": 22.234401656147206,
+   "windows_positive_pct": 66.66666666666666,
+   "trades": 41,
+   "expectancy_r": 1.386387543333884,
+   "params_chosen": [
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "BCHUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 3.6691179216620906,
+   "oos_after_tax_pct": -2.469575618990749,
+   "windows_positive_pct": 28.57142857142857,
+   "trades": 19,
+   "expectancy_r": 0.25386129344198877,
+   "params_chosen": [
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "DOTUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -33.12758197771522,
+   "oos_after_tax_pct": -36.0673104690899,
+   "windows_positive_pct": 16.666666666666664,
+   "trades": 50,
+   "expectancy_r": -0.7885389311112551,
+   "params_chosen": [
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 100,
+     "atr_mult": 2.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "BTCUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -5.595725598587076,
+   "oos_after_tax_pct": -9.865316405888292,
+   "windows_positive_pct": 57.14285714285714,
+   "trades": 26,
+   "expectancy_r": -0.20652226416249436,
+   "params_chosen": [
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "donchian_breakout",
+   "symbol": "BCHUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -20.64323820882832,
+   "oos_after_tax_pct": -31.554709674569036,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 70,
+   "expectancy_r": -0.15857393497654226,
+   "params_chosen": [
+    {
+     "n": 100,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 55,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 1.5
+    },
+    {
+     "n": 20,
+     "atr_mult": 2.5
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "ETHUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -8.465202681661887,
+   "oos_after_tax_pct": -11.428045604916658,
+   "windows_positive_pct": 14.285714285714285,
+   "trades": 23,
+   "expectancy_r": -0.37534741384732234,
+   "params_chosen": [
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "SOLUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 25.086369140855535,
+   "oos_after_tax_pct": 14.642663249353237,
+   "windows_positive_pct": 57.14285714285714,
+   "trades": 14,
+   "expectancy_r": 1.7250874290455211,
+   "params_chosen": [
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "BTCUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 12.558402009424508,
+   "oos_after_tax_pct": -4.394022317488389,
+   "windows_positive_pct": 66.66666666666666,
+   "trades": 48,
+   "expectancy_r": 0.3402192704820887,
+   "params_chosen": [
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "BNBUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 5.550916322945443,
+   "oos_after_tax_pct": 1.0248529940663165,
+   "windows_positive_pct": 42.857142857142854,
+   "trades": 17,
+   "expectancy_r": 0.3289583268396183,
+   "params_chosen": [
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "SOLUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 89.17318954192109,
+   "oos_after_tax_pct": 42.08894573489492,
+   "windows_positive_pct": 83.33333333333334,
+   "trades": 45,
+   "expectancy_r": 1.8077305162575221,
+   "params_chosen": [
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "ETHUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 3.1963898940645885,
+   "oos_after_tax_pct": -11.36426050418794,
+   "windows_positive_pct": 50.0,
+   "trades": 46,
+   "expectancy_r": 0.1682727089964199,
+   "params_chosen": [
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "XRPUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -1.726342074438958,
+   "oos_after_tax_pct": -4.790809828656073,
+   "windows_positive_pct": 14.285714285714285,
+   "trades": 15,
+   "expectancy_r": -0.09853202783303545,
+   "params_chosen": [
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "BNBUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -4.372510255767981,
+   "oos_after_tax_pct": -17.810582002343335,
+   "windows_positive_pct": 50.0,
+   "trades": 68,
+   "expectancy_r": -0.045835765521471505,
+   "params_chosen": [
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 0.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "ADAUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -6.909558659846815,
+   "oos_after_tax_pct": -8.195397231864876,
+   "windows_positive_pct": 0.0,
+   "trades": 13,
+   "expectancy_r": -0.5423213493160959,
+   "params_chosen": [
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "DOGEUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -6.9722101928744955,
+   "oos_after_tax_pct": -8.591323715176502,
+   "windows_positive_pct": 14.285714285714285,
+   "trades": 14,
+   "expectancy_r": -0.5064064497388715,
+   "params_chosen": [
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "XRPUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -25.114785812397688,
+   "oos_after_tax_pct": -29.896229396976747,
+   "windows_positive_pct": 0.0,
+   "trades": 53,
+   "expectancy_r": -0.5352240321634849,
+   "params_chosen": [
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "AVAXUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 0.9574964530480345,
+   "oos_after_tax_pct": -0.9853255062481137,
+   "windows_positive_pct": 42.857142857142854,
+   "trades": 9,
+   "expectancy_r": 0.11569398559063944,
+   "params_chosen": [
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "ADAUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -24.876451340174533,
+   "oos_after_tax_pct": -30.969654409796842,
+   "windows_positive_pct": 16.666666666666664,
+   "trades": 58,
+   "expectancy_r": -0.48065292295398626,
+   "params_chosen": [
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "LINKUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -2.5021151618698334,
+   "oos_after_tax_pct": -5.82651602963028,
+   "windows_positive_pct": 28.57142857142857,
+   "trades": 16,
+   "expectancy_r": -0.13491932179617444,
+   "params_chosen": [
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "DOGEUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 87.43617639453976,
+   "oos_after_tax_pct": 41.139311980938345,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 51,
+   "expectancy_r": 1.834743893847099,
+   "params_chosen": [
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "LTCUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -14.382815158379557,
+   "oos_after_tax_pct": -14.956200353654337,
+   "windows_positive_pct": 0.0,
+   "trades": 18,
+   "expectancy_r": -0.8559877900191555,
+   "params_chosen": [
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "AVAXUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -10.517435089898896,
+   "oos_after_tax_pct": -18.547756107839785,
+   "windows_positive_pct": 16.666666666666664,
+   "trades": 53,
+   "expectancy_r": -0.19914046131172883,
+   "params_chosen": [
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "TRXUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 10.015499542725493,
+   "oos_after_tax_pct": 2.199931465782079,
+   "windows_positive_pct": 71.42857142857143,
+   "trades": 27,
+   "expectancy_r": 0.36534884038473736,
+   "params_chosen": [
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "LINKUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -24.260513633010593,
+   "oos_after_tax_pct": -29.207729395498937,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 53,
+   "expectancy_r": -0.5135876146205015,
+   "params_chosen": [
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 0.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "LTCUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -36.858087406725694,
+   "oos_after_tax_pct": -39.687084027388345,
+   "windows_positive_pct": 0.0,
+   "trades": 58,
+   "expectancy_r": -0.7839776399245542,
+   "params_chosen": [
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 0.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "DOTUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -7.858761239064293,
+   "oos_after_tax_pct": -8.329721801480417,
+   "windows_positive_pct": 14.285714285714285,
+   "trades": 9,
+   "expectancy_r": -0.9005303576699853,
+   "params_chosen": [
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "BCHUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 6.041989854873853,
+   "oos_after_tax_pct": 0.4397691270544568,
+   "windows_positive_pct": 42.857142857142854,
+   "trades": 17,
+   "expectancy_r": 0.38785108131134116,
+   "params_chosen": [
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "TRXUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 36.996547176571795,
+   "oos_after_tax_pct": 8.170643196386917,
+   "windows_positive_pct": 83.33333333333334,
+   "trades": 70,
+   "expectancy_r": 0.49862998920189583,
+   "params_chosen": [
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "DOTUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -16.82459335937202,
+   "oos_after_tax_pct": -22.506218090192764,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 43,
+   "expectancy_r": -0.4091085651950127,
+   "params_chosen": [
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "BTCUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -1.2028603361944556,
+   "oos_after_tax_pct": -4.849015460627138,
+   "windows_positive_pct": 57.14285714285714,
+   "trades": 20,
+   "expectancy_r": -0.05061157650017632,
+   "params_chosen": [
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "macd_cross",
+   "symbol": "BCHUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 43.38608958279136,
+   "oos_after_tax_pct": 12.983994313260494,
+   "windows_positive_pct": 66.66666666666666,
+   "trades": 60,
+   "expectancy_r": 0.8053755203217623,
+   "params_chosen": [
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 1.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 200,
+     "atr_mult": 2.5,
+     "rr": 0.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    },
+    {
+     "trend_n": 100,
+     "atr_mult": 2.5,
+     "rr": 2.0
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "ETHUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -4.735149554197903,
+   "oos_after_tax_pct": -8.04240515134853,
+   "windows_positive_pct": 42.857142857142854,
+   "trades": 22,
+   "expectancy_r": -0.2114013602936538,
+   "params_chosen": [
+    {
+     "adx_min": 25,
+     "atr_mult": 1.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 1.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 1.5,
+     "rr": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "SOLUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 0.1240974448238008,
+   "oos_after_tax_pct": -3.7746536990212465,
+   "windows_positive_pct": 42.857142857142854,
+   "trades": 20,
+   "expectancy_r": 0.015745600312677945,
+   "params_chosen": [
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 1.5,
+     "rr": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "BTCUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -11.534663983288407,
+   "oos_after_tax_pct": -19.161443059121908,
+   "windows_positive_pct": 16.666666666666664,
+   "trades": 63,
+   "expectancy_r": -0.188389131988207,
+   "params_chosen": [
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "ETHUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 1.5480360070131427,
+   "oos_after_tax_pct": -7.006845278297735,
+   "windows_positive_pct": 50.0,
+   "trades": 40,
+   "expectancy_r": 0.052315144207862777,
+   "params_chosen": [
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "BNBUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 7.729364489697987,
+   "oos_after_tax_pct": 2.732039595485025,
+   "windows_positive_pct": 28.57142857142857,
+   "trades": 16,
+   "expectancy_r": 0.48228492921890376,
+   "params_chosen": [
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "SOLUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 4.824523235850697,
+   "oos_after_tax_pct": -15.556237550127406,
+   "windows_positive_pct": 50.0,
+   "trades": 106,
+   "expectancy_r": 0.05534395528262059,
+   "params_chosen": [
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "XRPUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -0.006232360551639005,
+   "oos_after_tax_pct": -3.687316664572815,
+   "windows_positive_pct": 42.857142857142854,
+   "trades": 19,
+   "expectancy_r": 0.011360855266194288,
+   "params_chosen": [
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "ADAUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -8.800623467356395,
+   "oos_after_tax_pct": -11.956117901509733,
+   "windows_positive_pct": 28.57142857142857,
+   "trades": 24,
+   "expectancy_r": -0.3727028345565704,
+   "params_chosen": [
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "BNBUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -8.589853037447682,
+   "oos_after_tax_pct": -15.896822163474056,
+   "windows_positive_pct": 50.0,
+   "trades": 49,
+   "expectancy_r": -0.1722895839306224,
+   "params_chosen": [
+    {
+     "adx_min": 25,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "DOGEUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 5.259323695832618,
+   "oos_after_tax_pct": -1.4338778730474178,
+   "windows_positive_pct": 71.42857142857143,
+   "trades": 28,
+   "expectancy_r": 0.1951694526687319,
+   "params_chosen": [
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "XRPUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -15.216991019009962,
+   "oos_after_tax_pct": -21.701753339012477,
+   "windows_positive_pct": 16.666666666666664,
+   "trades": 54,
+   "expectancy_r": -0.29481983998859246,
+   "params_chosen": [
+    {
+     "adx_min": 30,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "AVAXUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -1.0288566279043843,
+   "oos_after_tax_pct": -3.959644047702915,
+   "windows_positive_pct": 42.857142857142854,
+   "trades": 17,
+   "expectancy_r": -0.052978552299817995,
+   "params_chosen": [
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "ADAUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -11.996456852305194,
+   "oos_after_tax_pct": -17.932835643453192,
+   "windows_positive_pct": 16.666666666666664,
+   "trades": 54,
+   "expectancy_r": -0.22901079974891062,
+   "params_chosen": [
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "LINKUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 7.14642825751115,
+   "oos_after_tax_pct": 2.68661896923732,
+   "windows_positive_pct": 57.14285714285714,
+   "trades": 20,
+   "expectancy_r": 0.352191662204068,
+   "params_chosen": [
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "DOGEUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -4.0138804880877625,
+   "oos_after_tax_pct": -20.38200090381209,
+   "windows_positive_pct": 50.0,
+   "trades": 91,
+   "expectancy_r": -0.03263219076709177,
+   "params_chosen": [
+    {
+     "adx_min": 25,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "LTCUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 0.9150233461286517,
+   "oos_after_tax_pct": -3.0379782230875674,
+   "windows_positive_pct": 28.57142857142857,
+   "trades": 18,
+   "expectancy_r": 0.06389804986543964,
+   "params_chosen": [
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 1.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 1.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 1.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "AVAXUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -14.510850162332979,
+   "oos_after_tax_pct": -25.066113129303037,
+   "windows_positive_pct": 0.0,
+   "trades": 81,
+   "expectancy_r": -0.1838689070145365,
+   "params_chosen": [
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "LINKUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -0.963930833435156,
+   "oos_after_tax_pct": -13.733203623788803,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 70,
+   "expectancy_r": -0.002281385151543471,
+   "params_chosen": [
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "TRXUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 4.077276294652288,
+   "oos_after_tax_pct": -2.1916675153370924,
+   "windows_positive_pct": 57.14285714285714,
+   "trades": 27,
+   "expectancy_r": 0.16020667422002538,
+   "params_chosen": [
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "DOTUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -3.2085090280881023,
+   "oos_after_tax_pct": -5.741910251171611,
+   "windows_positive_pct": 28.57142857142857,
+   "trades": 18,
+   "expectancy_r": -0.1738034840818278,
+   "params_chosen": [
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "LTCUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -24.383409927087072,
+   "oos_after_tax_pct": -32.61518178414611,
+   "windows_positive_pct": 16.666666666666664,
+   "trades": 87,
+   "expectancy_r": -0.31341846663780326,
+   "params_chosen": [
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "TRXUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -4.588091097121893,
+   "oos_after_tax_pct": -16.476955895523204,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 70,
+   "expectancy_r": -0.0555468346495155,
+   "params_chosen": [
+    {
+     "adx_min": 30,
+     "atr_mult": 1.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "BCHUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -3.615148945412372,
+   "oos_after_tax_pct": -7.285692549239043,
+   "windows_positive_pct": 42.857142857142854,
+   "trades": 24,
+   "expectancy_r": -0.1442226541452767,
+   "params_chosen": [
+    {
+     "adx_min": 20,
+     "atr_mult": 1.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 25,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 1.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 1.5,
+     "rr": 1.5
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "BTCUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 0.9692185556498201,
+   "oos_after_tax_pct": -1.304176237362653,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 15,
+   "expectancy_r": 0.07011812124851619,
+   "params_chosen": [
+    {
+     "seed": 2
+    },
+    {
+     "seed": 1
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 2
+    },
+    {
+     "seed": 2
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "BTCUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -0.11605476257768865,
+   "oos_after_tax_pct": -0.5693818326745537,
+   "windows_positive_pct": 42.857142857142854,
+   "trades": 7,
+   "expectancy_r": -0.014390067847584485,
+   "params_chosen": [
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "ETHUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -0.004120093964687932,
+   "oos_after_tax_pct": -0.902259001429706,
+   "windows_positive_pct": 42.857142857142854,
+   "trades": 7,
+   "expectancy_r": 0.0045375442859188885,
+   "params_chosen": [
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "ETHUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 2.9999284280086025,
+   "oos_after_tax_pct": 0.9131392567970797,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 11,
+   "expectancy_r": 0.2745697760790007,
+   "params_chosen": [
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 1
+    },
+    {
+     "seed": 2
+    },
+    {
+     "seed": 2
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "SOLUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 3.1230869077678136,
+   "oos_after_tax_pct": 1.7494905389987547,
+   "windows_positive_pct": 57.14285714285714,
+   "trades": 7,
+   "expectancy_r": 0.4439341196931036,
+   "params_chosen": [
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "SOLUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 0.6702849156233093,
+   "oos_after_tax_pct": -1.1808069291003753,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 10,
+   "expectancy_r": 0.07416886681779815,
+   "params_chosen": [
+    {
+     "seed": 1
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 1
+    },
+    {
+     "seed": 2
+    },
+    {
+     "seed": 0
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "BNBUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 1.4310492654069362,
+   "oos_after_tax_pct": 0.35087278663346044,
+   "windows_positive_pct": 42.857142857142854,
+   "trades": 7,
+   "expectancy_r": 0.2076652757741715,
+   "params_chosen": [
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "BNBUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 1.437438560568416,
+   "oos_after_tax_pct": -1.4534996841149894,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 15,
+   "expectancy_r": 0.10263012300426387,
+   "params_chosen": [
+    {
+     "seed": 1
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 2
+    },
+    {
+     "seed": 2
+    },
+    {
+     "seed": 2
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "XRPUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 0.5792812545875048,
+   "oos_after_tax_pct": -0.3905995690556274,
+   "windows_positive_pct": 57.14285714285714,
+   "trades": 7,
+   "expectancy_r": 0.08683560743562468,
+   "params_chosen": [
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "XRPUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -5.596868102814268,
+   "oos_after_tax_pct": -7.2246323363028715,
+   "windows_positive_pct": 16.666666666666664,
+   "trades": 18,
+   "expectancy_r": -0.314410659046334,
+   "params_chosen": [
+    {
+     "seed": 0
+    },
+    {
+     "seed": 1
+    },
+    {
+     "seed": 2
+    },
+    {
+     "seed": 2
+    },
+    {
+     "seed": 2
+    },
+    {
+     "seed": 1
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "ADAUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 0.7955399992819245,
+   "oos_after_tax_pct": 0.10454537093531613,
+   "windows_positive_pct": 57.14285714285714,
+   "trades": 7,
+   "expectancy_r": 0.11554331593077381,
+   "params_chosen": [
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "ADAUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 2.4278230276100654,
+   "oos_after_tax_pct": 0.18069024054141458,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 13,
+   "expectancy_r": 0.19049479452399404,
+   "params_chosen": [
+    {
+     "seed": 1
+    },
+    {
+     "seed": 1
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 2
+    },
+    {
+     "seed": 1
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "DOGEUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 2.1981557171759203,
+   "oos_after_tax_pct": 1.1969774713685766,
+   "windows_positive_pct": 57.14285714285714,
+   "trades": 7,
+   "expectancy_r": 0.31409424326183216,
+   "params_chosen": [
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "DOTUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -11.99688454304637,
+   "oos_after_tax_pct": -20.50999870738802,
+   "windows_positive_pct": 16.666666666666664,
+   "trades": 68,
+   "expectancy_r": -0.18011778803880382,
+   "params_chosen": [
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "DOGEUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 2.372104168570832,
+   "oos_after_tax_pct": 0.17131940869474782,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 11,
+   "expectancy_r": 0.22019193261560888,
+   "params_chosen": [
+    {
+     "seed": 0
+    },
+    {
+     "seed": 1
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 2
+    },
+    {
+     "seed": 2
+    },
+    {
+     "seed": 0
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "AVAXUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 4.26083715383534,
+   "oos_after_tax_pct": 2.7521941564546015,
+   "windows_positive_pct": 85.71428571428571,
+   "trades": 7,
+   "expectancy_r": 0.6011595726713885,
+   "params_chosen": [
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "LINKUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 0.9287348080976976,
+   "oos_after_tax_pct": 0.15667253346036691,
+   "windows_positive_pct": 57.14285714285714,
+   "trades": 7,
+   "expectancy_r": 0.1347619679431703,
+   "params_chosen": [
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "AVAXUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -3.1089273869666867,
+   "oos_after_tax_pct": -4.774015753840855,
+   "windows_positive_pct": 33.33333333333333,
+   "trades": 17,
+   "expectancy_r": -0.18083612051234813,
+   "params_chosen": [
+    {
+     "seed": 1
+    },
+    {
+     "seed": 1
+    },
+    {
+     "seed": 2
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 2
+    },
+    {
+     "seed": 1
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "LINKUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -3.525286773972458,
+   "oos_after_tax_pct": -4.559052399172092,
+   "windows_positive_pct": 16.666666666666664,
+   "trades": 13,
+   "expectancy_r": -0.271386921135284,
+   "params_chosen": [
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 1
+    },
+    {
+     "seed": 1
+    },
+    {
+     "seed": 2
+    },
+    {
+     "seed": 1
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "LTCUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 2.490053500340461,
+   "oos_after_tax_pct": 1.2849385809118097,
+   "windows_positive_pct": 57.14285714285714,
+   "trades": 7,
+   "expectancy_r": 0.3554828585166047,
+   "params_chosen": [
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "TRXUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 4.550645638255424,
+   "oos_after_tax_pct": 3.0208476137405738,
+   "windows_positive_pct": 57.14285714285714,
+   "trades": 7,
+   "expectancy_r": 0.6405364196660337,
+   "params_chosen": [
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "LTCUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -0.3545401755665756,
+   "oos_after_tax_pct": -1.8572643866694216,
+   "windows_positive_pct": 16.666666666666664,
+   "trades": 11,
+   "expectancy_r": -0.02668758605758149,
+   "params_chosen": [
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 1
+    },
+    {
+     "seed": 2
+    },
+    {
+     "seed": 2
+    },
+    {
+     "seed": 0
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "TRXUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 3.6232872236276137,
+   "oos_after_tax_pct": -0.1718277668122048,
+   "windows_positive_pct": 50.0,
+   "trades": 18,
+   "expectancy_r": 0.2112228397952858,
+   "params_chosen": [
+    {
+     "seed": 0
+    },
+    {
+     "seed": 2
+    },
+    {
+     "seed": 1
+    },
+    {
+     "seed": 2
+    },
+    {
+     "seed": 2
+    },
+    {
+     "seed": 1
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "DOTUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": 3.2883910221885193,
+   "oos_after_tax_pct": 1.9226595489053366,
+   "windows_positive_pct": 71.42857142857143,
+   "trades": 7,
+   "expectancy_r": 0.4674107258989987,
+   "params_chosen": [
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "BCHUSDT",
+   "market": "spot",
+   "tf": "1d",
+   "oos_return_pct": -0.9299993847994292,
+   "oos_after_tax_pct": -1.4635890931925633,
+   "windows_positive_pct": 28.57142857142857,
+   "trades": 7,
+   "expectancy_r": -0.1305331305671937,
+   "params_chosen": [
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "DOTUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -6.631218869013411,
+   "oos_after_tax_pct": -7.523146877563991,
+   "windows_positive_pct": 0.0,
+   "trades": 13,
+   "expectancy_r": -0.5218591321576047,
+   "params_chosen": [
+    {
+     "seed": 1
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 1
+    },
+    {
+     "seed": 1
+    },
+    {
+     "seed": 2
+    },
+    {
+     "seed": 0
+    }
+   ]
+  },
+  {
+   "strategy": "random_entry",
+   "symbol": "BCHUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": 3.6647031653090467,
+   "oos_after_tax_pct": 0.9599636961853175,
+   "windows_positive_pct": 50.0,
+   "trades": 14,
+   "expectancy_r": 0.26345495985428163,
+   "params_chosen": [
+    {
+     "seed": 2
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 0
+    },
+    {
+     "seed": 1
+    },
+    {
+     "seed": 2
+    },
+    {
+     "seed": 1
+    }
+   ]
+  },
+  {
+   "strategy": "adx_pullback",
+   "symbol": "BCHUSDT",
+   "market": "spot",
+   "tf": "4h",
+   "oos_return_pct": -9.745735592658933,
+   "oos_after_tax_pct": -21.922759558927375,
+   "windows_positive_pct": 50.0,
+   "trades": 90,
+   "expectancy_r": -0.10491247366505367,
+   "params_chosen": [
+    {
+     "adx_min": 30,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 3.0
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    },
+    {
+     "adx_min": 20,
+     "atr_mult": 2.5,
+     "rr": 1.5
+    }
+   ]
+  }
+ ],
+ "alpha": 0.005,
+ "n_tests": 10,
+ "table": [
+  {
+   "strategy": "random_entry",
+   "family": "null",
+   "market": "spot",
+   "tf": "1d",
+   "symbols": 13,
+   "trades": 91,
+   "expectancy_r": 0.2482337271279109,
+   "expectancy_r_lower_bound": 0.015151605296033516,
+   "null_expectancy_r": 0.2482337271279109,
+   "symbols_positive_after_tax": 9,
+   "avg_oos_return_pct": 1.7381231558150567,
+   "avg_oos_after_tax_pct": 0.7087207003889497,
+   "mc": {
+    "runs": 1000,
+    "trades": 91,
+    "final_return_pct": {
+     "p5": 9.305913054121852,
+     "p50": 24.58595838998705,
+     "p95": 42.324607421829036
+    },
+    "max_drawdown_pct": {
+     "p5": -6.618250069020928,
+     "p50": -3.5826937562764005,
+     "p95": -2.140863109405962
+    },
+    "prob_loss_pct": 0.0,
+    "prob_ruin_pct": 0.0
+   },
+   "passes": false
+  },
+  {
+   "strategy": "tsmom",
+   "family": "momentum",
+   "market": "spot",
+   "tf": "4h",
+   "symbols": 13,
+   "trades": 555,
+   "expectancy_r": 0.32246852345418014,
+   "expectancy_r_lower_bound": -0.14078640706236006,
+   "null_expectancy_r": -0.0033366706161311933,
+   "symbols_positive_after_tax": 4,
+   "avg_oos_return_pct": 12.539563635837945,
+   "avg_oos_after_tax_pct": -2.6634461288108895,
+   "mc": {
+    "runs": 1000,
+    "trades": 555,
+    "final_return_pct": {
+     "p5": -13.746678464463896,
+     "p50": 273.1285474463153,
+     "p95": 1631.6276451584606
+    },
+    "max_drawdown_pct": {
+     "p5": -62.69737060940144,
+     "p50": -40.624288697839134,
+     "p95": -27.128007044960118
+    },
+    "prob_loss_pct": 7.5,
+    "prob_ruin_pct": 22.900000000000002
+   },
+   "passes": false
+  },
+  {
+   "strategy": "tsmom",
+   "family": "momentum",
+   "market": "spot",
+   "tf": "1d",
+   "symbols": 13,
+   "trades": 167,
+   "expectancy_r": 0.49433245169766854,
+   "expectancy_r_lower_bound": -0.19026502104832627,
+   "null_expectancy_r": 0.2482337271279109,
+   "symbols_positive_after_tax": 7,
+   "avg_oos_return_pct": 6.405834146874421,
+   "avg_oos_after_tax_pct": 1.7522746831481781,
+   "mc": {
+    "runs": 1000,
+    "trades": 167,
+    "final_return_pct": {
+     "p5": 8.968512789612351,
+     "p50": 106.67721917282424,
+     "p95": 345.5773372779192
+    },
+    "max_drawdown_pct": {
+     "p5": -27.83399790053236,
+     "p50": -16.46909434916647,
+     "p95": -10.144507238368362
+    },
+    "prob_loss_pct": 3.3000000000000003,
+    "prob_ruin_pct": 0.0
+   },
+   "passes": false
+  },
+  {
+   "strategy": "adx_pullback",
+   "family": "trend",
+   "market": "spot",
+   "tf": "1d",
+   "symbols": 13,
+   "trades": 273,
+   "expectancy_r": 0.01514021559069638,
+   "expectancy_r_lower_bound": -0.21280703310289578,
+   "null_expectancy_r": 0.2482337271279109,
+   "symbols_positive_after_tax": 2,
+   "avg_oos_return_pct": 0.2041640929954805,
+   "avg_oos_after_tax_pct": -3.887816982457136,
+   "mc": {
+    "runs": 1000,
+    "trades": 273,
+    "final_return_pct": {
+     "p5": -30.51009557062379,
+     "p50": 2.1074340525089053,
+     "p95": 53.76702523700163
+    },
+    "max_drawdown_pct": {
+     "p5": -39.532668067688135,
+     "p50": -22.106544812431395,
+     "p95": -12.46934701321233
+    },
+    "prob_loss_pct": 46.1,
+    "prob_ruin_pct": 0.8999999999999999
+   },
+   "passes": false
+  },
+  {
+   "strategy": "random_entry",
+   "family": "null",
+   "market": "spot",
+   "tf": "4h",
+   "symbols": 13,
+   "trades": 179,
+   "expectancy_r": -0.0033366706161311933,
+   "expectancy_r_lower_bound": -0.21781129909226535,
+   "null_expectancy_r": -0.0033366706161311933,
+   "symbols_positive_after_tax": 4,
+   "avg_oos_return_pct": -0.08092717410505336,
+   "avg_oos_after_tax_pct": -2.1402545975939145,
+   "mc": {
+    "runs": 1000,
+    "trades": 179,
+    "final_return_pct": {
+     "p5": -23.95877209347348,
+     "p50": -0.693082884109053,
+     "p95": 25.70044716452643
+    },
+    "max_drawdown_pct": {
+     "p5": -28.490295517521673,
+     "p50": -14.98878248131314,
+     "p95": -8.292135525577532
+    },
+    "prob_loss_pct": 52.5,
+    "prob_ruin_pct": 0.0
+   },
+   "passes": false
+  },
+  {
+   "strategy": "adx_pullback",
+   "family": "trend",
+   "market": "spot",
+   "tf": "4h",
+   "symbols": 13,
+   "trades": 923,
+   "expectancy_r": -0.12080923019875375,
+   "expectancy_r_lower_bound": -0.24167278961325292,
+   "null_expectancy_r": -0.0033366706161311933,
+   "symbols_positive_after_tax": 0,
+   "avg_oos_return_pct": -8.551399099458274,
+   "avg_oos_after_tax_pct": -19.074011587413494,
+   "mc": {
+    "runs": 1000,
+    "trades": 923,
+    "final_return_pct": {
+     "p5": -85.38981140434655,
+     "p50": -70.7173140402388,
+     "p95": -41.18243684369969
+    },
+    "max_drawdown_pct": {
+     "p5": -86.84159918885067,
+     "p50": -74.01037764870122,
+     "p95": -52.62019129567565
+    },
+    "prob_loss_pct": 99.9,
+    "prob_ruin_pct": 96.3
+   },
+   "passes": false
+  },
+  {
+   "strategy": "ema_cross",
+   "family": "trend",
+   "market": "spot",
+   "tf": "1d",
+   "symbols": 13,
+   "trades": 164,
+   "expectancy_r": 0.4740232190173736,
+   "expectancy_r_lower_bound": -0.31704713923980615,
+   "null_expectancy_r": 0.2482337271279109,
+   "symbols_positive_after_tax": 4,
+   "avg_oos_return_pct": 6.332937165146529,
+   "avg_oos_after_tax_pct": 1.2815263569291333,
+   "mc": {
+    "runs": 1000,
+    "trades": 164,
+    "final_return_pct": {
+     "p5": -3.3973328678205794,
+     "p50": 93.48292116364532,
+     "p95": 333.0280961752953
+    },
+    "max_drawdown_pct": {
+     "p5": -35.0300837113927,
+     "p50": -21.220493045106252,
+     "p95": -12.554938702407748
+    },
+    "prob_loss_pct": 5.7,
+    "prob_ruin_pct": 0.3
+   },
+   "passes": false
+  },
+  {
+   "strategy": "donchian_breakout",
+   "family": "breakout",
+   "market": "spot",
+   "tf": "1d",
+   "symbols": 13,
+   "trades": 227,
+   "expectancy_r": 0.31373537707951343,
+   "expectancy_r_lower_bound": -0.33903357281358487,
+   "null_expectancy_r": 0.2482337271279109,
+   "symbols_positive_after_tax": 6,
+   "avg_oos_return_pct": 5.110712089395908,
+   "avg_oos_after_tax_pct": -0.9921175387317706,
+   "mc": {
+    "runs": 1000,
+    "trades": 227,
+    "final_return_pct": {
+     "p5": -23.802048102954835,
+     "p50": 69.93701104936699,
+     "p95": 346.85918976811485
+    },
+    "max_drawdown_pct": {
+     "p5": -48.354500591725724,
+     "p50": -29.952252561637504,
+     "p95": -18.951225250663555
+    },
+    "prob_loss_pct": 14.499999999999998,
+    "prob_ruin_pct": 3.9
+   },
+   "passes": false
+  },
+  {
+   "strategy": "macd_cross",
+   "family": "trend",
+   "market": "spot",
+   "tf": "4h",
+   "symbols": 13,
+   "trades": 706,
+   "expectancy_r": 0.17283141238432112,
+   "expectancy_r_lower_bound": -0.35257629614796904,
+   "null_expectancy_r": -0.0033366706161311933,
+   "symbols_positive_after_tax": 4,
+   "avg_oos_return_pct": 9.994032130920438,
+   "avg_oos_after_tax_pct": -7.692357002017876,
+   "mc": {
+    "runs": 1000,
+    "trades": 706,
+    "final_return_pct": {
+     "p5": -72.01875448090037,
+     "p50": 43.99085705469867,
+     "p95": 1022.6879104857584
+    },
+    "max_drawdown_pct": {
+     "p5": -83.48661418395739,
+     "p50": -63.0819680984267,
+     "p95": -42.66773572388492
+    },
+    "prob_loss_pct": 37.3,
+    "prob_ruin_pct": 84.0
+   },
+   "passes": false
+  },
+  {
+   "strategy": "macd_cross",
+   "family": "trend",
+   "market": "spot",
+   "tf": "1d",
+   "symbols": 13,
+   "trades": 218,
+   "expectancy_r": -0.03692216387095612,
+   "expectancy_r_lower_bound": -0.41273812524409437,
+   "null_expectancy_r": 0.2482337271279109,
+   "symbols_positive_after_tax": 4,
+   "avg_oos_return_pct": -0.5200353424826581,
+   "avg_oos_after_tax_pct": -4.204726126250728,
+   "mc": {
+    "runs": 1000,
+    "trades": 218,
+    "final_return_pct": {
+     "p5": -44.4588020492985,
+     "p50": -13.294714652503053,
+     "p95": 46.23035386345303
+    },
+    "max_drawdown_pct": {
+     "p5": -49.753815372174124,
+     "p50": -31.558675581170174,
+     "p95": -17.12982769130635
+    },
+    "prob_loss_pct": 68.8,
+    "prob_ruin_pct": 4.7
+   },
+   "passes": false
+  },
+  {
+   "strategy": "ema_cross",
+   "family": "trend",
+   "market": "spot",
+   "tf": "4h",
+   "symbols": 13,
+   "trades": 501,
+   "expectancy_r": 0.28603310882667843,
+   "expectancy_r_lower_bound": -0.493884348812789,
+   "null_expectancy_r": -0.0033366706161311933,
+   "symbols_positive_after_tax": 4,
+   "avg_oos_return_pct": 9.184732905430584,
+   "avg_oos_after_tax_pct": -5.495947603222404,
+   "mc": {
+    "runs": 1000,
+    "trades": 501,
+    "final_return_pct": {
+     "p5": -72.46401486780778,
+     "p50": 62.42628155734356,
+     "p95": 1544.7774890752332
+    },
+    "max_drawdown_pct": {
+     "p5": -86.28855346241684,
+     "p50": -65.7101660253122,
+     "p95": -43.751432501202366
+    },
+    "prob_loss_pct": 36.199999999999996,
+    "prob_ruin_pct": 86.2
+   },
+   "passes": false
+  },
+  {
+   "strategy": "donchian_breakout",
+   "family": "breakout",
+   "market": "spot",
+   "tf": "4h",
+   "symbols": 13,
+   "trades": 622,
+   "expectancy_r": 0.07143603875247867,
+   "expectancy_r_lower_bound": -0.5067912124660638,
+   "null_expectancy_r": -0.0033366706161311933,
+   "symbols_positive_after_tax": 2,
+   "avg_oos_return_pct": -0.0400595432152475,
+   "avg_oos_after_tax_pct": -13.842021930087897,
+   "mc": {
+    "runs": 1000,
+    "trades": 622,
+    "final_return_pct": {
+     "p5": -89.68471061665022,
+     "p50": -25.235784050721044,
+     "p95": 495.15966114119686
+    },
+    "max_drawdown_pct": {
+     "p5": -93.12491094536554,
+     "p50": -75.73593283137083,
+     "p95": -52.18177227040248
+    },
+    "prob_loss_pct": 62.0,
+    "prob_ruin_pct": 96.2
+   },
+   "passes": false
+  }
+ ]
+}

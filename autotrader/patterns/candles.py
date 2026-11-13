@@ -13,6 +13,27 @@ def _parts(o, h, l, c):
     return o, h, l, c, body, rng, upper, lower
 
 
+def _avg_prev(x, n=20):
+    """Average of the previous n values (excludes the current bar: causal)."""
+    x = np.asarray(x, float)
+    out = np.full(len(x), np.nan)
+    if len(x) > n:
+        cs = np.cumsum(np.insert(x, 0, 0.0))
+        out[n:] = (cs[n:-1] - cs[:-n - 1]) / n
+    return out
+
+
+def _big(body, k=1.0, ago=0):
+    """Body at least k times the average of the 20 bodies before it (filters
+    meaningless tiny candles). `ago` asks about the candle `ago` bars back."""
+    with np.errstate(invalid="ignore"):
+        big = body >= k * _avg_prev(body)
+    if ago:
+        big = np.roll(big, ago)
+        big[:ago] = False
+    return big
+
+
 def _prev(x, k=1):
     y = np.roll(x, k)
     y[:k] = np.nan
@@ -20,27 +41,27 @@ def _prev(x, k=1):
 
 
 def bullish_engulfing(o, h, l, c):
-    o, h, l, c, *_ = _parts(o, h, l, c)
+    o, h, l, c, body, *_ = _parts(o, h, l, c)
     po, pc = _prev(o), _prev(c)
     with np.errstate(invalid="ignore"):
-        return (pc < po) & (c > o) & (c >= po) & (o <= pc)
+        return (pc < po) & (c > o) & (c >= po) & (o <= pc) & (body > _prev(body)) & _big(body, 1.2)
 
 
 def bearish_engulfing(o, h, l, c):
-    o, h, l, c, *_ = _parts(o, h, l, c)
+    o, h, l, c, body, *_ = _parts(o, h, l, c)
     po, pc = _prev(o), _prev(c)
     with np.errstate(invalid="ignore"):
-        return (pc > po) & (c < o) & (c <= po) & (o >= pc)
+        return (pc > po) & (c < o) & (c <= po) & (o >= pc) & (body > _prev(body)) & _big(body, 1.2)
 
 
 def hammer(o, h, l, c):
     o, h, l, c, body, rng, upper, lower = _parts(o, h, l, c)
-    return (rng > 0) & (lower >= 2 * body) & (upper <= 0.3 * np.maximum(body, 1e-12) + 0.1 * rng)
+    return (rng > 0) & (lower >= 2 * body) & (upper <= 0.3 * np.maximum(body, 1e-12) + 0.1 * rng) & _big(rng, 1.0)
 
 
 def shooting_star(o, h, l, c):
     o, h, l, c, body, rng, upper, lower = _parts(o, h, l, c)
-    return (rng > 0) & (upper >= 2 * body) & (lower <= 0.3 * np.maximum(body, 1e-12) + 0.1 * rng)
+    return (rng > 0) & (upper >= 2 * body) & (lower <= 0.3 * np.maximum(body, 1e-12) + 0.1 * rng) & _big(rng, 1.0)
 
 
 def doji(o, h, l, c):
@@ -53,7 +74,7 @@ def morning_star(o, h, l, c):
     o2, c2, b2 = _prev(o, 2), _prev(c, 2), _prev(body, 2)
     b1 = _prev(body, 1)
     with np.errstate(invalid="ignore"):
-        return (c2 < o2) & (b1 < 0.5 * b2) & (c > o) & (c > (o2 + c2) / 2)
+        return (c2 < o2) & (b1 < 0.5 * b2) & (c > o) & (c > (o2 + c2) / 2) & _big(body, 1.0, ago=2) & _big(body, 0.8)
 
 
 def evening_star(o, h, l, c):
@@ -61,7 +82,7 @@ def evening_star(o, h, l, c):
     o2, c2, b2 = _prev(o, 2), _prev(c, 2), _prev(body, 2)
     b1 = _prev(body, 1)
     with np.errstate(invalid="ignore"):
-        return (c2 > o2) & (b1 < 0.5 * b2) & (c < o) & (c < (o2 + c2) / 2)
+        return (c2 > o2) & (b1 < 0.5 * b2) & (c < o) & (c < (o2 + c2) / 2) & _big(body, 1.0, ago=2) & _big(body, 0.8)
 
 
 def inside_bar(o, h, l, c):
@@ -81,8 +102,8 @@ def nr7(o, h, l, c):
 
 
 def three_white_soldiers(o, h, l, c):
-    o, h, l, c, *_ = _parts(o, h, l, c)
-    g = c > o
+    o, h, l, c, body, *_ = _parts(o, h, l, c)
+    g = (c > o) & _big(body, 0.7)
     up = np.zeros(len(c), bool)
     up[1:] = c[1:] > c[:-1]
     out = np.zeros(len(c), bool)
@@ -91,8 +112,8 @@ def three_white_soldiers(o, h, l, c):
 
 
 def three_black_crows(o, h, l, c):
-    o, h, l, c, *_ = _parts(o, h, l, c)
-    r = c < o
+    o, h, l, c, body, *_ = _parts(o, h, l, c)
+    r = (c < o) & _big(body, 0.7)
     dn = np.zeros(len(c), bool)
     dn[1:] = c[1:] < c[:-1]
     out = np.zeros(len(c), bool)

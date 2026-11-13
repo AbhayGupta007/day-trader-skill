@@ -1,0 +1,255 @@
+"""Build the generated knowledge pages from code and measured data.
+
+  python -m autotrader.knowledge.build
+
+Writes 04-candlesticks.md, 05-chart-patterns.md and 06-strategies.md. The
+statistics are measured on the cached Binance history (5 coins, 4h bars, about
+5 years), so the pages say what actually happened, not what books promise.
+"""
+
+import json
+import os
+
+import numpy as np
+
+from .. import indicators as ind
+from ..core import resample
+from ..data import get_bars
+from ..patterns import CANDLES, CHART_PATTERNS
+from ..strategies import META
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+LEADERBOARD = os.path.join(os.path.dirname(HERE), "research", "leaderboard.json")
+SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT"]
+FWD = 10
+
+CANDLE_TEXT = {
+    "bullish_engulfing": ("A down candle, then a bigger up candle whose body swallows it.",
+                          "Sellers were in control, then buyers overwhelmed them within one bar.",
+                          "Most meaningful at support after a decline, on above-average size."),
+    "bearish_engulfing": ("An up candle, then a bigger down candle whose body swallows it.",
+                          "Buyers lost control to sellers within one bar.",
+                          "Most meaningful at resistance after a rally."),
+    "hammer": ("Small body near the top, lower wick at least twice the body.",
+               "Sellers pushed price far down, buyers pushed it all the way back.",
+               "Needs a prior decline and a level; in the middle of nowhere it means little."),
+    "shooting_star": ("Small body near the bottom, upper wick at least twice the body.",
+                      "Buyers pushed up, sellers rejected the high hard.",
+                      "Needs a prior rally and resistance."),
+    "doji": ("Open and close almost equal.", "Indecision: neither side won the bar.",
+             "Not a direction signal by itself; a pause that can precede either move."),
+    "morning_star": ("Big down candle, small candle, big up candle closing past the first one's middle.",
+                     "Selling exhausted (small middle bar), then buyers take over.",
+                     "A three-bar version of the bullish reversal; still needs context."),
+    "evening_star": ("Big up candle, small candle, big down candle closing past the first one's middle.",
+                     "Buying exhausted, sellers take over.", "The bearish mirror of the morning star."),
+    "inside_bar": ("A bar whose high and low sit inside the previous bar's range.",
+                   "Volatility contraction: the market is coiling.",
+                   "Traded as a breakout of the mother bar's high or low (our nr7_breakout)."),
+    "nr7": ("The narrowest bar of the last seven.", "Quiet before a bigger move.",
+            "A volatility signal, not a direction signal."),
+    "three_white_soldiers": ("Three solid up candles, each closing higher.", "Steady, persistent buying.",
+                             "Often appears late, after the easy part of the move."),
+    "three_black_crows": ("Three solid down candles, each closing lower.", "Steady, persistent selling.",
+                          "Often appears late, near a short-term low."),
+}
+
+PATTERN_TEXT = {
+    "double_top_bottom": (
+        "Double bottom: price falls to a low, bounces to a peak (the neckline), falls back to about the same "
+        "low, then closes above the neckline. Double top is the mirror.",
+        "The second test failed to make a new extreme, so the side pushing price ran out of force.",
+        "Entry on the close beyond the neckline; stop beyond the two tests; target = the pattern's height "
+        "projected from the neckline (the measured move)."),
+    "head_and_shoulders": (
+        "Three highs: a left shoulder, a higher head, a lower right shoulder at about the left shoulder's "
+        "height. The lows between them form the neckline. Inverse head and shoulders is the mirror, at lows.",
+        "The trend made one last higher high (head), then failed to (right shoulder): buyers are tiring.",
+        "Entry on the close through the neckline; stop above the right shoulder; target = head-to-neckline "
+        "height projected from the neckline."),
+    "triangle": (
+        "Highs falling and/or lows rising until the range narrows (symmetrical, ascending or descending).",
+        "Buyers and sellers agree on an ever narrower range; the break shows who gave up.",
+        "Entry on the first close outside; stop at the opposite side of the triangle; target = the "
+        "triangle's height at its widest."),
+    "flag": (
+        "A sharp move (the pole), then a short, tight pause against it (the flag), then a break in the "
+        "direction of the pole.",
+        "The pause is profit-taking, not reversal; once it ends, the trend resumes.",
+        "Entry on the close beyond the flag; stop at the other side of the flag; target = the pole's length."),
+}
+
+
+def _data():
+    out = []
+    for s in SYMBOLS:
+        try:
+            out.append(resample(get_bars(s, "1h", refresh=False), "4h"))
+        except Exception:  # noqa: BLE001
+            pass
+    return out
+
+
+def candle_stats(data):
+    rows = {}
+    base_up, base_abs = [], []
+    for b in data:
+        fwd = np.full(len(b), np.nan)
+        fwd[:-FWD] = b.c[FWD:] / b.c[:-FWD] - 1
+        ok = np.isfinite(fwd)
+        base_up.append(fwd[ok] > 0)
+        base_abs.append(np.abs(fwd[ok]))
+        for name, (fn, bias) in CANDLES.items():
+            hit = fn(b.o, b.h, b.l, b.c) & ok
+            r = rows.setdefault(name, {"n": 0, "right": 0, "ret": [], "abs": []})
+            f = fwd[hit]
+            r["n"] += len(f)
+            r["ret"] += list(f * (bias if bias else 1))
+            r["abs"] += list(np.abs(f))
+            r["right"] += int((f * bias > 0).sum()) if bias else 0
+    bu = float(np.concatenate(base_up).mean())
+    ba = float(np.concatenate(base_abs).mean())
+    return rows, bu, ba
+
+
+def pattern_stats(data, horizon=60):
+    out = {}
+    for name, det in CHART_PATTERNS.items():
+        r = {"n": 0, "target": 0, "stop": 0, "neither": 0, "R": []}
+        for b in data:
+            hits = det(b.h, b.l, b.c, ind.atr(b.h, b.l, b.c, 14)) if name == "flag" else det(b.h, b.l, b.c)
+            for i in np.flatnonzero(hits.side):
+                side, stop, tgt, e = int(hits.side[i]), hits.stop[i], hits.target[i], b.c[i]
+                risk = abs(e - stop)
+                if risk <= 0 or i + 1 >= len(b):
+                    continue
+                res, last = None, b.c[min(i + horizon, len(b) - 1)]
+                for j in range(i + 1, min(i + 1 + horizon, len(b))):
+                    if (b.l[j] <= stop) if side > 0 else (b.h[j] >= stop):
+                        res = "stop"
+                        break
+                    if (b.h[j] >= tgt) if side > 0 else (b.l[j] <= tgt):
+                        res = "target"
+                        break
+                r["n"] += 1
+                if res == "stop":
+                    r["stop"] += 1
+                    r["R"].append(-1.0)
+                elif res == "target":
+                    r["target"] += 1
+                    r["R"].append(abs(tgt - e) / risk)
+                else:
+                    r["neither"] += 1
+                    r["R"].append(side * (last - e) / risk)
+        out[name] = r
+    return out
+
+
+def write_candles(rows, base_up, base_abs):
+    L = ["# 4. Candlestick patterns", "",
+         "A candle shows one bar: open, high, low, close. Green closed above its open, red below. The body is",
+         "open-to-close; the wicks are the extremes. Patterns are one to three candles that books say predict",
+         "the next move. Below, each pattern's definition as our code checks it, a real example, and what",
+         f"actually happened over the next {FWD} bars across {len(SYMBOLS)} coins of 4h Binance history.", "",
+         f"**Baseline (no pattern at all):** price was higher {FWD} bars later {100 * base_up:.1f}% of the time,",
+         f"and moved {100 * base_abs:.2f}% on average either way. A pattern is only useful if it beats that.", "",
+         "| pattern | lean | times seen | moved the expected way | avg move in that direction |",
+         "| --- | --- | --- | --- | --- |"]
+    for name, (fn, bias) in CANDLES.items():
+        r = rows[name]
+        if not r["n"]:
+            continue
+        lean = {1: "bullish", -1: "bearish", 0: "neutral"}[bias]
+        right = f"{100 * r['right'] / r['n']:.1f}%" if bias else "n/a"
+        mv = (f"{100 * np.mean(r['ret']):+.2f}%" if bias else
+              f"{100 * np.mean(r['abs']):.2f}% (size, either way)")
+        L.append(f"| {name.replace('_', ' ')} | {lean} | {r['n']:,} | {right} | {mv} |")
+    L += ["", "A negative average move means price went *against* what the pattern is supposed to signal.", "",
+          "**How to read this:** a bullish pattern that moved up about as often as the baseline has no",
+          "edge on its own. Candles matter most in context (at a level, after a move, on volume), which is how",
+          "the `candle_at_level` strategy uses them, and even that did not pass our tests on 1h bars.", ""]
+    for name in CANDLES:
+        what, why, use = CANDLE_TEXT[name]
+        L += [f"## {name.replace('_', ' ').title()}", "", f"- **What it looks like:** {what}",
+              f"- **The story behind it:** {why}", f"- **How to use it:** {use}", ""]
+        if os.path.exists(os.path.join(HERE, "img", f"candle_{name}.png")):
+            L += [f"![{name}](img/candle_{name}.png)", ""]
+    with open(os.path.join(HERE, "04-candlesticks.md"), "w") as fh:
+        fh.write("\n".join(L))
+
+
+def write_patterns(stats):
+    L = ["# 5. Chart patterns", "",
+         "Chart patterns are shapes made by swing highs and lows over many bars. Our code finds them",
+         "objectively: a **swing high** is a bar whose high is the highest of the 5 bars on each side, and it",
+         "only counts once those 5 later bars exist (so the detector never peeks into the future).", "",
+         "Measured on 5 coins of 4h Binance history: every breakout the detector found, its own stop and",
+         "measured-move target, and what came first within 60 bars (10 days). Before fees.", "",
+         "| pattern | breakouts | target first | stop first | neither | average R |",
+         "| --- | --- | --- | --- | --- | --- |"]
+    for name, r in stats.items():
+        if r["n"]:
+            L.append(f"| {name.replace('_', ' ')} | {r['n']:,} | {100 * r['target'] / r['n']:.0f}% | "
+                     f"{100 * r['stop'] / r['n']:.0f}% | {100 * r['neither'] / r['n']:.0f}% | {np.mean(r['R']):+.2f} |")
+    L += ["", "**How to read this:** the targets here are often 2-3R away, so a pattern can win fewer than half",
+          "its trades and still average positive R. Fees, slippage and tax then take roughly 0.1-0.3R a trade.",
+          "", "In the example charts: dark triangles mark the swing points the detector used, the dotted line is",
+          "the breakout bar, red dashes the stop, green dashes the target. The title says what happened next.", ""]
+    for name, (what, why, how) in PATTERN_TEXT.items():
+        L += [f"## {name.replace('_', ' ').title()}", "", f"- **What it looks like:** {what}",
+              f"- **The story behind it:** {why}", f"- **How it is traded:** {how}", ""]
+        if os.path.exists(os.path.join(HERE, "img", f"pattern_{name}.png")):
+            L += [f"![{name}](img/pattern_{name}.png)", ""]
+    with open(os.path.join(HERE, "05-chart-patterns.md"), "w") as fh:
+        fh.write("\n".join(L))
+
+
+def write_strategies():
+    lb = json.load(open(LEADERBOARD)) if os.path.exists(LEADERBOARD) else {"table": []}
+    best = {}
+    for r in lb.get("table", []):
+        cur = best.get(r["strategy"])
+        if cur is None or r["expectancy_r"] > cur["expectancy_r"]:
+            best[r["strategy"]] = r
+    L = ["# 6. Strategies and their measured results", "",
+         "Every strategy in the library, its idea in one line, and the best result it got in walk-forward",
+         "testing (out-of-sample only: parameters chosen on 1.5 years, then traded blind on the next 6 months,",
+         "repeated across 5 years, 5 coins, spot and perps, 1h and 4h). Costs and funding included; after-tax",
+         "uses India's 30% on each gain with no loss offset.", "",
+         f"Tests run: {lb.get('n_tests', 0)}. To pass, a strategy's average R must stay above zero even at a",
+         f"{100 * (1 - lb.get('alpha', 0.05)):.2f}% confidence lower bound (strict, because trying many strategies",
+         "makes some look good by luck), beat random entries, and be positive after tax on most coins.", "",
+         "| strategy | family | best market/tf | trades | avg R | lower bound | random-entry avg R | after tax | passed |",
+         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for name, m in META.items():
+        r = best.get(name)
+        if not r:
+            L.append(f"| {name} | {m['family']} | not run | | | | | | |")
+            continue
+        L.append(f"| {name} | {m['family']} | {r['market']} {r['tf']} | {r['trades']:,} | {r['expectancy_r']:+.2f} | "
+                 f"{r['expectancy_r_lower_bound']:+.2f} | {r['null_expectancy_r']:+.2f} | "
+                 f"{r['avg_oos_after_tax_pct']:+.1f}% | {'yes' if r['passes'] else 'no'} |")
+    L += ["", "## What the results say", "",
+          "- **Nothing passed yet.** That is a normal, useful result: it stops the bot from trading noise.",
+          "- **Costs decide most short-timeframe strategies.** On 1h bars the random-entry baseline loses about",
+          "  0.2-0.3R a trade purely from fees and slippage, and most strategies land near it.",
+          "- **Trend following on 4h spot came closest** (ema_cross, tsmom): positive average R and positive",
+          "  after tax on several coins, but with too few trades to be sure. That is where research continues.",
+          "", "## The strategies", ""]
+    for name, m in META.items():
+        L += [f"### {name}", "", f"- **Family:** {m['family']}", f"- **Idea:** {m['hypothesis']}", ""]
+    with open(os.path.join(HERE, "06-strategies.md"), "w") as fh:
+        fh.write("\n".join(L))
+
+
+def main():
+    data = _data()
+    rows, bu, ba = candle_stats(data)
+    write_candles(rows, bu, ba)
+    write_patterns(pattern_stats(data))
+    write_strategies()
+    print("wrote 04-candlesticks.md, 05-chart-patterns.md, 06-strategies.md")
+
+
+if __name__ == "__main__":
+    main()

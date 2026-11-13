@@ -50,3 +50,23 @@ def test_registry_strategies_produce_valid_signals():
         assert len(s.side) == len(b)
         m = s.side != 0
         assert np.all(np.isfinite(s.stop_dist[m])) and np.all(s.stop_dist[m] > 0)
+
+
+def test_candle_size_filter_survives_shifted_inputs():
+    """Regression: a NaN-shifted series must not poison the size filter."""
+    from autotrader.patterns import CANDLES
+    b = random_walk(3000, seed=21, vol=0.02)
+    for name in ("morning_star", "evening_star", "bullish_engulfing"):   # synthetic wicks are too short for hammers
+        hits = CANDLES[name][0](b.o, b.h, b.l, b.c)
+        assert hits.sum() > 0, name
+
+
+def test_chart_patterns_record_their_pivots():
+    from autotrader import indicators as ind
+    from autotrader.patterns import CHART_PATTERNS
+    b = random_walk(4000, seed=8, vol=0.012)
+    hits = CHART_PATTERNS["head_and_shoulders"](b.h, b.l, b.c, k=3)
+    idx = np.flatnonzero(hits.side)
+    assert len(idx) and all(len(hits.meta[i]["pivots"]) == 5 for i in idx)
+    flags = CHART_PATTERNS["flag"](b.h, b.l, b.c, ind.atr(b.h, b.l, b.c, 14), impulse_atr=3.0)
+    assert all("flag" in flags.meta[i] for i in np.flatnonzero(flags.side))

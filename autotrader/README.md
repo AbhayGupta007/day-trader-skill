@@ -14,7 +14,13 @@ $PY -m autotrader baseline --symbol BTCUSDT --interval 1h
 $PY -m autotrader backtest --strategy ema_cross --params '{"fast":20,"slow":100}'
 $PY -m autotrader walkforward --strategy ema_cross --market perp
 $PY -m autotrader lookahead --strategy ema_cross
+$PY -m autotrader.research.leaderboard                       # every strategy, 5 coins, spot+perp, 1h+4h
+$PY -m autotrader.research.leaderboard --tag trend --strategies ema_cross,tsmom --markets spot --tfs 4h,1d
+$PY -m autotrader.research.gallery                           # real pattern examples -> knowledge/img/
+$PY -m autotrader.knowledge.build                            # regenerate the measured knowledge pages
 ```
+
+The knowledge base for humans is in [knowledge/](knowledge/README.md).
 
 | piece | where |
 |---|---|

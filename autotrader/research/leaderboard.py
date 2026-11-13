@@ -98,10 +98,19 @@ def main(argv=None):
     p = argparse.ArgumentParser()
     p.add_argument("--quick", action="store_true")
     p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--symbols", help="comma list (default: the 5 majors)")
+    p.add_argument("--strategies", help="comma list (default: all)")
+    p.add_argument("--markets", default="spot,perp")
+    p.add_argument("--tfs", default="1h,4h")
+    p.add_argument("--tag", help="write leaderboard_<tag>.json instead of the main leaderboard")
     a = p.parse_args(argv)
-    symbols = ["BTCUSDT"] if a.quick else SYMBOLS
-    tfs = ["1h"] if a.quick else ["1h", "4h"]
-    jobs = [(s, sym, m, tf) for s in REGISTRY for sym in symbols for m in ("spot", "perp") for tf in tfs]
+    symbols = ["BTCUSDT"] if a.quick else (a.symbols.split(",") if a.symbols else SYMBOLS)
+    tfs = ["1h"] if a.quick else a.tfs.split(",")
+    strategies = a.strategies.split(",") if a.strategies else list(REGISTRY)
+    if "random_entry" not in strategies:
+        strategies.append("random_entry")          # the null is always needed for comparison
+    out_path = OUT if not a.tag else os.path.join(HERE, f"leaderboard_{a.tag}.json")
+    jobs = [(s, sym, m, tf) for s in strategies for sym in symbols for m in a.markets.split(",") for tf in tfs]
     t0 = time.time()
     rows = []
     with ProcessPoolExecutor(a.workers) as ex:
@@ -115,7 +124,7 @@ def main(argv=None):
             if k % 20 == 0 or k == len(jobs):
                 print(f"{k}/{len(jobs)} done, {time.time() - t0:.0f}s", flush=True)
     summ = summarise(rows)
-    with open(OUT, "w") as fh:
+    with open(out_path, "w") as fh:
         json.dump({"generated": time.time(), "rows": [{k: v for k, v in r.items() if k != "r"} for r in rows],
                    **summ}, fh, indent=1, default=float)
     for r in summ["table"]:
