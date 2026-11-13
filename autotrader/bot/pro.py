@@ -190,14 +190,13 @@ def describe_tool(name, inp):
     """One readable line for a tool call Claude made."""
     if name == "Bash":
         cmd = inp.get("command", "")
-        for k, label in (("trader-scanner", "scanner"), ("trader-news", "news"), ("trader-analyst", "analyst"),
-                         ("trader-whales", "whales"), ("trader-entry", "entry check"), ("trader-exit", "exit plan"),
-                         ("trader-timemachine", "time machine"), ("trader-alerts", "quotes/clock"),
-                         ("autotrader.bot.chart", "chart"), ("pro_exec positions", "account"),
-                         ("research.lab", "research findings")):
-            if k in cmd:
-                return label, cmd
-        return "command", cmd
+        found = [label for k, label in (("pro_exec positions", "account"), ("trader-alerts", "quotes/clock"),
+                                        ("trader-scanner", "scanner"), ("trader-news", "news"),
+                                        ("trader-analyst", "analyst"), ("trader-whales", "whales"),
+                                        ("trader-entry", "entry check"), ("trader-exit", "exit plan"),
+                                        ("trader-timemachine", "time machine"), ("autotrader.bot.chart", "chart"),
+                                        ("research.lab", "research findings")) if k in cmd]
+        return (" + ".join(found) or "command"), cmd
     if name == "Read":
         f = inp.get("file_path", "")
         return ("looked at chart" if f.endswith(".png") else "read"), f

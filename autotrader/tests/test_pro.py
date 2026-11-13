@@ -103,3 +103,10 @@ def test_permission_off_means_suggestions_only(tmp_path, monkeypatch):
     assert [t["tool"] for t in rec["tools"]] == ["scanner", "looked at chart"]
     events = [json.loads(x)["kind"] for x in (tmp_path / "events.jsonl").read_text().splitlines()]
     assert "suggestion" in events and "tool" in events
+
+
+def test_chained_commands_list_every_tool():
+    label, _ = pro.describe_tool("Bash", {"command": "python3 trader-alerts/alerts.py quote BTC; "
+                                                    "autotrader/.venv/bin/python -m autotrader.bot.chart BTC --tf 1h; "
+                                                    "python3 trader-analyst/structure.py BTC"})
+    assert label == "quotes/clock + analyst + chart"
