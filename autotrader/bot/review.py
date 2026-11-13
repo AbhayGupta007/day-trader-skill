@@ -74,12 +74,14 @@ What to do:
    (not enough trades yet or mixed), or `drop` (clearly loses). Be careful with small numbers: fewer than about
    15 trades of a type is weak evidence; use backtests (setup_test) to add evidence. Say in which market conditions
    (BTC trend, the coin's structure) a setup works or fails: the record stores the market each trade was opened in.
-3. Calibration: compare the chances you stated with how often targets were really hit; write the correction you
+3. Stacking: overlapping trades in the same direction are one market call (see "independent market calls" and
+   "by stacking"). Judge whether stacking several same-direction trades helped or hurt, and set a rule for it.
+4. Calibration: compare the chances you stated with how often targets were really hit; write the correction you
    will apply (e.g. "my 45% calls hit 30%: subtract about 10 points").
-4. Rewrite the PLAYBOOK from scratch (markdown, at most about 600 words): the setups you trade with conviction and
+5. Rewrite the PLAYBOOK from scratch (markdown, at most about 600 words): the setups you trade with conviction and
    exactly when; what you are still exploring; what you dropped and why; how you size and place stops; the
    calibration correction; and the mistakes you will avoid. It must follow from the evidence, not from hope.
-5. Clean your LESSONS: merge duplicates, remove lessons the results contradict, keep at most 20 short ones.
+6. Clean your LESSONS: merge duplicates, remove lessons the results contradict, keep at most 20 short ones.
 `summary`: plain English for the account owner (at most 200 words): what worked, what did not, what changes."""
 
 

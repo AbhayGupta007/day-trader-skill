@@ -99,6 +99,7 @@ def match(trade, fills, funding=0.0, price_of=None):
             "setup_type": trade.get("setup_type") or "unlabelled", "setup": trade.get("setup"),
             "probability": trade.get("probability"), "expected_r": trade.get("expected_r"),
             "context": trade.get("context") or {}, "market_label": market_label(trade.get("context")),
+            "stack": trade.get("stack"), "stack_label": stack_label(trade.get("stack")),
             "opened": first, "closed": last, "hours": round((last - first) / 3_600_000, 1),
             "entry": round(entry, 8), "exit": round(exit_, 8), "qty": ent_q, "stop": stop, "target": target,
             "how": how, "fees": round(fees, 4), "funding": round(funding, 4), "pnl_usdt": round(pnl, 4),
@@ -204,6 +205,34 @@ def market_label(ctx):
     return f"BTC {ctx['btc_trend']}, coin 4h {ctx.get('structure_4h') or '?'}"
 
 
+def stack_label(stack):
+    if not stack:
+        return "unknown"
+    n = stack.get("same_direction_open", 0)
+    return "alone" if n == 0 else "with 1-2 same-direction" if n <= 2 else "with 3+ same-direction"
+
+
+def market_calls(outcomes):
+    """Overlapping trades in the same direction are one call on the market, not separate evidence.
+    Groups them and scores each group by its total result."""
+    calls = []
+    for o in sorted((o for o in outcomes if o.get("opened") is not None and o.get("closed") is not None),
+                    key=lambda o: o["opened"]):
+        c = next((c for c in calls if c["side"] == o["side"] and o["opened"] <= c["end"]), None)
+        if c is None:
+            calls.append({"side": o["side"], "start": o["opened"], "end": o["closed"], "trades": 1,
+                          "pnl_usdt": o["pnl_usdt"], "symbols": [o["symbol"]]})
+        else:
+            c["end"] = max(c["end"], o["closed"])
+            c["trades"] += 1
+            c["pnl_usdt"] += o["pnl_usdt"]
+            c["symbols"].append(o["symbol"])
+    won = sum(c["pnl_usdt"] > 0 for c in calls)
+    return {"calls": len(calls), "won": won, "win_rate_pct": round(100 * won / len(calls)) if calls else None,
+            "stacked_calls": sum(c["trades"] > 1 for c in calls),
+            "list": [{**c, "pnl_usdt": round(c["pnl_usdt"], 2)} for c in calls[-10:]]}
+
+
 # ---------------------------------------------------------------- the scorecard
 
 def _group(rows):
@@ -231,7 +260,8 @@ def scorecard(outcomes, open_trades=0):
                           "trades": len(rows)})
     return {"closed": len(outcomes), "open": open_trades, "all": _group(outcomes),
             "by_intent": by("intent"), "by_setup_type": by("setup_type"), "by_side": by("side"),
-            "by_symbol": by("symbol"), "by_market": by("market_label"), "calibration": calib,
+            "by_symbol": by("symbol"), "by_market": by("market_label"), "by_stack": by("stack_label"),
+            "market_calls": market_calls(outcomes), "calibration": calib,
             "recent": [{k: o.get(k) for k in ("symbol", "side", "intent", "setup_type", "how", "r", "pnl_usdt", "hours",
                                                "probability", "closed")} for o in outcomes[-10:]][::-1]}
 
@@ -251,11 +281,16 @@ def render(sc):
     L = [f"{sc['closed']} finished trades ({sc['open']} open): win rate {g['win_rate_pct']}%, average {g['avg_r']}R, "
          f"total {g['total_r']}R, {g['pnl_usdt']:+.2f} USDT; {g['targets']} hit target, {g['stops']} hit stop"]
     for title, key in (("by intent", "by_intent"), ("by setup type", "by_setup_type"), ("by side", "by_side"),
-                       ("by coin", "by_symbol"), ("by market when opened", "by_market")):
+                       ("by coin", "by_symbol"), ("by market when opened", "by_market"),
+                       ("by stacking (same-direction trades already open)", "by_stack")):
         if not sc.get(key):
             continue
         L.append(f"{title}: " + "; ".join(f"{k} {v['trades']} trades {v['win_rate_pct']}% win avg {v['avg_r']}R"
                                          for k, v in sc[key].items()))
+    mc = sc.get("market_calls") or {}
+    if mc.get("calls"):
+        L.append(f"independent market calls (overlapping same-direction trades counted once): {mc['calls']} calls, "
+                 f"{mc['won']} won ({mc['win_rate_pct']}%), {mc['stacked_calls']} of them stacked several trades")
     if sc["calibration"]:
         L.append("calibration (your stated chance of hitting the target vs how often it did): " + "; ".join(
             f"said {c['you_said']} (avg {c['avg_said_pct']}%) -> hit {c['target_hit_pct']}% of {c['trades']}"

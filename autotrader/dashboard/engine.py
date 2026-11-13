@@ -14,7 +14,7 @@ import os
 import threading
 import time
 
-from ..bot import ledger, pro, review
+from ..bot import exposure, ledger, pro, review
 from ..bot.chart import render
 from ..bot.patterns import detect
 from ..bot.pro_exec import execute, snapshot
@@ -56,6 +56,8 @@ class Engine:
         elif key == "account":
             acct = snapshot()
             self.put("account", acct)
+            if not acct.get("errors"):
+                self.put("risk", exposure.open_risk(acct))
             self.stop_watchdog(acct)
         elif key == "regime":
             out = []
@@ -239,7 +241,8 @@ class Engine:
     def _write_overview(self):
         """The market picture Claude receives at the start of every session."""
         d = self.get()
-        ov = {"updated": self.tc.now_ms(), "WARNINGS": d.get("unprotected") or [], "coins": d.get("regimes", []), "crowding": d.get("analyst", []),
+        ov = {"updated": self.tc.now_ms(), "WARNINGS": d.get("unprotected") or [],
+              "combined_risk": (d.get("risk") or {}).get("text"), "coins": d.get("regimes", []), "crowding": d.get("analyst", []),
               "whales_10min": d.get("whales", []), "top_perps_24h": (d.get("prices") or [])[:12],
               "scanner_hits": (d.get("scanner") or {}).get("hits", [])[:40],
               "patterns_1h_4h": d.get("patterns", []),

@@ -24,7 +24,7 @@ import os
 import subprocess
 import time
 
-from . import brain, guard, ledger
+from . import brain, exposure, guard, ledger
 from .pro_exec import execute, snapshot
 from .skills import ROOT, tc as load_tc
 
@@ -169,6 +169,12 @@ grouped by intent, setup_type, side and coin, with a calibration table (the chan
 was really hit). It is given to you every session. Learn from it: favour setup types that pay, rework or drop those
 that lose, and if your stated chances run higher than the real hit rates, lower them. Label every idea and trade with
 the closest `setup_type` so the record is meaningful.
+
+Combined risk: crypto coins mostly move together, so several positions in the same direction are largely ONE
+bet on the market's direction. You are told every session what all open positions add up to (the result if every
+stop is hit, longs vs shorts). Before adding another position in the same direction, decide whether you really
+want more of that same bet; prefer variety (other direction, other kind of setup) when the stack is already large.
+Your track record counts overlapping same-direction trades as one market call, so stacking does not add evidence.
 
 Order rules (the executor enforces them and refuses the order otherwise): one position per coin (to change a
 position, close or modify it); the stop must be on the losing side of the current price and the target on the
@@ -373,6 +379,13 @@ def market_context(tc, sym):
     return ctx
 
 
+def _stack(tc, sym, side):
+    try:
+        return exposure.stack_before(snapshot(), sym, side)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _log_trade(tc, a, r, ideas):
     try:
         idea = next((i for i in ideas if str(i["symbol"]).upper().startswith(a["symbol"].upper().replace("USDT", ""))
@@ -382,7 +395,7 @@ def _log_trade(tc, a, r, ideas):
             sym = a["symbol"].upper() if a["symbol"].upper().endswith("USDT") else a["symbol"].upper() + "USDT"
             fh.write(json.dumps({"id": f"{sym}-{a['market']}-{ts}", "ts": ts, "symbol": sym, "market": a["market"],
                                  "side": a.get("side"), "setup_type": a.get("setup_type") or idea.get("setup_type"),
-                                 "context": market_context(tc, sym),
+                                 "context": market_context(tc, sym), "stack": _stack(tc, sym, a.get("side")),
                                  "intent": a.get("intent", "conviction"), "fallback": bool(a.get("fallback")),
                                  "margin_usdt": a.get("margin_usdt"), "leverage": a.get("leverage"),
                                  "stop": a.get("stop"), "target": a.get("target"), "setup": a.get("strategy"),
@@ -646,6 +659,7 @@ def _run_session(tc, reason, runner):
         "No fresh market overview: survey the market with your tools.\n\n"
     prompt = ("Trading session. " + f"Time: {tc.fmt_ms(now)}. Why you were called: {reason}.\n\n" + ov_txt +
               f"Account right now (from Binance):\n{json.dumps(snap, indent=1)}\n\n"
+              f"Combined risk of the open positions: {exposure.open_risk(snap)['text']}\n\n"
               f"Scoreboard since you started: {json.dumps(score)}\n\n" + sc_txt +
               f"Your last sessions:\n{json.dumps(recent, indent=1)}\n\n"
               f"Your lessons so far: {json.dumps([l['lesson'] for l in st['lessons'][-15:]])}\n\n"

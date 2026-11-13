@@ -200,13 +200,22 @@ function renderCharts(d) {
 function renderPositions(d) {
   const a = d.account; if (!a) return;
   const warn = (d.unprotected || []).length ? `<div style="background:var(--down);color:#fff;padding:8px;border-radius:6px;margin-bottom:8px"><b>⚠ Unprotected:</b> ${d.unprotected.map(esc).join("; ")}. Claude has been told; you can also close it from the Binance app.</div>` : "";
+  const rk = d.risk;
+  const riskBox = rk && rk.total.positions ? `<div style="border:1px solid var(--line);border-radius:6px;padding:8px;margin-bottom:8px">
+    <b>Combined risk</b> <span class="small muted">(if every stop is hit)</span>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin:4px 0">
+      <div>Longs: <b>${rk.long.positions}</b> <span class="small muted">${fmt(rk.long.notional, 0)} USDT</span></div>
+      <div>Shorts: <b>${rk.short.positions}</b> <span class="small muted">${fmt(rk.short.notional, 0)} USDT</span></div>
+      <div>Result at stops: <b class="${rk.total.at_stop_usdt >= 0 ? "up" : "down"}">${rk.total.at_stop_usdt >= 0 ? "+" : ""}${fmt(rk.total.at_stop_usdt)} USDT (${fmt(rk.total.at_stop_pct)}%)</b></div>
+      <div>Give-back from now: <b class="down">${fmt(rk.total.give_back_usdt)} USDT (${fmt(rk.total.give_back_pct)}%)</b></div>
+    </div><div class="small muted">${esc(rk.text)}</div></div>` : "";
   const pos = (a.perp?.positions || []).map(p => `<tr><td>${esc(p.symbol)}</td><td class="${p.side === "long" ? "up" : "down"}">${esc(p.side)} x${p.leverage}</td>
     <td class="num">${fmt(p.qty, 4)}</td><td class="num">${fmt(p.entry)}</td><td class="num">${fmt(p.mark)}</td>
     <td class="num ${p.pnl_usdt >= 0 ? "up" : "down"}">${fmt(p.pnl_usdt)}</td><td class="num">${fmt(p.liquidation)}</td></tr>`).join("");
   const spot = (a.spot?.holdings || []).map(h => `<tr><td>${esc(h.asset)} (spot)</td><td class="up">long</td><td class="num">${fmt(h.qty, 6)}</td><td></td><td class="num">${fmt(h.price)}</td><td class="num">${fmt(h.value_usdt)}</td><td></td></tr>`).join("");
   const orders = [...(a.perp?.stops_and_targets || []).map(o => `${esc(o.symbol)} ${esc(o.type)} ${esc(o.side)} @ ${fmt(+o.trigger)}`),
                   ...(a.spot?.open_orders || []).map(o => `${esc(o.symbol)} ${esc(o.type)} ${esc(o.side)} ${o.stop && +o.stop ? "stop " + fmt(+o.stop) : ""} ${o.price && +o.price ? "@ " + fmt(+o.price) : ""}`)];
-  $("positions").innerHTML = warn + ((pos || spot) ? `<table><tr><th>Market</th><th>Side</th><th class="num">Qty</th><th class="num">Entry</th><th class="num">Mark</th><th class="num">P&amp;L</th><th class="num">Liq.</th></tr>${pos}${spot}</table>` : "<p class='muted'>No open positions.</p>");
+  $("positions").innerHTML = warn + riskBox + ((pos || spot) ? `<table><tr><th>Market</th><th>Side</th><th class="num">Qty</th><th class="num">Entry</th><th class="num">Mark</th><th class="num">P&amp;L</th><th class="num">Liq.</th></tr>${pos}${spot}</table>` : "<p class='muted'>No open positions.</p>");
   $("positions").innerHTML += `<div class="small" style="margin-top:6px"><b>Stops / targets on Binance:</b> ${orders.join("; ") || "none"}</div>`;
 }
 
@@ -250,10 +259,12 @@ function renderRecord(d) {
   $("record").innerHTML = `<div style="margin-bottom:8px">${t.closed} finished (${t.open} open): win rate <b>${a.win_rate_pct}%</b>, average ${R(a.avg_r)}, total ${R(a.total_r)},
       <b class="${a.pnl_usdt >= 0 ? "up" : "down"}">${a.pnl_usdt >= 0 ? "+" : ""}${fmt(a.pnl_usdt)} USDT</b>; ${a.targets} hit target, ${a.stops} hit stop</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
-      ${tbl("By intent", t.by_intent)}${tbl("By setup type", t.by_setup_type)}${tbl("By side", t.by_side)}${tbl("By coin", t.by_symbol)}
+      ${tbl("By intent", t.by_intent)}${tbl("By setup type", t.by_setup_type)}${t.by_stack ? tbl("By stacking", t.by_stack) : ""}${tbl("By side", t.by_side)}${tbl("By coin", t.by_symbol)}
       <div><b>Are Claude's odds honest?</b><table><tr><th>It said</th><th class="num">Target really hit</th><th class="num">Trades</th></tr>` +
       (t.calibration.map(c => `<tr><td>${c.avg_said_pct}%</td><td class="num">${c.target_hit_pct}%</td><td class="num">${c.trades}</td></tr>`).join("") || "<tr><td colspan=3 class='muted'>not enough trades yet</td></tr>") + `</table></div>
     </div>
+    ${t.market_calls && t.market_calls.calls ? `<div style="margin-top:8px"><b>Independent market calls</b> <span class="small muted">(overlapping same-direction trades counted once)</span>:
+      ${t.market_calls.calls} calls, ${t.market_calls.won} won (${t.market_calls.win_rate_pct}%), ${t.market_calls.stacked_calls} stacked</div>` : ""}
     <div style="margin-top:8px"><b>Latest</b><table>` + t.recent.map(o => `<tr><td class="small muted">${when(o.closed)}</td><td><b>${esc(o.symbol.replace("USDT", ""))}</b> <span class="${o.side === "long" ? "up" : "down"}">${esc(o.side)}</span></td>
       <td class="small"><span class="tag">${esc(o.intent)}</span> ${esc(o.setup_type)}</td><td class="small">${esc(o.how)}</td><td class="num">${R(o.r)}</td>
       <td class="num">${pct(o.pnl_usdt).replace("%", "")}</td><td class="small muted">${o.hours}h${o.probability != null ? ", said " + Math.round(100 * o.probability) + "%" : ""}</td></tr>`).join("") + "</table></div>";
