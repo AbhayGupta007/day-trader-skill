@@ -3,7 +3,7 @@ and runs the watcher that wakes Claude.
 
 Threads:
   overview  refreshes market data with the skills on staggered intervals
-            (prices 1 min, account 1 min, whales 5 min, news/analyst 15 min,
+            (prices 1 min, account 1 min, whales 5 min, news/analyst/patterns 15 min,
             scanner 30 min, regime 30 min, position charts 15 min, equity 15 min)
   watcher   checks Claude's wake-up triggers every minute (pro.triggers) and runs
             a session when one fires; sessions follow the permission switch
@@ -16,12 +16,13 @@ import time
 
 from ..bot import pro
 from ..bot.chart import render
+from ..bot.patterns import detect
 from ..bot.pro_exec import execute, snapshot
 from ..bot.skills import skill, tc as load_tc
 from ..regime import regime_trim_target
 
 INTERVALS = {"prices": 60, "account": 60, "whales": 300, "news": 900, "analyst": 900, "scanner": 1800,
-             "regime": 1800, "charts": 900, "equity": 900}
+             "regime": 1800, "charts": 900, "equity": 900, "patterns": 900}
 
 
 class Engine:
@@ -163,13 +164,28 @@ class Engine:
                 except Exception:  # noqa: BLE001
                     continue
             self.put("coin_charts", coin_charts)
+        elif key == "patterns":
+            out = []
+            for s in self.coins:
+                for tf in ("1h", "4h"):
+                    try:
+                        d = detect(s, tf, "perp", lookback=12)
+                    except Exception:  # noqa: BLE001
+                        continue
+                    out.append({"symbol": s, "tf": tf, "structure": d["structure"]["trend"],
+                                "last_high": d["structure"].get("last_high"), "last_low": d["structure"].get("last_low"),
+                                "chart": [{k: x[k] for k in ("label", "side", "bars_ago", "close", "stop", "target", "status")}
+                                          for x in d["chart"]],
+                                "candles": [f"{x['pattern']} ({x['side']}, {x['bars_ago']} bars ago)" for x in d["candles"]
+                                            if x["side"] != "neutral"]})
+            self.put("patterns", out)
         elif key == "equity":
             acct = self.get().get("account") or snapshot()
             btc = tc.price("BTCUSDT", "spot")
             path = os.path.join(pro.pdir(tc), "equity.jsonl")
             with open(path, "a") as fh:
                 fh.write(json.dumps({"ts": tc.now_ms(), "equity": acct.get("equity_usdt"), "btc": btc}) + "\n")
-        if key in ("regime", "analyst", "whales", "scanner", "news", "prices"):
+        if key in ("regime", "analyst", "whales", "scanner", "news", "prices", "patterns"):
             self._write_overview()
 
     def _write_overview(self):
@@ -178,6 +194,7 @@ class Engine:
         ov = {"updated": self.tc.now_ms(), "coins": d.get("regimes", []), "crowding": d.get("analyst", []),
               "whales_10min": d.get("whales", []), "top_perps_24h": (d.get("prices") or [])[:12],
               "scanner_hits": (d.get("scanner") or {}).get("hits", [])[:40],
+              "patterns_1h_4h": d.get("patterns", []),
               "news": [{k: n.get(k) for k in ("title", "tags", "coins", "source")} for n in (d.get("news") or [])[:15]]}
         self.tc.write_json(os.path.join(pro.pdir(self.tc), "overview.json"), ov)
 

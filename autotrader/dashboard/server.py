@@ -106,6 +106,8 @@ def make_handler(engine):
                     equity=read_jsonl(os.path.join(pdir, "equity.jsonl"), 3000),
                     benchmark=tc.read_json(os.path.join(ROOT, "trader", "bot", "state.json"), {}) or {},
                     research=_research_summary(),
+                    tool_usage=tool_usage(read_jsonl(os.path.join(pdir, "journal.jsonl"), 100_000)),
+                    setup_tests=read_jsonl(os.path.join(pdir, "setup_tests.jsonl"), 12)[::-1],
                     now=tc.now_ms(),
                 )
                 return self._send(200, d)
@@ -145,6 +147,26 @@ def make_handler(engine):
             return self._send(404, {"error": "not found"})
 
     return H
+
+
+ALL_TOOLS = ["account", "quotes/clock", "chart", "looked at chart", "scanner", "news", "analyst", "whales",
+             "patterns", "backtest", "entry check", "exit plan", "time machine", "knowledge", "research findings"]
+
+
+def tool_usage(sessions):
+    """How often each tool was used across all of Claude's sessions (a chained command counts every tool in it)."""
+    use = {t: {"tool": t, "calls": 0, "sessions": 0, "last": None} for t in ALL_TOOLS}
+    for s in sessions:
+        seen = set()
+        for t in s.get("tools") or []:
+            for label in str(t.get("tool", "")).split(" + "):
+                u = use.setdefault(label, {"tool": label, "calls": 0, "sessions": 0, "last": None})
+                u["calls"] += 1
+                u["last"] = s.get("ts")
+                seen.add(label)
+        for label in seen:
+            use[label]["sessions"] += 1
+    return {"sessions": len(sessions), "tools": sorted(use.values(), key=lambda u: (-u["sessions"], -u["calls"], u["tool"]))}
 
 
 def _research_summary():

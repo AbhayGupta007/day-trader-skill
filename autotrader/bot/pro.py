@@ -40,6 +40,8 @@ ALLOWED = [
     f"Bash({PY} -m autotrader.bot.chart *)",
     f"Bash({PY} -m autotrader.bot.pro_exec positions)",
     f"Bash({PY} -m autotrader.research.lab findings)",
+    f"Bash({PY} -m autotrader.bot.patterns *)",
+    f"Bash({PY} -m autotrader.bot.setup_test *)",
     "Bash(python3 trader-scanner/scan.py *)",
     "Bash(python3 trader-news/news.py *)",
     "Bash(python3 trader-analyst/structure.py *)",
@@ -115,7 +117,16 @@ Your desk (run these yourself; the working directory is the project root):
   python3 trader-alerts/alerts.py quote SOL ETH      live prices    |  python3 trader-alerts/alerts.py clock
   {PY} -m autotrader.bot.chart SOL --tf 1h           draws a chart and prints its path; then Read that PNG to SEE it
                                                      (--tf 15m|1h|4h|1d, --market perp, --bars N)
-Reference (read when useful): autotrader/knowledge/*.md (strategies, patterns, indicators, crypto specifics).
+  {PY} -m autotrader.bot.patterns SOL ETH --tf 4h    chart patterns (double top/bottom, head and shoulders, triangles,
+                                                     flags) with their stop/target, swing structure, candlesticks;
+                                                     --history adds how that pattern did on this coin in past years
+  {PY} -m autotrader.bot.setup_test SOL --tf 4h --trigger breakout:20 --side short --trend down --stop atr:1.5 --target 2R
+                                                     backtests a setup on ~5 years of this coin's bars after costs and
+                                                     compares it with random entries (--list shows every trigger:
+                                                     patterns, candles, breakout:N, rsi_below:X, ema_cross:F/S, pullback:N)
+Knowledge (your own library, read the page that fits the setup you are considering):
+  autotrader/knowledge/01-trading-types.md, 02-risk-and-sizing.md, 03-indicators.md, 04-candlesticks.md,
+  05-chart-patterns.md, 06-strategies.md, 07-crypto.md (funding, liquidations, sessions), 08-backtest-traps.md
 `{PY} -m autotrader.research.lab findings` and autotrader/knowledge/cards.json describe how SIMPLE FIXED RULES
 did in backtests (e.g. a 200-day trend filter, textbook breakouts). They are background, not a verdict on what a
 skilled discretionary trader can do, and not your default stance.
@@ -126,7 +137,11 @@ Every session:
    trend, recent moves, crowding, whale flow, scanner setups, news); every liquid pair is a candidate.
 3. Look for opportunities in BOTH directions: trend continuation, shorts in downtrends, bounces from washed-out
    levels, breakouts and breakdowns, relative strength or weakness against the market, range trades, crowded
-   positioning that can squeeze. Look at the charts (several timeframes) of what you consider.
+   positioning that can squeeze. Look at the charts (several timeframes) of what you consider. The overview already
+   lists recent pattern breakouts and swing structure on 1h and 4h for the watchlist coins.
+   Before taking a setup that the backtester can express, test it (setup_test) on that coin and timeframe and use the
+   result to set your probability honestly; say in `why` what the history showed. History is evidence, not a rule:
+   a setup can still be worth taking in today's context, but then explain what is different.
 4. Write down your best trade ideas in `ideas` (usually 2-5), each with entry, stop, target, your honest
    probability that the target is hit before the stop, and expected_r = probability x reward/risk - (1 - probability)
    minus about 0.1R for costs. Mark which ones you take.
@@ -195,11 +210,16 @@ def describe_tool(name, inp):
                                         ("trader-analyst", "analyst"), ("trader-whales", "whales"),
                                         ("trader-entry", "entry check"), ("trader-exit", "exit plan"),
                                         ("trader-timemachine", "time machine"), ("autotrader.bot.chart", "chart"),
-                                        ("research.lab", "research findings")) if k in cmd]
+                                        ("research.lab", "research findings"), ("autotrader.bot.patterns", "patterns"),
+                                        ("autotrader.bot.setup_test", "backtest")) if k in cmd]
         return (" + ".join(found) or "command"), cmd
     if name == "Read":
         f = inp.get("file_path", "")
-        return ("looked at chart" if f.endswith(".png") else "read"), f
+        if f.endswith(".png"):
+            return "looked at chart", f
+        if "/knowledge/" in f:
+            return "knowledge", f
+        return "read", f
     return name, json.dumps(inp)[:200]
 
 

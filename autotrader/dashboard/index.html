@@ -57,6 +57,9 @@ a{color:var(--accent)}
   <section class="card c4"><h2>Crowding and whales</h2><div id="crowd"></div></section>
   <section class="card c4"><h2>News</h2><div id="news" class="scroll"></div></section>
 
+  <section class="card c7"><h2>Chart patterns (1h and 4h, perps)</h2><div id="patterns" class="scroll"></div></section>
+  <section class="card c5"><h2>Tools Claude uses</h2><div id="toolUse" class="scroll"></div></section>
+
   <section class="card c7"><h2>Timeline</h2><div id="events" class="scroll"></div></section>
   <section class="card c5"><h2>Learning</h2><div id="learning" class="scroll"></div></section>
 
@@ -226,6 +229,30 @@ function renderEvents(d) {
     <td><span class="tag">${esc(e.kind)}</span></td><td class="small">${esc(e.text)}${e.detail ? `<div class="muted">${esc(e.detail)}</div>` : ""}${e.reason ? `<div class="muted">${esc(e.reason)}</div>` : ""}</td></tr>`).join("") + "</table>";
 }
 
+function renderPatterns(d) {
+  const p = d.patterns; if (!p) { $("patterns").innerHTML = "<span class='muted'>loading (runs every 15 min)...</span>"; return; }
+  const dp = x => x < 1 ? 5 : 2;
+  $("patterns").innerHTML = `<table><tr><th>Coin</th><th>Swing structure</th><th>Recent pattern breakouts (last 12 bars)</th><th>Candles</th></tr>` +
+    p.map(r => `<tr><td><b>${esc(r.symbol.replace("USDT", ""))}</b> <span class="muted">${esc(r.tf)}</span></td>
+      <td class="small ${/^up/.test(r.structure) ? "up" : /^down/.test(r.structure) ? "down" : ""}">${esc(r.structure)}</td>
+      <td class="small">${r.chart.map(c => `<div><span class="${c.side === "long" ? "up" : "down"}">${esc(c.label)}</span> ${c.bars_ago} bars ago at ${fmt(c.close, dp(c.close))}
+        <span class="muted">stop ${fmt(c.stop, dp(c.stop))}, target ${fmt(c.target, dp(c.target))}; ${esc(c.status)}</span></div>`).join("") || "<span class='muted'>none</span>"}</td>
+      <td class="small">${r.candles.map(esc).join("<br>") || "<span class='muted'>none</span>"}</td></tr>`).join("") + "</table>";
+}
+
+function renderToolUse(d) {
+  const u = d.tool_usage || {tools: [], sessions: 0};
+  const max = Math.max(1, ...u.tools.map(t => t.sessions));
+  $("toolUse").innerHTML = `<div class="small muted">Across all ${u.sessions} sessions: in how many sessions each tool was used (grey = never yet)</div><table>` +
+    u.tools.map(t => `<tr><td class="small ${t.sessions ? "" : "muted"}">${esc(t.tool)}</td>
+      <td style="width:45%"><div style="height:8px;border-radius:4px;background:var(--accent, #7a5af8);opacity:${t.sessions ? 0.85 : 0.15};width:${Math.max(3, 100 * t.sessions / max)}%"></div></td>
+      <td class="num small">${t.sessions}</td><td class="small muted" style="white-space:nowrap">${t.last ? when(t.last) : ""}</td></tr>`).join("") + "</table>" +
+    ((d.setup_tests || []).length ? `<div style="margin-top:8px"><b>Claude's latest backtests</b><table>` + d.setup_tests.map(x => `<tr>
+      <td class="small">${esc((x.symbol || "").replace("USDT", ""))} ${esc(x.tf)} ${esc(x.trigger)} ${esc(x.side)}${x.trend !== "any" ? " (trend " + esc(x.trend) + ")" : ""}</td>
+      <td class="num small">${x.trades} trades</td><td class="num small ${x.expectancy_r > 0 ? "up" : "down"}">${x.expectancy_r == null ? "-" : (x.expectancy_r > 0 ? "+" : "") + x.expectancy_r.toFixed(2) + "R"}</td>
+      <td class="small muted">${x.random_entries ? "beats " + x.random_entries.beats_random_pct + "% of random" : ""}</td></tr>`).join("") + "</table></div>" : "");
+}
+
 function renderLearning(d) {
   const c = d.claude || {}; const r = d.research || {};
   $("learning").innerHTML = `<b>Claude's lessons</b><ul class="small">${(c.lessons || []).slice().reverse().map(l => `<li>${esc(l.lesson)}</li>`).join("") || "<li class='muted'>none yet</li>"}</ul>
@@ -245,7 +272,7 @@ async function refresh() {
   try {
     const d = await (await fetch("/api/state")).json(); state = d;
     renderHeader(d); renderAccount(d); renderPerf(d); renderRegime(d); renderMind(d); renderCharts(d);
-    renderPositions(d); renderPrices(d); renderScanner(d); renderCrowd(d); renderNews(d); renderEvents(d); renderLearning(d); renderSessions(d);
+    renderPositions(d); renderPrices(d); renderScanner(d); renderCrowd(d); renderNews(d); renderEvents(d); renderLearning(d); renderPatterns(d); renderToolUse(d); renderSessions(d);
   } catch (e) { $("updated").textContent = "connection lost: is the tool running?"; }
 }
 refresh(); setInterval(refresh, 5000);
