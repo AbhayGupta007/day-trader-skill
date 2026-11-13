@@ -60,6 +60,47 @@ hold that rides crypto's big moves), not from the trend signal. And with India's
 by trade, high-turnover strategies can owe more tax than they made.
 
 
+## Low-turnover study: regime allocation, momentum, funding carry
+
+Daily bars, 13 coins, about 5 years. India's 30% tax charged on every sale with a gain, no loss
+offset; everything sold on the last day so all tax is counted. 'Beats random' = share of 300
+random versions (same number of switches or picks, random timing) that the strategy beat.
+
+BTC buy and hold over the whole period: +2.1% a year after tax, max drawdown -75%.
+
+| strategy | trades | a year after tax | before tax | max drawdown | last 12 months | beats random |
+| --- | --- | --- | --- | --- | --- | --- |
+| regime BTC SMA100 | 24 | +16.1% | +26.7% | -35% | -2.7% | 89% |
+| regime BTC SMA200 | 16 | +17.4% | +25.4% | -41% | +0.5% | 89% |
+| regime BTC+ETH SMA100 | 58 | +14.1% | +25.5% | -42% | -12.7% | 91% |
+| regime BTC+ETH SMA200 | 42 | +12.9% | +22.0% | -53% | -5.7% | 90% |
+| momentum top2 30d weekly | 412 | -11.8% | +23.5% | -83% | -48.9% | 100% |
+| momentum top3 30d weekly | 518 | -17.6% | +10.2% | -81% | -37.1% | 100% |
+| momentum top2 90d weekly | 292 | -20.2% | -2.9% | -74% | -40.9% | 100% |
+| momentum top3 90d weekly | 335 | -13.8% | +3.3% | -75% | -38.0% | 100% |
+| slow mom top2/keep5 30d (exploratory) | 177 | -10.3% | +5.7% | -78% | -35.8% | 63% |
+| slow mom top2/keep5 30d +BTCfilter (exploratory) | 136 | -13.7% | -4.0% | -83% | -16.4% | 10% |
+| slow mom top3/keep6 30d (exploratory) | 219 | -13.1% | +2.0% | -81% | -41.4% | 51% |
+| slow mom top3/keep6 30d +BTCfilter (exploratory) | 174 | -9.5% | +0.7% | -75% | -14.6% | 17% |
+| slow mom top2/keep5 90d (exploratory) | 123 | +2.6% | +16.5% | -74% | -39.2% | 98% |
+| slow mom top2/keep5 90d +BTCfilter (exploratory) | 108 | +4.7% | +15.2% | -60% | -6.7% | 90% |
+| slow mom top3/keep6 90d (exploratory) | 146 | +8.0% | +23.4% | -66% | -41.1% | 99% |
+| slow mom top3/keep6 90d +BTCfilter (exploratory) | 132 | +8.1% | +20.0% | -47% | -6.8% | 95% |
+| funding carry enter 0.02% | 76 | +0.48% | | -6.7% | -0.09% | |
+| funding carry enter 0.03% | 50 | +0.56% | | -3.5% | -0.04% | |
+| funding carry enter 0.05% | 21 | +0.55% | | -1.3% | +0.00% | |
+| funding carry always on | 5 | +0.86% | | -7.7% | +0.90% | |
+
+**What it shows:**
+
+- **BTC regime allocation** (hold BTC above its 100- or 200-day average, else USDT) is the best result
+  so far: about +16-17% a year after tax with roughly half of buy-and-hold's drawdown, from only
+  16-24 trades in five years. It beat about 89% of random timings: encouraging, not proof.
+- **Weekly momentum has a real signal** (it beat every random pick before tax) **but India's tax
+  destroys it**: hundreds of trades, each winning one taxed, no credit for losers.
+- **Funding carry** is very safe and very small: under 1% a year after tax.
+
+
 ## What the results say
 
 - **Nothing passed yet.** That is a normal, useful result: it stops the bot from trading noise.

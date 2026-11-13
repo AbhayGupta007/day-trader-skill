@@ -1,0 +1,59 @@
+import numpy as np
+
+from autotrader.backtest.allocation import run_allocation, stats
+
+
+def flat(T, K, p=100.0):
+    return np.full((T, K), p)
+
+
+def test_buy_and_hold_tracks_price_minus_one_entry_cost():
+    T = 10
+    px = np.linspace(100, 200, T)[:, None]
+    w = np.ones((T, 1))
+    res = run_allocation(px, px, w, fee=0.0, slip=0.0, tax=0.0)
+    assert res["trades"] == 1
+    assert abs(res["equity"][-1] - 10_000 * 200 / px[1, 0]) < 1e-6      # bought at day 1's open
+
+
+def test_tax_on_gains_only_and_no_loss_credit():
+    T = 6
+    up = np.array([100, 100, 150, 150, 150, 150.0])[:, None]
+    w = np.array([1, 1, 0, 0, 0, 0.0])[:, None]                         # buy day 1, sell day 3
+    res = run_allocation(up, up, w, fee=0.0, slip=0.0, tax=0.30)
+    assert abs(res["tax_paid"] - 0.30 * 5_000) < 1e-6
+    assert abs(res["equity"][-1] - (15_000 - 1_500)) < 1e-6
+    down = np.array([100, 100, 50, 50, 50, 50.0])[:, None]
+    res = run_allocation(down, down, w, fee=0.0, slip=0.0, tax=0.30)
+    assert res["tax_paid"] == 0 and abs(res["equity"][-1] - 5_000) < 1e-6
+
+
+def test_band_skips_small_rebalances_and_cash_never_negative():
+    T, K = 30, 2
+    rng = np.random.default_rng(1)
+    px = 100 * np.cumprod(1 + rng.normal(0, 0.02, (T, K)), axis=0)
+    w = np.tile([0.5, 0.5], (T, 1)) + rng.normal(0, 0.01, (T, K))      # tiny noise in the targets
+    res = run_allocation(px, px, w, band=0.05)
+    assert res["trades"] <= 4
+    w2 = np.tile([0.9, 0.9], (T, 1))                                    # asks for 180%: must not borrow
+    res2 = run_allocation(px, px, w2, band=0.0)
+    assert (res2["equity"] > 0).all()
+
+
+def test_stats():
+    eq = np.array([100, 110, 99, 121.0])
+    s = stats(eq, days_per_year=3)
+    assert abs(s["return_pct"] - 21) < 1e-9
+    assert abs(s["max_drawdown_pct"] - (-10)) < 1e-9
+
+
+def test_hold_mode_buys_once_and_never_rebalances():
+    T = 40
+    rng = np.random.default_rng(3)
+    px = 100 * np.cumprod(1 + rng.normal(0, 0.05, (T, 3)), axis=0)
+    w = np.full((T, 3), 1 / 3)
+    w[-2:] = 0
+    res = run_allocation(px, px, w, hold=True)
+    assert res["trades"] == 6                          # 3 buys on day 1, 3 sells at the end
+    rebal = run_allocation(px, px, w, hold=False, band=0.01)
+    assert rebal["trades"] > 6

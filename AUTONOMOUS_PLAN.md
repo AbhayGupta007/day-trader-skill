@@ -28,9 +28,15 @@ Research findings so far (all on Binance history, costs included):
 5. India's tax (30% per winning trade, no loss offset) can exceed the profit of
    high-turnover strategies. **Turnover must be low.**
 
-Next research directions (low turnover by design): regime allocation (hold BTC/ETH
-only in a BTC uptrend), cross-sectional momentum (hold the strongest few coins,
-rebalance weekly), and funding carry (spot long + perp short when funding is high).
+6. Low-turnover study (daily, after tax): **BTC regime allocation** (hold BTC above its
+   200-day average, else USDT) made about +17% a year after tax with -41% max drawdown
+   vs -75% for buy and hold, from 16 trades in 5 years, beating ~89% of random timings.
+   **The only candidate so far.** Weekly momentum has a real pre-tax signal but loses
+   after tax; slower momentum is borderline; funding carry is under 1% a year.
+
+Implication: the data favours a **slow** bot (a few trades a year per idea), not a
+day-trader. The automatic loop (Phases 3-4) will be built around regime allocation
+first, in watch-only mode, while research continues.
 
 ## 0. Honest ground rules
 

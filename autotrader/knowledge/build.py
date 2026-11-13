@@ -22,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LEADERBOARD = os.path.join(os.path.dirname(HERE), "research", "leaderboard.json")
 TREND_STUDY = os.path.join(os.path.dirname(HERE), "research", "trend_study.json")
 CARDS = os.path.join(HERE, "cards.json")
+ALLOC = os.path.join(os.path.dirname(HERE), "research", "allocation_study.json")
 SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT"]
 FWD = 10
 
@@ -249,6 +250,30 @@ def write_strategies():
               "with the same hold did just as well. The positive R came from the exit (a wide stop and a month-long",
               "hold that rides crypto's big moves), not from the trend signal. And with India's tax applied trade",
               "by trade, high-turnover strategies can owe more tax than they made.", ""]
+    al = json.load(open(ALLOC)) if os.path.exists(ALLOC) else None
+    if al:
+        L += ["", "## Low-turnover study: regime allocation, momentum, funding carry", "",
+              "Daily bars, 13 coins, about 5 years. India's 30% tax charged on every sale with a gain, no loss",
+              "offset; everything sold on the last day so all tax is counted. 'Beats random' = share of 300",
+              "random versions (same number of switches or picks, random timing) that the strategy beat.", "",
+              f"BTC buy and hold over the whole period: {al['btc_buy_hold']['cagr_pct']:+.1f}% a year after tax, "
+              f"max drawdown {al['btc_buy_hold']['max_drawdown_pct']:.0f}%.", "",
+              "| strategy | trades | a year after tax | before tax | max drawdown | last 12 months | beats random |",
+              "| --- | --- | --- | --- | --- | --- | --- |"]
+        for r in al["regime"] + al["momentum"]:
+            flag = " (exploratory)" if r.get("exploratory") else ""
+            L.append(f"| {r['name']}{flag} | {r['trades']} | {r['cagr_pct']:+.1f}% | {r['pre_tax_cagr_pct']:+.1f}% | "
+                     f"{r['max_drawdown_pct']:.0f}% | {r['last_12m_pct']:+.1f}% | {r['beats_random_pct']:.0f}% |")
+        for r in al["carry"]:
+            L.append(f"| {r['name']} | {r['trades']} | {r['cagr_pct']:+.2f}% | | {r['worst_sleeve_drawdown_pct']:.1f}% | "
+                     f"{r['last_12m_pct']:+.2f}% | |")
+        L += ["", "**What it shows:**", "",
+              "- **BTC regime allocation** (hold BTC above its 100- or 200-day average, else USDT) is the best result",
+              "  so far: about +16-17% a year after tax with roughly half of buy-and-hold's drawdown, from only",
+              "  16-24 trades in five years. It beat about 89% of random timings: encouraging, not proof.",
+              "- **Weekly momentum has a real signal** (it beat every random pick before tax) **but India's tax",
+              "  destroys it**: hundreds of trades, each winning one taxed, no credit for losers.",
+              "- **Funding carry** is very safe and very small: under 1% a year after tax.", ""]
     L += ["", "## What the results say", "",
           "- **Nothing passed yet.** That is a normal, useful result: it stops the bot from trading noise.",
           "- **Costs decide most short-timeframe strategies.** On 1h bars the random-entry baseline loses about",
@@ -296,6 +321,18 @@ def write_cards():
                "India tax (30% per winning trade, no loss offset) can exceed the profit of high-turnover strategies.",
            ],
            "cards": cards}
+    al = json.load(open(ALLOC)) if os.path.exists(ALLOC) else None
+    if al:
+        doc["allocation_strategies"] = {
+            "status_note": "regime_btc is the only candidate so far: best after-tax result, lowest turnover, about half "
+                           "the drawdown of buy and hold, but not statistically proven (beats ~89% of random timings).",
+            "results": [{k: r[k] for k in ("name", "trades", "cagr_pct", "pre_tax_cagr_pct", "max_drawdown_pct",
+                                            "last_12m_pct", "beats_random_pct") if k in r}
+                        for r in al["regime"] + al["momentum"]],
+            "carry": al["carry"]}
+        doc["findings"].append("BTC regime allocation (hold BTC above its 200-day average) is the only candidate: "
+                               "+17% a year after tax, -41% max drawdown vs -75% buy and hold, 16 trades in 5 years.")
+        doc["findings"].append("Cross-sectional momentum has a real pre-tax signal, but per-trade tax makes it lose.")
     with open(CARDS, "w") as fh:
         json.dump(doc, fh, indent=1, default=float)
 

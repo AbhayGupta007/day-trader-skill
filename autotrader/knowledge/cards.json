@@ -5,7 +5,9 @@
   "Candlestick patterns alone moved the expected way about as often as no pattern (about 49-51%).",
   "Trend signals did not beat random entries with the same exits on a 13-coin portfolio (4h).",
   "Long holds with wide stops had positive average R, but random entries with the same exit did too.",
-  "India tax (30% per winning trade, no loss offset) can exceed the profit of high-turnover strategies."
+  "India tax (30% per winning trade, no loss offset) can exceed the profit of high-turnover strategies.",
+  "BTC regime allocation (hold BTC above its 200-day average) is the only candidate: +17% a year after tax, -41% max drawdown vs -75% buy and hold, 16 trades in 5 years.",
+  "Cross-sectional momentum has a real pre-tax signal, but per-trade tax makes it lose."
  ],
  "cards": {
   "ema_cross": {
@@ -1902,5 +1904,212 @@
    ],
    "portfolio": []
   }
+ },
+ "allocation_strategies": {
+  "status_note": "regime_btc is the only candidate so far: best after-tax result, lowest turnover, about half the drawdown of buy and hold, but not statistically proven (beats ~89% of random timings).",
+  "results": [
+   {
+    "name": "regime BTC SMA100",
+    "trades": 24,
+    "cagr_pct": 16.065392804244127,
+    "pre_tax_cagr_pct": 26.71247889269224,
+    "max_drawdown_pct": -34.8142533849929,
+    "last_12m_pct": -2.689576825450113,
+    "beats_random_pct": 89.0
+   },
+   {
+    "name": "regime BTC SMA200",
+    "trades": 16,
+    "cagr_pct": 17.352991761197313,
+    "pre_tax_cagr_pct": 25.448403203351155,
+    "max_drawdown_pct": -41.114333245936194,
+    "last_12m_pct": 0.5252692231981326,
+    "beats_random_pct": 88.66666666666667
+   },
+   {
+    "name": "regime BTC+ETH SMA100",
+    "trades": 58,
+    "cagr_pct": 14.084879667953643,
+    "pre_tax_cagr_pct": 25.51868864519722,
+    "max_drawdown_pct": -42.20103633832728,
+    "last_12m_pct": -12.664368493967793,
+    "beats_random_pct": 91.33333333333333
+   },
+   {
+    "name": "regime BTC+ETH SMA200",
+    "trades": 42,
+    "cagr_pct": 12.944280402194819,
+    "pre_tax_cagr_pct": 21.97131892276516,
+    "max_drawdown_pct": -53.03903500181081,
+    "last_12m_pct": -5.739572499725676,
+    "beats_random_pct": 90.0
+   },
+   {
+    "name": "momentum top2 30d weekly",
+    "trades": 412,
+    "cagr_pct": -11.839857726980817,
+    "pre_tax_cagr_pct": 23.453474243777105,
+    "max_drawdown_pct": -83.46239010515384,
+    "last_12m_pct": -48.88378688591292,
+    "beats_random_pct": 100.0
+   },
+   {
+    "name": "momentum top3 30d weekly",
+    "trades": 518,
+    "cagr_pct": -17.57544325218834,
+    "pre_tax_cagr_pct": 10.219816157065175,
+    "max_drawdown_pct": -81.03122887460937,
+    "last_12m_pct": -37.13162815033524,
+    "beats_random_pct": 100.0
+   },
+   {
+    "name": "momentum top2 90d weekly",
+    "trades": 292,
+    "cagr_pct": -20.17944537826345,
+    "pre_tax_cagr_pct": -2.901976187039146,
+    "max_drawdown_pct": -74.24260252860486,
+    "last_12m_pct": -40.85498699390154,
+    "beats_random_pct": 100.0
+   },
+   {
+    "name": "momentum top3 90d weekly",
+    "trades": 335,
+    "cagr_pct": -13.83959593211862,
+    "pre_tax_cagr_pct": 3.328122019691815,
+    "max_drawdown_pct": -74.61361257887663,
+    "last_12m_pct": -38.00868177241722,
+    "beats_random_pct": 100.0
+   },
+   {
+    "name": "slow mom top2/keep5 30d",
+    "trades": 177,
+    "cagr_pct": -10.273464745967932,
+    "pre_tax_cagr_pct": 5.68239220563731,
+    "max_drawdown_pct": -77.63054901551236,
+    "last_12m_pct": -35.7607772117936,
+    "beats_random_pct": 63.0
+   },
+   {
+    "name": "slow mom top2/keep5 30d +BTCfilter",
+    "trades": 136,
+    "cagr_pct": -13.72554948263993,
+    "pre_tax_cagr_pct": -3.9985148503952406,
+    "max_drawdown_pct": -83.0664158925342,
+    "last_12m_pct": -16.429258312627717,
+    "beats_random_pct": 10.333333333333334
+   },
+   {
+    "name": "slow mom top3/keep6 30d",
+    "trades": 219,
+    "cagr_pct": -13.078586443934304,
+    "pre_tax_cagr_pct": 1.9958172522711148,
+    "max_drawdown_pct": -80.89770850546249,
+    "last_12m_pct": -41.389197017296055,
+    "beats_random_pct": 50.66666666666667
+   },
+   {
+    "name": "slow mom top3/keep6 30d +BTCfilter",
+    "trades": 174,
+    "cagr_pct": -9.471160008919,
+    "pre_tax_cagr_pct": 0.6651880584919168,
+    "max_drawdown_pct": -75.39773615551843,
+    "last_12m_pct": -14.620903639506022,
+    "beats_random_pct": 17.0
+   },
+   {
+    "name": "slow mom top2/keep5 90d",
+    "trades": 123,
+    "cagr_pct": 2.5511645050217524,
+    "pre_tax_cagr_pct": 16.491222225945677,
+    "max_drawdown_pct": -74.36241294673043,
+    "last_12m_pct": -39.195382964861516,
+    "beats_random_pct": 97.66666666666667
+   },
+   {
+    "name": "slow mom top2/keep5 90d +BTCfilter",
+    "trades": 108,
+    "cagr_pct": 4.740615749232369,
+    "pre_tax_cagr_pct": 15.22036690256321,
+    "max_drawdown_pct": -59.99191727650253,
+    "last_12m_pct": -6.734030247623535,
+    "beats_random_pct": 90.33333333333333
+   },
+   {
+    "name": "slow mom top3/keep6 90d",
+    "trades": 146,
+    "cagr_pct": 8.010941507499503,
+    "pre_tax_cagr_pct": 23.43320033152123,
+    "max_drawdown_pct": -65.94050110204005,
+    "last_12m_pct": -41.07449418278263,
+    "beats_random_pct": 98.66666666666667
+   },
+   {
+    "name": "slow mom top3/keep6 90d +BTCfilter",
+    "trades": 132,
+    "cagr_pct": 8.128471190544474,
+    "pre_tax_cagr_pct": 20.022760205705147,
+    "max_drawdown_pct": -47.167779814754155,
+    "last_12m_pct": -6.784799487983073,
+    "beats_random_pct": 95.0
+   }
+  ],
+  "carry": [
+   {
+    "name": "funding carry enter 0.02%",
+    "cagr_pct": 0.48282670838886377,
+    "trades": 76,
+    "worst_sleeve_drawdown_pct": -6.7401106194736276,
+    "last_12m_pct": -0.08631352218786636,
+    "per_coin_cagr": {
+     "BTCUSDT": 0.77,
+     "ETHUSDT": 0.91,
+     "SOLUSDT": 1.1,
+     "BNBUSDT": -1.39,
+     "XRPUSDT": 1.02
+    }
+   },
+   {
+    "name": "funding carry enter 0.03%",
+    "cagr_pct": 0.5566547409594302,
+    "trades": 50,
+    "worst_sleeve_drawdown_pct": -3.4629232652732322,
+    "last_12m_pct": -0.04272753296181264,
+    "per_coin_cagr": {
+     "BTCUSDT": 0.76,
+     "ETHUSDT": 0.76,
+     "SOLUSDT": 1.01,
+     "BNBUSDT": -0.7,
+     "XRPUSDT": 0.95
+    }
+   },
+   {
+    "name": "funding carry enter 0.05%",
+    "cagr_pct": 0.5531137349892923,
+    "trades": 21,
+    "worst_sleeve_drawdown_pct": -1.273966020408146,
+    "last_12m_pct": 0.0,
+    "per_coin_cagr": {
+     "BTCUSDT": 0.41,
+     "ETHUSDT": 0.78,
+     "SOLUSDT": 0.93,
+     "BNBUSDT": -0.11,
+     "XRPUSDT": 0.76
+    }
+   },
+   {
+    "name": "funding carry always on",
+    "cagr_pct": 0.8646173370070344,
+    "trades": 5,
+    "worst_sleeve_drawdown_pct": -7.65427489687559,
+    "last_12m_pct": 0.8976548437396481,
+    "per_coin_cagr": {
+     "BTCUSDT": 2.08,
+     "ETHUSDT": 1.27,
+     "SOLUSDT": 0.66,
+     "BNBUSDT": -1.26,
+     "XRPUSDT": 1.57
+    }
+   }
+  ]
  }
 }
