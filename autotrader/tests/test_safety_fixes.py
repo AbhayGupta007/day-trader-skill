@@ -131,7 +131,43 @@ def test_modify_places_new_stop_before_removing_old(fake):
 def test_modify_stop_only_keeps_the_old_target(fake):
     fu = fake(FakeFutures(held=1.0))
     r = pro_exec.execute({"type": "modify", "symbol": "SOLUSDT", "market": "perp", "stop": 98, "target": None})
-    assert r["ok"] and sorted(a["triggerPrice"] for a in fu.algos) == ["110", "98.00"]
+    assert r["ok"] and sorted(a["triggerPrice"] for a in fu.algos) == ["110.00", "98.00"]
+    assert not any(a["closePosition"] for a in fu.algos)                 # both now the same (reduce-only) kind
+
+
+def test_open_clears_leftover_orders_first(fake):
+    fu = fake(FakeFutures())
+    fu.algos = [{"algoId": 7, "orderType": "TAKE_PROFIT_MARKET", "triggerPrice": "120", "closePosition": False}]
+    r = pro_exec.execute(OPEN)
+    assert r["ok"]
+    assert all(a["algoId"] != 7 for a in fu.algos)
+    i_del = next(i for i, c in enumerate(fu.calls) if c[0] == "DELETE")
+    i_ord = next(i for i, c in enumerate(fu.calls) if c[1] == "/fapi/v1/order")
+    assert i_del < i_ord                                                  # cleaned before the new order
+
+
+def test_cancel_leftovers_only_without_a_position(fake):
+    fu = fake(FakeFutures(held=1.0))
+    assert pro_exec.cancel_leftovers(["SOLUSDT"]) == {}                   # position exists: untouched
+    assert len(fu.algos) == 2
+    fu.held = 0.0
+    assert pro_exec.cancel_leftovers(["SOLUSDT"]) == {"SOLUSDT": 2} and fu.algos == []
+
+
+def test_watchdog_cancels_leftovers_after_two_sightings(tmp_path, monkeypatch):
+    monkeypatch.setenv("TRADER_DIR", str(tmp_path))
+    from autotrader.bot import pro_exec as pe
+    from autotrader.dashboard import engine as eng_mod
+    seen = []
+    monkeypatch.setattr(pe, "cancel_leftovers", lambda syms: seen.append(syms) or {s: 1 for s in syms})
+    e = eng_mod.Engine.__new__(eng_mod.Engine)
+    e.tc, e.lock, e.data = load_tc(), threading.Lock(), {"last": {}}
+    acct = {"errors": [], "perp": {"positions": [], "stops_and_targets": [
+        {"symbol": "XRPUSDT", "type": "TAKE_PROFIT_MARKET"}]}, "spot": {"holdings": [], "open_orders": []}}
+    e.stop_watchdog(acct)
+    assert seen == []
+    e.stop_watchdog(acct)
+    assert seen == [["XRPUSDT"]]
 
 
 def test_modify_falls_back_to_replace_when_reduce_only_is_refused(fake):

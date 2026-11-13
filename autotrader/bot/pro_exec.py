@@ -189,6 +189,17 @@ def _cancel_algo(fu, broker, orders):
             pass
 
 
+def cancel_leftovers(symbols):
+    """Cancel stop/target orders of coins that no longer have a position (one side filled, the other stayed)."""
+    _, fu, broker = clients()
+    done = {}
+    for sym in symbols:
+        if [p for p in fu.call("GET", "/fapi/v2/positionRisk", {"symbol": sym}) if float(p["positionAmt"]) != 0]:
+            continue                                          # a position exists after all: leave its orders alone
+        done[sym] = _cancel_perp_protection(fu, broker, sym)
+    return done
+
+
 def _cancel_spot_orders(sp, broker, sym):
     try:
         sp.call("DELETE", "/api/v3/openOrders", {"symbol": sym})
@@ -275,6 +286,7 @@ def execute(action):
                 bad = check_levels(side, price, action.get("stop"), action.get("target"), lev, "perp")
                 if bad:
                     return {"ok": False, "why": "; ".join(bad)}
+                _cancel_perp_protection(fu, broker, sym)      # leftovers of an earlier position on this coin
                 try:
                     fu.call("POST", "/fapi/v1/marginType", {"symbol": sym, "marginType": "ISOLATED"})
                 except broker.BinanceError as e:
@@ -351,8 +363,15 @@ def execute(action):
                                         "why": f"could not re-protect {sym} ({e3}); the position was closed"}
                             except Exception as e4:  # noqa: BLE001
                                 return {"ok": False, "unprotected": True, "why": f"UNPROTECTED {sym}: {e4}"}
-                keep_tp = not new_tgt                             # no new target given: keep the old target
-                _cancel_algo(fu, broker, [o for o in old if not (keep_tp and "TAKE" in str(o.get("orderType", o.get("type"))))])
+                if not new_tgt:                                   # stop only: re-place the old target as reduce-only
+                    old_tp = [float(o.get("triggerPrice") or 0) for o in old
+                              if "TAKE" in str(o.get("orderType", o.get("type")))]
+                    if old_tp and old_tp[0] > 0:
+                        try:
+                            prot += _place_perp_protection(fu, sym, side, None, old_tp[0], f, qty=qty)
+                        except Exception:  # noqa: BLE001
+                            old = [o for o in old if "TAKE" not in str(o.get("orderType", o.get("type")))]  # keep it
+                _cancel_algo(fu, broker, old)
                 return {"ok": True, "did": f"new protection on {sym} perp", "protection": prot}
         else:
             base = tc.base_asset(sym)

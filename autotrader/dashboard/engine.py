@@ -239,6 +239,21 @@ class Engine:
                                            "(no valid planned stop to restore); Claude will be told")
         self._naked = now_naked
         self.put("unprotected", warnings)
+        # leftover stop/target orders on coins without a position (one side filled): seen twice, then cancelled
+        held = {p["symbol"] for p in acct.get("perp", {}).get("positions", [])}
+        left = {o["symbol"] for o in acct.get("perp", {}).get("stops_and_targets", []) if o.get("symbol") not in held}
+        prev = getattr(self, "_leftover", set())
+        ripe = left & prev
+        self._leftover = left
+        if ripe:
+            try:
+                from ..bot.pro_exec import cancel_leftovers
+                for sym, n in cancel_leftovers(sorted(ripe)).items():
+                    if n:
+                        pro.event(tc, "housekeeping", f"{sym}: cancelled {n} leftover stop/target order(s) "
+                                                      "(the position is closed)")
+            except Exception as e:  # noqa: BLE001
+                pro.event(tc, "error", f"leftover order cleanup failed: {e}")
 
     def _write_overview(self):
         """The market picture Claude receives at the start of every session."""
