@@ -24,7 +24,7 @@ import os
 import subprocess
 import time
 
-from . import brain, exposure, guard, ledger
+from . import brain, exposure, guard, ledger, pending
 from .pro_exec import execute, snapshot
 from .skills import ROOT, tc as load_tc
 
@@ -70,7 +70,10 @@ SCHEMA = {
         "actions": {"type": "array", "items": {
             "type": "object",
             "properties": {
-                "type": {"type": "string", "enum": ["open", "close", "modify"]},
+                "type": {"type": "string", "enum": ["open", "close", "modify", "cancel"]},
+                "order_type": {"type": "string", "enum": ["market", "limit"]},
+                "limit_price": NUM_OR_NULL,
+                "expires_minutes": {"type": ["integer", "null"], "minimum": 5, "maximum": 10080},
                 "symbol": {"type": "string"},
                 "market": {"type": "string", "enum": ["spot", "perp"]},
                 "side": {"type": ["string", "null"], "enum": ["long", "short", None]},
@@ -79,7 +82,8 @@ SCHEMA = {
                 "intent": {"type": "string", "enum": ["conviction", "explore"]},
                 "setup_type": {"type": "string", "enum": ["trend_continuation", "pullback", "breakout", "breakdown", "range", "reversal", "squeeze", "news", "other"]}},
             "required": ["type", "symbol", "market", "side", "margin_usdt", "leverage", "stop", "target",
-                         "strategy", "reason", "intent", "setup_type"],
+                         "strategy", "reason", "intent", "setup_type", "order_type", "limit_price",
+                         "expires_minutes"],
             "additionalProperties": False}},
         "watch": {"type": "array", "items": {
             "type": "object",
@@ -175,6 +179,14 @@ bet on the market's direction. You are told every session what all open position
 stop is hit, longs vs shorts). Before adding another position in the same direction, decide whether you really
 want more of that same bet; prefer variety (other direction, other kind of setup) when the stack is already large.
 Your track record counts overlapping same-direction trades as one market call, so stacking does not add evidence.
+
+Entries: `order_type` "market" fills now. "limit" rests on Binance at `limit_price` until the price comes to it
+(post-only: lower maker fee, never a worse price; it must be below the price for a long, above it for a short) for
+`expires_minutes` (default 240), then the unfilled part is cancelled. Use limits for planned levels ("short a rally
+into 70,800") instead of waiting to be woken. The stop and target are placed within about 10 seconds of the fill
+(they cannot exist before there is a position). A pending entry counts as that coin's one position; {{"type":
+"cancel", "symbol": ...}} removes it. Placing a limit entry counts as taking a trade in exploration mode. For close,
+modify and cancel set order_type "market" and limit_price / expires_minutes null.
 
 Order rules (the executor enforces them and refuses the order otherwise): CRYPTO ONLY: Binance also lists TradFi
 perpetuals (gold XAU, silver XAG, oil, stocks such as TSLA/NVDA, indices, FX); they are not crypto and cannot be
@@ -388,12 +400,12 @@ def _stack(tc, sym, side):
         return None
 
 
-def _log_trade(tc, a, r, ideas):
+def _log_trade(tc, a, r, ideas, ts=None):
     try:
         idea = next((i for i in ideas if str(i["symbol"]).upper().startswith(a["symbol"].upper().replace("USDT", ""))
                      and i["side"] == a.get("side")), {})
         with open(os.path.join(pdir(tc), "trades.jsonl"), "a") as fh:
-            ts = tc.now_ms()
+            ts = int(ts or tc.now_ms())
             sym = a["symbol"].upper() if a["symbol"].upper().endswith("USDT") else a["symbol"].upper() + "USDT"
             fh.write(json.dumps({"id": f"{sym}-{a['market']}-{ts}", "ts": ts, "symbol": sym, "market": a["market"],
                                  "side": a.get("side"), "setup_type": a.get("setup_type") or idea.get("setup_type"),
@@ -662,6 +674,7 @@ def _run_session(tc, reason, runner):
     prompt = ("Trading session. " + f"Time: {tc.fmt_ms(now)}. Why you were called: {reason}.\n\n" + ov_txt +
               f"Account right now (from Binance):\n{json.dumps(snap, indent=1)}\n\n"
               f"Combined risk of the open positions: {exposure.open_risk(snap)['text']}\n\n"
+              f"Your pending limit entries (not filled yet): {json.dumps(pending.describe(pending.load(tc), now))}\n\n"
               f"Scoreboard since you started: {json.dumps(score)}\n\n" + sc_txt +
               f"Your last sessions:\n{json.dumps(recent, indent=1)}\n\n"
               f"Your lessons so far: {json.dumps([l['lesson'] for l in st['lessons'][-15:]])}\n\n"
@@ -725,17 +738,19 @@ def _run_session(tc, reason, runner):
         ok, why = guard.check_pro({**a, "action": a["type"]},
                                   {"mode": tc.load_config()["mode"], "equity": snap["equity_usdt"],
                                    "open_positions": len(snap.get("perp", {}).get("positions", []))})
-        r = execute(a) if ok else {"ok": False, "why": "guard: " + "; ".join(why)}
+        idea = next((i for i in rec["ideas"] if tc.norm_symbol(i["symbol"]) == tc.norm_symbol(a["symbol"])
+                     and i["side"] == a.get("side")), None)
+        r = execute(dict(a, _idea=idea)) if ok else {"ok": False, "why": "guard: " + "; ".join(why)}
         results.append(r)
         event(tc, "order" if r.get("ok") else "error",
               (r.get("did") or "") if r.get("ok") else f"{a['type']} {a['symbol']} failed: {r.get('why')}")
-        if r.get("ok") and a["type"] == "open":
+        if r.get("ok") and a["type"] == "open" and not r.get("pending"):
             _log_trade(tc, a, r, rec["ideas"])
     # exploration: on demo, a session without a new trade takes Claude's best valid idea
     opened = any(a["type"] == "open" and r.get("ok") for a, r in zip(ans["actions"], results))
     if exploring and perm["trading"] and not opened:
         cur = snapshot()
-        held = {p["symbol"] for p in cur.get("perp", {}).get("positions", [])}
+        held = {p["symbol"] for p in cur.get("perp", {}).get("positions", [])} | pending.symbols(tc)
         if len(held) < cfg["explore_max_open"]:
             prices = {}
             for i in rec["ideas"]:
@@ -933,6 +948,8 @@ def run_forever(say=print):
                         prices[s] = tc.price(s, "spot")
                     except Exception:  # noqa: BLE001
                         pass
+            for msg in pending.check(tc, lambda k, t: event(tc, k, t)):
+                say(f"{tc.fmt_ms(now)}  {msg}")
             if now - last_status > 15 * 60_000:
                 rotate_logs(tc)
             key = position_key(snapshot())

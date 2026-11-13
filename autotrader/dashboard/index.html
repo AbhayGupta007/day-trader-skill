@@ -216,7 +216,15 @@ function renderPositions(d) {
   const orders = [...(a.perp?.stops_and_targets || []).map(o => `${esc(o.symbol)} ${esc(o.type)} ${esc(o.side)} @ ${fmt(+o.trigger)}`),
                   ...(a.spot?.open_orders || []).map(o => `${esc(o.symbol)} ${esc(o.type)} ${esc(o.side)} ${o.stop && +o.stop ? "stop " + fmt(+o.stop) : ""} ${o.price && +o.price ? "@ " + fmt(+o.price) : ""}`)];
   $("positions").innerHTML = warn + riskBox + ((pos || spot) ? `<table><tr><th>Market</th><th>Side</th><th class="num">Qty</th><th class="num">Entry</th><th class="num">Mark</th><th class="num">P&amp;L</th><th class="num">Liq.</th></tr>${pos}${spot}</table>` : "<p class='muted'>No open positions.</p>");
+  const pend = d.pending || [];
+  if (pend.length) $("positions").innerHTML += `<div style="margin-top:8px"><b>Pending limit entries</b> <span class="small muted">(rest on Binance until the price comes to them; stop and target are placed on fill)</span><table>
+    <tr><th>Coin</th><th>Side</th><th class="num">Limit</th><th class="num">Stop</th><th class="num">Target</th><th class="num">Filled</th><th class="num">Expires in</th><th></th></tr>` +
+    pend.map(p => `<tr><td>${esc(p.symbol)}</td><td class="${p.side === "long" ? "up" : "down"}">${esc(p.side)} x${p.leverage}</td>
+      <td class="num">${fmt(p.limit, p.limit < 1 ? 5 : 2)}</td><td class="num">${fmt(p.stop, p.stop < 1 ? 5 : 2)}</td><td class="num">${fmt(p.target, p.target < 1 ? 5 : 2)}</td>
+      <td class="num">${p.filled_qty ? fmt(p.filled_qty, 4) + " / " + p.qty : "0"}</td><td class="num">${Math.floor(p.minutes_left / 60)}h ${p.minutes_left % 60}m</td>
+      <td><button class="small cancelPend" data-s="${esc(p.symbol)}">Cancel</button></td></tr>`).join("") + "</table></div>";
   $("positions").innerHTML += `<div class="small" style="margin-top:6px"><b>Stops / targets on Binance:</b> ${orders.join("; ") || "none"}</div>`;
+  document.querySelectorAll(".cancelPend").forEach(b => b.onclick = () => { if (confirm("Cancel the pending " + b.dataset.s + " entry?")) post("/api/cancel", {symbol: b.dataset.s}); });
 }
 
 function renderPrices(d) {

@@ -283,6 +283,12 @@ def execute(action):
                 if held:
                     return {"ok": False, "why": f"already holding a {sym} perp position: close or modify it instead "
                                                 "(one position per coin)"}
+                from . import pending
+                if action.get("order_type") == "limit":
+                    _cancel_perp_protection(fu, broker, sym)  # leftovers of an earlier position on this coin
+                    return pending.place(action, fu, broker, sym, f, price)
+                if sym in pending.symbols(tc):
+                    return {"ok": False, "why": f"there is a pending limit entry on {sym}: cancel it first (one per coin)"}
                 bad = check_levels(side, price, action.get("stop"), action.get("target"), lev, "perp")
                 if bad:
                     return {"ok": False, "why": "; ".join(bad)}
@@ -314,8 +320,14 @@ def execute(action):
                 avg = avg if avg and float(avg) > 0 else price
                 return {"ok": True, "did": f"opened {side} {r.get('executedQty')} {sym} perp x{lev} avg about {avg}",
                         "protection": prot, "recovered": bool(r.get("_recovered"))}
+            if kind == "cancel":
+                from . import pending
+                n = pending.cancel(sym, tc)
+                return {"ok": True, "did": f"cancelled {n} pending {sym} limit entr{'y' if n == 1 else 'ies'}"}
             pos = [p for p in fu.call("GET", "/fapi/v2/positionRisk", {"symbol": sym}) if float(p["positionAmt"]) != 0]
             if kind == "close":
+                from . import pending
+                pending.cancel(sym, tc)                           # closing a coin also drops its pending entry
                 if not pos:
                     cancelled = _cancel_perp_protection(fu, broker, sym)
                     return {"ok": True, "did": f"no open {sym} perp position (cancelled {cancelled} stop/target orders)"}
@@ -375,6 +387,10 @@ def execute(action):
                 return {"ok": True, "did": f"new protection on {sym} perp", "protection": prot}
         else:
             base = tc.base_asset(sym)
+            if kind == "cancel":
+                return {"ok": True, "did": "no pending spot entries (limit entries are perps only)"}
+            if kind == "open" and action.get("order_type") == "limit":
+                return {"ok": False, "why": "limit entries are available on perps only (use market perp)"}
             if kind == "open":
                 if action.get("side") == "short":
                     return {"ok": False, "why": "spot cannot be sold short: use market perp"}

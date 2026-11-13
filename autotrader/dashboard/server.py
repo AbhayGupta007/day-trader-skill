@@ -10,6 +10,7 @@ POST /api/permission   {"trading": bool, "account": "demo"|"live", "confirm": "L
 POST /api/session      run a Claude session now
 POST /api/emergency    emergency stop
 POST /api/review       run Claude's self-review now
+POST /api/cancel       {"symbol": "ETHUSDT"} cancel that coin's pending limit entry
 POST requests must carry the page's token (header X-Token): other web pages
 cannot press the buttons.
 """
@@ -20,7 +21,7 @@ import secrets
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from ..bot import ledger, pro, review
+from ..bot import ledger, pending, pro, review
 from ..bot.skills import ROOT, tc as load_tc
 from .engine import Engine
 
@@ -105,6 +106,7 @@ def make_handler(engine):
                     equity=read_jsonl(os.path.join(pdir, "equity.jsonl"), 3000),
                     benchmark=tc.read_json(os.path.join(ROOT, "trader", "bot", "state.json"), {}) or {},
                     research=_research_summary(),
+                    pending=pending.describe(pending.load(tc), tc.now_ms()),
                     track_record=ledger.load_scorecard(tc),
                     playbook=_read(os.path.join(pdir, "playbook.md")),
                     review={"last_at": st.get("last_review_at"), "verdicts": st.get("setup_verdicts", []),
@@ -146,6 +148,11 @@ def make_handler(engine):
                     return self._send(409, {"error": "Claude is already in a session"})
                 threading.Thread(target=engine.run_claude, args=("you asked from the dashboard",), daemon=True).start()
                 return self._send(200, {"started": True})
+            if path == "/api/cancel":
+                sym = tc.norm_symbol(str(body.get("symbol", "")))
+                n = pending.cancel(sym, tc)
+                pro.event(tc, "order", f"you cancelled {n} pending {sym} limit entr{'y' if n == 1 else 'ies'} from the dashboard")
+                return self._send(200, {"cancelled": n})
             if path == "/api/review":
                 if engine.get().get("claude_busy"):
                     return self._send(409, {"error": "Claude is busy; try again when it is done"})

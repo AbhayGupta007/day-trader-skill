@@ -304,6 +304,19 @@ class Engine:
             self.put("busy_with", None)
         return True
 
+    def pending_loop(self):
+        """Limit entries: protect fills within ~10 seconds, drop finished ones, cancel expired ones."""
+        from ..bot import pending
+        tc = self.tc
+        while not self.stop.is_set():
+            try:
+                if pending.load(tc):
+                    if pending.check(tc, lambda k, t: pro.event(tc, k, t)):
+                        self.next_due["account"] = 0
+            except Exception as e:  # noqa: BLE001
+                pro.event(tc, "error", f"pending entries check failed: {e}")
+            self.stop.wait(10)
+
     def watcher_loop(self):
         tc = self.tc
         while not self.stop.is_set():
@@ -346,6 +359,13 @@ class Engine:
         """Trading OFF, cancel stops/targets and close every position at market."""
         tc = self.tc
         pro.set_permission(tc, trading=False)
+        from ..bot import pending
+        try:
+            n = pending.cancel("*", tc)                       # first: no new positions from resting entries
+            if n:
+                pro.event(tc, "emergency", f"cancelled {n} pending limit entries")
+        except Exception as e:  # noqa: BLE001
+            pro.event(tc, "error", f"could not cancel pending entries: {e}")
         acct = snapshot()
         done = []
         for p in acct.get("perp", {}).get("positions", []):
@@ -359,5 +379,5 @@ class Engine:
         return done
 
     def start(self):
-        for target in (self.overview_loop, self.watcher_loop):
+        for target in (self.overview_loop, self.watcher_loop, self.pending_loop):
             threading.Thread(target=target, daemon=True).start()
