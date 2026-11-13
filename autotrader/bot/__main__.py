@@ -2,6 +2,7 @@
 
   tick [--mode watch|demo] [--no-brain]   run one decision cycle (rule bot + Claude shadow trader)
   trader                                  run only the Claude shadow trader (paper portfolio)
+  research [--topic "..."]                a Claude research session (sandbox + lab only)
   status                                  the bot's ledger and last decision
   journal [-n 10]                         recent decisions
   seal                                    fingerprint the locked guard after a human reviewed the limits
@@ -20,7 +21,8 @@ from .skills import tc as load_tc
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices=["tick", "trader", "status", "journal", "seal", "stop", "resume"])
+    p.add_argument("cmd", choices=["tick", "trader", "research", "status", "journal", "seal", "stop", "resume"])
+    p.add_argument("--topic")
     p.add_argument("--mode", choices=["watch", "demo"])
     p.add_argument("--no-brain", action="store_true")
     p.add_argument("-n", type=int, default=10)
@@ -61,6 +63,14 @@ def main(argv=None):
             r = json.loads(line)
             f = r["final"]
             print(tc.fmt_ms(r["ts"]), r["mode"], f["kind"].upper(), f"{f.get('value', 0):.2f}", "-", f.get("note", ""))
+        return 0
+    if a.cmd == "research":
+        from . import researcher
+        ans, err = researcher.run(topic=a.topic, model=load_cfg(tc).get("brain_model"))
+        if err:
+            print(f"Research session failed: {err}")
+            return 1
+        print(researcher.render(ans, "today"))
         return 0
     if a.cmd == "trader":
         from . import claude_trader
