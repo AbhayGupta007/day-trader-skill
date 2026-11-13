@@ -1,7 +1,6 @@
 """python -m autotrader.bot <command>
 
-  tick [--mode watch|demo] [--no-brain]   run one decision cycle (rule bot + Claude shadow trader)
-  trader                                  run only the Claude shadow trader (paper portfolio)
+  tick [--mode watch|demo] [--no-brain]   run one decision cycle of the rule bot (the benchmark)
   research [--topic "..."]                a Claude research session (sandbox + lab only)
   pro run | pro session | pro status      Claude as the trader on Binance Demo (see bot/pro.py)
   status                                  the bot's ledger and last decision
@@ -22,7 +21,7 @@ from .skills import tc as load_tc
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices=["tick", "trader", "research", "pro", "status", "journal", "seal", "stop", "resume"])
+    p.add_argument("cmd", choices=["tick", "research", "pro", "status", "journal", "seal", "stop", "resume"])
     p.add_argument("sub", nargs="?", choices=["run", "session", "status", "review"], help="for pro")
     p.add_argument("--topic")
     p.add_argument("--mode", choices=["watch", "demo"])
@@ -96,13 +95,6 @@ def main(argv=None):
             return 1
         print(researcher.render(ans, "today"))
         return 0
-    if a.cmd == "trader":
-        from . import claude_trader
-        cfg = load_cfg(tc)
-        r = claude_trader.run(tc, capital=cfg["capital"], model=cfg.get("brain_model"))
-        print(json.dumps({k: r.get(k) for k in ("decision", "changes", "stops", "clipped", "scoreboard", "errors")},
-                         indent=2, default=str))
-        return 1 if r.get("errors") else 0
     rec, report = tick(mode=a.mode, use_brain=not a.no_brain)
     print(report)
     return 1 if rec["errors"] else 0

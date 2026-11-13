@@ -48,25 +48,10 @@ Files (all under `trader/bot/`, git-ignored): `config.json` (optional
 overrides), `state.json` (the bot's own ledger), `journal.jsonl` (every input,
 decision and result), `reports/YYYY-MM-DD.md`, `last_report.md`, `STOP`.
 
-## Claude as trader (paper experiment)
+## Claude as the trader
 
-Each tick also runs `claude_trader.py`: Claude sees everything the skills
-produce for 8 coins (prices, trends, regime, scanner setups, analyst crowding,
-funding, whales, news), the knowledge findings, its paper portfolio, its track
-record and its own past lessons, and decides the whole target portfolio:
-coins, long or short, spot or perp, size, leverage up to 3x, stops, or no
-change. It is paper-traded at live prices with fees, slippage, funding, India's
-and stops checked against real highs and lows,
-and scored against the rule bot and holding BTC from the same day. It never
-places orders. State: `trader/bot/claude_trader.json`.
-
-Why forward-only: Claude was trained on market history, so backtesting its
-judgement would be contaminated. If it beats both benchmarks over months it can
-earn real authority, still inside the locked guard.
-
-```bash
-$PY -m autotrader.bot trader      # run only the Claude trader
-```
+The old paper experiment (`claude_trader.py`) was replaced by `pro.py`: Claude trades the Binance Demo account
+itself, run from the dashboard (`python -m autotrader.dashboard`). This rule bot is kept as the benchmark.
 
 ## Config (`trader/bot/config.json`, all optional)
 
@@ -81,7 +66,6 @@ $PY -m autotrader.bot trader      # run only the Claude trader
 | disaster_stop_pct | 15 | exchange-side stop under the position while the bot is off |
 | use_brain / brain_daily_calls | true / 3 | the Claude review and its daily budget |
 | notify | true | desktop notification when something happens |
-| claude_trader | true | run the Claude paper trader in the same tick |
 
 ## Safety design
 

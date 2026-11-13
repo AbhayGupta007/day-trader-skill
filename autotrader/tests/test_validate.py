@@ -70,3 +70,17 @@ def test_chart_patterns_record_their_pivots():
     assert len(idx) and all(len(hits.meta[i]["pivots"]) == 5 for i in idx)
     flags = CHART_PATTERNS["flag"](b.h, b.l, b.c, ind.atr(b.h, b.l, b.c, 14), impulse_atr=3.0)
     assert all("flag" in flags.meta[i] for i in np.flatnonzero(flags.side))
+
+
+def test_lab_blocks_file_and_system_access():
+    import pytest as _pt
+    from autotrader.research.lab import LabError, check_source
+    for bad in ['import numpy as np\nx = np.genfromtxt(".env", dtype=str)',
+                'import numpy as np\nnp.save("x", 1)',
+                'import numpy as np\na = np.zeros(3)\na.tofile("x")',
+                'from numpy import load',
+                'from numpy import *',
+                'from autotrader import regime\nregime.os.system("ls")']:
+        with _pt.raises(LabError):
+            check_source(bad)
+    assert check_source("import numpy as np\nfrom autotrader import indicators\nx = np.zeros(3).mean()")

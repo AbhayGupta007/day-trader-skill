@@ -27,7 +27,7 @@ import time
 import numpy as np
 
 from ..regime import regime_trim_target, sma_band_state
-from . import brain, claude_trader, guard, safety
+from . import brain, guard, safety
 from .skills import skill, tc as load_tc
 
 DEFAULTS = {
@@ -50,7 +50,6 @@ DEFAULTS = {
     "brain_model": None,
     "notify": True,
     "news_veto_tags": ["hack", "stablecoin", "outage"],
-    "claude_trader": True,           # run the Claude shadow trader (paper portfolio) in the same tick
 }
 FEE = 0.001
 
@@ -554,17 +553,6 @@ def _tick(mode, use_brain, now, brain_runner, exchange):
         except Exception as e:  # noqa: BLE001
             rec["errors"].append(f"alerts: {e}")
 
-    # 12b. Claude shadow trader: its own paper portfolio, scored against the rule bot and BTC
-    if cfg.get("claude_trader"):
-        try:
-            rec["claude_trader"] = claude_trader.run(tc, capital=cfg["capital"], bot_ledger=rec["ledger"],
-                                                     news=ctx.get("news"), whales=ctx.get("whales"), now=now,
-                                                     model=cfg.get("brain_model"))
-            rec["skills_used"].append("claude-trader")
-            rec["errors"] += rec["claude_trader"].get("errors", [])
-        except Exception as e:  # noqa: BLE001
-            rec["errors"].append(f"claude trader: {e}")
-
     # 13. journal + report
     save_state(tc, st)
     journal(tc, rec)
@@ -635,27 +623,6 @@ def render(rec, cfg, tc):
         L += [f"  - veto because: {w_}" for w_ in n.get("veto_because", [])]
         L += [f"  - {h}" for h in n["headlines"][:6]]
     led = rec["ledger"]
-    ct = rec.get("claude_trader")
-    if ct:
-        L += ["", "## Claude as trader (paper experiment)", ""]
-        d = ct.get("decision", {})
-        if d.get("summary"):
-            L.append(f"- **{d.get('action', '').upper()}**: {d['summary']}")
-        else:
-            L.append(f"- {d.get('action', 'no decision')}")
-        for p_ in d.get("positions", []) if d.get("action") == "rebalance" else []:
-            L.append(f"  - {p_['symbol']} {p_['market']} {p_['side']} {p_['weight']:.0%} x{p_['leverage']:g}, "
-                     f"stop {p_['stop_pct']:g}%: {p_.get('why', '')}")
-        for x in ct.get("stops", []) + ct.get("changes", []) + ct.get("clipped", []):
-            L.append(f"- {x}")
-        if d.get("lesson"):
-            L.append(f"- Lesson: {d['lesson']}")
-        sb = ct.get("scoreboard", {})
-        if sb:
-            L.append(f"- Scoreboard since its start: Claude {sb.get('claude_return_pct', 0):+.2f}% "
-                     f"(max drawdown {sb.get('claude_max_drawdown_pct', 0):.1f}%, {sb.get('claude_trades', 0)} trades, "
-                     f"fees {sb.get('claude_fees_paid', 0):.2f}) | rule bot {sb.get('rule_bot_return_pct', 0):+.2f}% | "
-                     f"BTC held {sb.get('btc_hold_return_pct', 0):+.2f}%")
     sh = rec.get("shadow")
     if sh:
         L += ["", "## Shadow forward test (perp premium, never traded)", ""]

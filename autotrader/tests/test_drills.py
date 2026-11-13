@@ -96,7 +96,7 @@ class FakeBinance:
 def env(tmp_path, monkeypatch):
     monkeypatch.setenv("TRADER_DIR", str(tmp_path))
     (tmp_path / "bot").mkdir()
-    (tmp_path / "bot" / "config.json").write_text(json.dumps({"notify": False, "_retry_pause": 0.0, "claude_trader": False}))
+    (tmp_path / "bot" / "config.json").write_text(json.dumps({"notify": False, "_retry_pause": 0.0}))
     tc = load_tc()
     monkeypatch.setattr(tc, "filters", lambda s, m="spot": dict(FLT))
     monkeypatch.setattr(tc, "price", lambda s, m="spot": PRICE)

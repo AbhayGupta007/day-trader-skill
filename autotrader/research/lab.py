@@ -54,6 +54,15 @@ SAFE_BUILTINS = {k: __builtins__[k] if isinstance(__builtins__, dict) else getat
                            "None", "slice", "frozenset", "str", "divmod", "pow")}
 
 
+# numpy (and the project modules) can reach files and the system through some attributes: these names are refused
+FORBIDDEN_ATTRS = {
+    "load", "loads", "save", "savez", "savez_compressed", "savetxt", "loadtxt", "genfromtxt", "fromfile", "tofile",
+    "fromregex", "memmap", "DataSource", "lib", "ctypeslib", "ctypes", "f2py", "distutils", "testing", "os", "sys",
+    "subprocess", "shutil", "pathlib", "io", "builtins", "importlib", "pickle", "dump", "dumps", "open", "compat",
+    "system", "popen", "remove", "unlink", "rmdir", "environ", "getenv", "socket", "urllib", "http", "requests",
+    "json", "tc", "skills", "data", "binance", "store", "show_config", "info", "source", "who"}
+
+
 class LabError(ValueError):
     pass
 
@@ -75,10 +84,15 @@ def check_source(src):
                                      all(f"{mod}.{a.name}" in ALLOWED_IMPORTS for a in node.names))
             if not ok:
                 raise LabError(f"from {mod} import {', '.join(a.name for a in node.names)} is not allowed")
+            bad = [a.name for a in node.names if a.name in FORBIDDEN_ATTRS or a.name == "*"]
+            if bad:
+                raise LabError(f"from {mod} import {', '.join(bad)} is not allowed in the lab")
         elif isinstance(node, ast.Name) and node.id in FORBIDDEN_NAMES:
             raise LabError(f"use of {node.id} is not allowed")
         elif isinstance(node, ast.Attribute) and node.attr.startswith("_"):
             raise LabError(f"attribute {node.attr} is not allowed")
+        elif isinstance(node, ast.Attribute) and node.attr in FORBIDDEN_ATTRS:
+            raise LabError(f"attribute .{node.attr} is not allowed in the lab (no file, process or network access)")
         elif isinstance(node, (ast.Global, ast.Nonlocal, ast.AsyncFunctionDef, ast.Await, ast.ClassDef)):
             raise LabError(f"{type(node).__name__} is not allowed")
         elif isinstance(node, ast.Constant) and isinstance(node.value, str) and "__" in node.value:
