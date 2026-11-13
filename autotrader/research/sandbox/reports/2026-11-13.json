@@ -1,37 +1,43 @@
 {
- "summary": "Two tests this session (lab log now has 4 in total). Neither passed the gate. 1) The 200-day BTC regime rule with a perp short while the regime is off (instead of cash) failed: perp p=0.085, doubled to 0.17 against a bar of 0.0167. The short leg made it worse. Per trade, average R fell from +0.41 (long leg only, spot) to +0.24 (long+short, perp), and after-tax return fell from +2.0% to +1.2%. Two limits: the signal harness risks 1% per trade with a wide stop, so the position was only about 8% of the account (returns are tiny), and the 200-day warm-up meant the 2022 bear was never shorted (2021-22 rows are 0%). So the idea is not disproven, but this test shows no evidence for it, and the harness cannot test it at full size. The allocation harness clips weights to 0..1, so it cannot hold shorts. 2) Averaging the regime rule over the 50/100/200-day averages (exposure in thirds) failed: CAGR +14.1% vs +17.4% for the single 200-day rule, max drawdown -37% vs -41%, 86 trades, last 12 months -1.2%, p=0.025 against a bar of 0.0125. It cut the drawdown a little but gave up about 3 points of return a year. That is exactly what was asked to avoid. Nothing beats BTC buy and hold after tax with significance. The single 200-day regime rule is still the best risk reducer, but it is unproven (p=0.055).",
+ "summary": "Main question: does the BTC 200-day regime rule (long BTC when ON, 2% band) get better if it holds a 1x BTC perp SHORT instead of cash while OFF? No, it gets clearly worse. I ran 3 lab tests (#6 to #8 in the log) on --universe long (2017-08 to 2026-11; shorts possible from Sept 2019, real funding, 30% tax on each closing gain). None passed the gate.\n\n(1) Plain flip to a short while OFF: +7.1%/yr, max drawdown -79%, 558 trades, p=0.19. Compare long-or-cash (test #5): +20.3%/yr, -66%. BTC buy and hold: +32.2%/yr, -83%.\n(2) The same rule with the short held instead of re-sized: +7.4%/yr, -79%, 133 trades, p=0.22. In test 1 the engine re-sized the short every time its weight drifted 5%, which taxed partial gains early. Fixing that cut trades a lot but did not change the result, so the losses come from the shorts themselves.\n(3) Short only in a confirmed bear (regime OFF and the 200-day average lower than 20 days ago), else cash: +15.8%/yr, -75%, 83 trades, p=0.16. Still below long-or-cash and well below buy and hold.\n\nWhere the losses come from: 2021 (-52% plain, -33% filtered), when OFF periods inside the bull market were hit by sharp rallies, and 2025 (-16%/-12%). The shorts earn their money in 2022 (+63 to +66%). But short losses get no tax credit while short gains are taxed at 30%, so the whipsaw years outweigh the bear years.\n\nThere is also a structural barrier: shorts cannot help in 2018 because the perp did not exist yet. To pass, the short leg would have to add about 12 percentage points a year to get past BTC buy and hold, and nothing came close.\n\nI did not test ETH, because the reasoning argues against it. ETH is higher beta, so its bull-market dips (like 2021) bounce even harder against a short. The BTC short leg already loses money net, so swapping in ETH would make the weak part bigger. Long-or-cash stays the better design: going to cash when the regime is OFF works as risk control, while shorting while OFF adds nothing.",
  "tests": [
   {
-   "hypothesis": "BTC 200d SMA regime (2% band): long on ON flip, perp SHORT on OFF flip (instead of cash), 3 daily-ATR chandelier trailing stop; the short leg earns bear-market drift",
-   "file": "autotrader/research/sandbox/btc_regime_longshort.py",
-   "result": "spot (long only): 9 trades, +0.41R per trade, +2.0% after tax, p=0.13. Perp (long+short): 13 trades, +0.24R per trade, +1.2% after tax, max drawdown -2.8%, p=0.085 (doubled to 0.17 vs alpha 0.0167). The short leg lowered R per trade and after-tax return. Position only ~8% of the account (1% risk with a wide stop); the 2022 bear was missed during the 200-day warm-up.",
+   "hypothesis": "BTC 200d regime (2% band): hold 1x BTC perp short instead of cash while OFF (same params as test #5)",
+   "file": "autotrader/research/sandbox/btc_regime_flip_short.py",
+   "result": "CAGR +7.1%/yr after tax, maxDD -79%, 558 trades (engine re-sized the short on every 5% drift), p=0.19 vs shifted; BTC B&H +32.2%. 2021 -52%, 2022 +67%, 2025 -16%.",
    "passed_gate": false
   },
   {
-   "hypothesis": "Ensemble regime: BTC weight = share of 50/100/200-day SMA band rules that are ON; smaller drawdowns than the single 200-day rule without losing return",
-   "file": "autotrader/research/sandbox/btc_regime_ensemble.py",
-   "result": "CAGR +14.1% after tax (vs +17.4% single 200d, BTC buy and hold +2.1%), max drawdown -37% (vs -41%, buy and hold -75%), 86 trades, tax paid 7.1k on 10k start, last 12 months -1.2%, p=0.025 vs alpha 0.0125. Fails on p and on the last 12 months; gives up return for a small drawdown gain.",
+   "hypothesis": "Same rule, short HELD (target = drifted weight of an un-rebalanced 1x short) to remove the re-sizing/tax artifact",
+   "file": "autotrader/research/sandbox/btc_regime_flip_short_hold.py",
+   "result": "CAGR +7.4%/yr, maxDD -79%, 133 trades, p=0.22. Basically the same as test 1: the losses come from the shorts, not the re-sizing.",
+   "passed_gate": false
+  },
+  {
+   "hypothesis": "Short only in a confirmed bear: regime OFF AND 200d SMA below its level 20 days ago; otherwise cash; long when ON",
+   "file": "autotrader/research/sandbox/btc_regime_bear_short.py",
+   "result": "CAGR +15.8%/yr, maxDD -75%, 83 trades, p=0.16. Better than the plain short but worse than long-or-cash (+20.3%, -66%) and buy and hold (+32.2%). 2021 -33%, 2022 +63%, 2025 -12%.",
    "passed_gate": false
   }
  ],
- "best_candidate": "No candidate passes. The best remains the single BTC 200-day SMA regime rule with a 2% band (example_regime_short.py): +17.4% a year after tax, -41% max drawdown, 16 trades, p=0.055. It is a risk reducer, not proven alpha. Neither the perp-short variant nor the 50/100/200 ensemble improved on it.",
+ "best_candidate": "None passed. The plain long-or-cash 200-day BTC rule (test #5, +20.3%/yr, -66% max drawdown) is still the best version of this idea, as a risk reducer and not a return booster. Every short version tested was worse on both return and drawdown.",
  "next_ideas": [
-  "Extend the allocation harness to allow negative BTC weights (perp short with funding and per-close tax), so the regime-off short can be tested at full size over the same daily panel, including the 2022 bear. The signal harness (1% risk sizing, 200-day warm-up) cannot test it properly.",
-  "Use a longer data history (from 2018) for the regime rule so the warm-up does not eat the only full bear market; p-values from ~16 switches over 5 years cannot reach a Bonferroni bar, whatever the true edge.",
-  "Forward-test the 200-day rule and the basis shadow signal live instead of spending more lab tests: forward data is the only way to gain evidence without raising the Bonferroni bar.",
-  "If testing more: regime ON plus a high perp basis (continuation hint) as a second confirmation for re-entry; needs basis data exposed to the allocation harness first."
+  "Stop spending lab tests on BTC 200d long/short variants. The hypothesis was answered: no. Further slope or band tweaks would be parameter fishing at alpha ~0.006.",
+  "If shorts are tried again, they need an independent bear-confirmation signal that is not price-based (e.g., persistently negative funding/basis, which the shadow forward-test is already tracking), with the decision written down before any test.",
+  "Use the long-or-cash regime to reduce risk in a blended portfolio (e.g., part buy and hold BTC, part regime) and judge it on drawdown-adjusted after-tax outcome, not on the CAGR > buy-and-hold gate.",
+  "Engine note: a constant negative target weight makes run_allocation re-size shorts on every 5% drift, which taxes partial gains early. Future short strategies should use the held-short drift weight, or the engine could get a hold mode for shorts."
  ],
  "lessons": [
-  "Adding a perp short to the BTC regime rule lowered per-trade R (0.41 to 0.24) in this sample: whipsaw short entries near the 200-day average lose, and the only big bear (2022) fell inside the warm-up window.",
-  "The signal lab sizes trades at 1% risk to the stop, so regime-length positions with wide stops are only ~8% of the account: fine for testing whether the timing is better than random, useless for comparing returns with buy and hold.",
-  "Averaging over 50/100/200-day lookbacks gives a smoother but lower result (+14% vs +17%, drawdown -37% vs -41%) and 5x more taxable trades: the 50-day component adds tax and whipsaw without enough protection.",
-  "With ~10-20 regime switches in 5 years, shifted-timing p-values bottom out around 0.02-0.05; under a Bonferroni bar that grows with every test, low-turnover ideas need more history or forward data, not more variants.",
-  "Stopped after 2 of 6 allowed tests on purpose: the remaining ideas lacked a strong prior, and each extra test raises the bar for every future one."
+  "Holding a 1x short while the 200d regime is OFF hurt: after tax, CAGR fell from +20.3% to +7.4% (plain) or +15.8% (bear-filtered), and drawdown got worse (-75 to -79% vs -66%).",
+  "OFF periods inside bull markets (2021, 2025) give violent short squeezes. With 30% tax on gains and no loss offset, those losses outweigh the 2022 bear-market profits.",
+  "A falling-SMA filter cuts the damage roughly in half but does not make the short leg add value over cash.",
+  "The lab's allocation engine re-sizes a constant -1 short weight every 5% drift. This inflates trades and taxes partial gains early. Pass drifted weights (w = -P/(2*P0-P)) to hold a short.",
+  "The gate on --universe long needs CAGR above BTC buy and hold (+32%/yr since 2017, which includes the 2017 run-up). A risk-reducing regime rule can essentially never pass it. Since shorts are impossible before Sept 2019, they cannot fix 2018."
  ],
  "_meta": {
-  "seconds": 189,
-  "turns": 21,
-  "topic": null,
-  "cost_usd_if_api": 0.6496369
+  "seconds": 195,
+  "turns": 17,
+  "topic": "The lab can now test shorts at full size: --universe long (BTC and ETH daily from 2017, 1x perp shorts from Sept 2019 with real funding and tax). Main question: does the 200-day BTC regime rule improve if, while the regime is OFF, the portfolio holds a 1x perp SHORT instead of cash? The plain long-or-cash rule on this universe made +20.3%/yr after tax with -66% max drawdown vs BTC buy and hold +32.2%/yr and -83% (test #5 in the log). Design the short version carefully before testing (when to short, how much, when to cover), and consider whether ETH adds anything. Remember every test raises the bar.",
+  "cost_usd_if_api": 0.45998819999999996
  }
 }
