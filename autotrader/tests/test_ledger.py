@@ -1,0 +1,60 @@
+"""The trade ledger: matching Binance fills to Claude's trades, and the scorecard."""
+
+import pytest
+
+from autotrader.bot import ledger, pro
+
+
+def F(t, side, price, qty, com=0.0, realized=None):
+    return {"time": t, "side": side, "price": price, "qty": qty, "commission": com, "realized": realized}
+
+
+def test_perp_short_hits_target():
+    tr = {"ts": 1000, "symbol": "BTCUSDT", "market": "perp", "side": "short", "stop": 71900, "target": 66000,
+          "intent": "explore", "setup_type": "breakdown", "probability": 0.45}
+    fills = [F(500, "BUY", 69000, 1, realized=0),                     # an older, unrelated fill
+             F(1000, "SELL", 69400, 0.02, com=0.7, realized=0.0),
+             F(9_000_000, "BUY", 66000, 0.02, com=0.66, realized=68.0)]
+    o = ledger.match(tr, fills, funding=-0.5)
+    assert o["how"] == "target" and o["win"]
+    assert o["pnl_usdt"] == pytest.approx(68.0 - 1.36 - 0.5)
+    assert o["r"] == pytest.approx(o["pnl_usdt"] / (0.02 * 2500), rel=1e-3)
+    assert o["entry"] == 69400 and o["exit"] == 66000 and o["intent"] == "explore"
+
+
+def test_spot_long_hits_stop_with_base_fee_dust():
+    tr = {"ts": 0, "symbol": "SOLUSDT", "market": "spot", "side": "long", "stop": 76, "target": 90}
+    fills = [F(10, "BUY", 80, 1.0, com=0.08), F(50, "SELL", 75.9, 0.999, com=0.076)]
+    o = ledger.match(tr, fills)
+    assert o["how"] == "stop" and not o["win"]
+    assert o["pnl_usdt"] == pytest.approx((75.9 - 80) * 0.999 - 0.156)
+    assert o["r"] == pytest.approx(o["pnl_usdt"] / 4.0, rel=1e-3)
+
+
+def test_still_open_and_early_close():
+    tr = {"ts": 0, "symbol": "ETHUSDT", "market": "perp", "side": "long", "stop": 1900, "target": 2100}
+    assert ledger.match(tr, [F(1, "BUY", 2000, 1, realized=0)]) is None
+    o = ledger.match(tr, [F(1, "BUY", 2000, 1, realized=0), F(2, "SELL", 2030, 0.5, realized=15),
+                          F(3, "SELL", 2040, 0.5, realized=20)])
+    assert o["how"] == "closed early" and o["pnl_usdt"] == pytest.approx(35) and o["exit"] == pytest.approx(2035)
+
+
+def test_scorecard_groups_and_calibration():
+    def O(intent, st, how, r, p):
+        return {"id": f"{intent}{st}{how}{r}", "symbol": "BTCUSDT", "side": "long", "intent": intent, "setup_type": st,
+                "how": how, "r": r, "pnl_usdt": 10 * r, "win": r > 0, "probability": p, "hours": 1, "closed": 1}
+    outs = [O("explore", "breakout", "target", 2.0, 0.5), O("explore", "breakout", "stop", -1.0, 0.5),
+            O("conviction", "pullback", "stop", -1.0, 0.55), O("conviction", "pullback", "target", 1.5, 0.2)]
+    sc = ledger.scorecard(outs, open_trades=2)
+    assert sc["closed"] == 4 and sc["open"] == 2
+    assert sc["by_intent"]["explore"]["trades"] == 2 and sc["by_intent"]["explore"]["avg_r"] == 0.5
+    assert sc["by_setup_type"]["pullback"]["win_rate_pct"] == 50
+    cal = {c["you_said"]: c for c in sc["calibration"]}
+    assert cal["45-60%"]["trades"] == 3 and cal["45-60%"]["target_hit_pct"] == 33
+    assert "4 finished trades" in ledger.render(sc)
+
+
+def test_ledger_tool_is_allowed_and_labelled():
+    assert pro.describe_tool("Bash", {"command": "x -m autotrader.bot.ledger --trades 5"})[0] == "track record"
+    assert any(a.endswith("autotrader.bot.ledger)") for a in pro.ALLOWED)
+    assert "setup_type" in pro.SCHEMA["properties"]["actions"]["items"]["required"]

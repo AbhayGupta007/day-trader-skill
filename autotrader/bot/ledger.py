@@ -1,0 +1,278 @@
+"""The trade ledger: what happened to every trade Claude opened, from Binance's own fills.
+
+  python -m autotrader.bot.ledger              scorecard (what Claude sees each session)
+  python -m autotrader.bot.ledger --trades 20  the last closed trades, one per line
+  python -m autotrader.bot.ledger --update     also fetch new results from Binance first
+
+trades.jsonl   one line per opened trade (written when the order is placed: intent, setup, stop, target, odds)
+outcomes.jsonl one line per finished trade (written here): entry and exit prices, how it closed (stop / target /
+               closed early), net result in USDT after fees and funding, and in R (multiples of the planned risk)
+
+A trade is finished when the fills after its opening bring the position back to zero.
+"""
+
+import argparse
+import json
+import os
+import sys
+
+from .skills import tc as load_tc
+
+WEEK_MS = 7 * 86_400_000
+SETUP_TYPES = ["trend_continuation", "pullback", "breakout", "breakdown", "range", "reversal", "squeeze", "news", "other"]
+BUCKETS = [(0.0, 0.3), (0.3, 0.45), (0.45, 0.6), (0.6, 1.01)]
+
+
+def _path(tc, name):
+    from .pro import pdir
+    return os.path.join(pdir(tc), name)
+
+
+def read_jsonl(p):
+    out = []
+    if os.path.exists(p):
+        for ln in open(p):
+            try:
+                out.append(json.loads(ln))
+            except json.JSONDecodeError:
+                continue
+    return out
+
+
+def trade_id(t):
+    return t.get("id") or f"{t['symbol']}-{t['market']}-{t['ts']}"
+
+
+# ---------------------------------------------------------------- matching fills (pure, testable)
+
+def match(trade, fills, funding=0.0, price_of=None):
+    """Walk the fills after the opening. Returns an outcome dict once the position is back to zero, else None.
+
+    fills: dicts with time, side ('BUY'/'SELL'), price, qty, commission (in USDT, already converted),
+           realized (perp realizedPnl or None for spot). funding: net funding in USDT over the trade (+ received).
+    """
+    open_side = "BUY" if trade.get("side", "long") == "long" else "SELL"
+    net = bought = ent_q = ent_v = ex_q = ex_v = fees = realized = 0.0
+    first = last = None
+    started = False
+    for f in sorted(fills, key=lambda x: x["time"]):
+        q, p = float(f["qty"]), float(f["price"])
+        if f["side"] == open_side:
+            started = True
+            first = first or f["time"]
+            net += q
+            bought += q
+            ent_q += q
+            ent_v += q * p
+        elif started:
+            net -= q
+            ex_q += q
+            ex_v += q * p
+            if f.get("realized") is not None:
+                realized += float(f["realized"])
+        else:
+            continue                                   # a fill from before this trade
+        fees += float(f.get("commission") or 0.0)
+        last = f["time"]
+        if started and net <= max(1e-12, 0.02 * bought):   # spot keeps tiny dust after the base-asset fee
+            break
+    if not started or ex_q == 0 or net > max(1e-12, 0.02 * bought):
+        return None
+    entry, exit_ = ent_v / ent_q, ex_v / ex_q
+    sign = 1 if open_side == "BUY" else -1
+    gross = realized if trade.get("market") == "perp" and any(f.get("realized") is not None for f in fills) \
+        else sign * (exit_ - entry) * ex_q
+    pnl = gross - fees + funding
+    stop, target = trade.get("stop"), trade.get("target")
+    risk = ent_q * abs(entry - stop) if stop else None
+    how = "closed early"
+    if stop and abs(exit_ - stop) / stop <= 0.004:
+        how = "stop"
+    elif target and abs(exit_ - target) / target <= 0.004:
+        how = "target"
+    elif stop and sign * (exit_ - stop) < 0:
+        how = "stop"                                    # gapped through the stop
+    elif target and sign * (exit_ - target) > 0:
+        how = "target"
+    return {"id": trade_id(trade), "symbol": trade["symbol"], "market": trade.get("market"), "side": trade.get("side"),
+            "intent": trade.get("intent", "conviction"), "fallback": bool(trade.get("fallback")),
+            "setup_type": trade.get("setup_type") or "unlabelled", "setup": trade.get("setup"),
+            "probability": trade.get("probability"), "expected_r": trade.get("expected_r"),
+            "opened": first, "closed": last, "hours": round((last - first) / 3_600_000, 1),
+            "entry": round(entry, 8), "exit": round(exit_, 8), "qty": ent_q, "stop": stop, "target": target,
+            "how": how, "fees": round(fees, 4), "funding": round(funding, 4), "pnl_usdt": round(pnl, 4),
+            "r": round(pnl / risk, 3) if risk else None, "win": pnl > 0}
+
+
+# ---------------------------------------------------------------- fetching from Binance
+
+def _fills_perp(fu, sym, start, now):
+    out, cur = [], start
+    while cur < now:
+        rows = fu.call("GET", "/fapi/v1/userTrades", {"symbol": sym, "startTime": cur,
+                                                       "endTime": min(cur + WEEK_MS - 1, now), "limit": 1000})
+        for r in rows:
+            com = float(r["commission"])
+            out.append({"time": r["time"], "side": r["side"], "price": float(r["price"]), "qty": float(r["qty"]),
+                        "commission": com if r["commissionAsset"] in ("USDT", "USDC") else 0.0,
+                        "realized": float(r["realizedPnl"])})
+        cur += WEEK_MS
+    return out
+
+
+def _funding_perp(fu, sym, start, end):
+    rows = fu.call("GET", "/fapi/v1/income", {"symbol": sym, "incomeType": "FUNDING_FEE", "startTime": start,
+                                              "endTime": end, "limit": 1000})
+    return sum(float(r["income"]) for r in rows)
+
+
+def _fills_spot(sp, tc, sym, start, now):
+    out, cur = [], start
+    while cur < now:
+        rows = sp.call("GET", "/api/v3/myTrades", {"symbol": sym, "startTime": cur,
+                                                    "endTime": min(cur + 86_400_000 - 1, now), "limit": 1000})
+        for r in rows:
+            p, com, asset = float(r["price"]), float(r["commission"]), r["commissionAsset"]
+            if asset in ("USDT", "USDC", "FDUSD"):
+                com_usdt = com
+            elif sym.startswith(asset):
+                com_usdt = com * p
+            else:
+                try:
+                    com_usdt = com * tc.price(asset + "USDT", "spot")
+                except Exception:  # noqa: BLE001
+                    com_usdt = 0.0
+            out.append({"time": r["time"], "side": "BUY" if r["isBuyer"] else "SELL", "price": p, "qty": float(r["qty"]),
+                        "commission": com_usdt, "realized": None})
+        cur += 86_400_000                                # spot myTrades allows at most 24h per request
+    return out
+
+
+def update(tc=None, on_close=None):
+    """Find trades that have finished since the last look and append their outcomes. Returns the new ones."""
+    tc = tc or load_tc()
+    from .pro_exec import clients
+    trades = read_jsonl(_path(tc, "trades.jsonl"))
+    done = {o["id"] for o in read_jsonl(_path(tc, "outcomes.jsonl"))}
+    pending = [t for t in trades if trade_id(t) not in done]
+    if not pending:
+        return []
+    sp, fu, _ = clients()
+    now = tc.now_ms()
+    new = []
+    for t in pending:
+        start = int(t["ts"]) - 120_000
+        # a later trade on the same coin and market bounds this one's fills
+        later = [int(x["ts"]) for x in trades if x["symbol"] == t["symbol"] and x["market"] == t["market"]
+                 and int(x["ts"]) > int(t["ts"])]
+        end = min(later) - 1 if later else now
+        try:
+            if t["market"] == "perp":
+                fills = [f for f in _fills_perp(fu, t["symbol"], start, now) if f["time"] <= end or not later]
+                o = match(t, fills)
+                if o:
+                    o["funding"] = round(_funding_perp(fu, t["symbol"], o["opened"], o["closed"] + 1), 4)
+                    o["pnl_usdt"] = round(o["pnl_usdt"] + o["funding"], 4)
+                    o = _rescore(o)
+            else:
+                o = match(t, [f for f in _fills_spot(sp, tc, t["symbol"], start, now) if f["time"] <= end or not later])
+        except Exception as e:  # noqa: BLE001
+            print(f"ledger: {t['symbol']}: {e}", file=sys.stderr)
+            continue
+        if o:
+            with open(_path(tc, "outcomes.jsonl"), "a") as fh:
+                fh.write(json.dumps(o) + "\n")
+            new.append(o)
+            if on_close:
+                on_close(o)
+    return new
+
+
+def _rescore(o):
+    if o.get("stop"):
+        risk = o["qty"] * abs(o["entry"] - o["stop"])
+        o["r"] = round(o["pnl_usdt"] / risk, 3) if risk else None
+    o["win"] = o["pnl_usdt"] > 0
+    return o
+
+
+# ---------------------------------------------------------------- the scorecard
+
+def _group(rows):
+    n = len(rows)
+    if not n:
+        return {"trades": 0}
+    rs = [o["r"] for o in rows if o.get("r") is not None]
+    return {"trades": n, "wins": sum(o["win"] for o in rows), "win_rate_pct": round(100 * sum(o["win"] for o in rows) / n),
+            "avg_r": round(sum(rs) / len(rs), 2) if rs else None, "total_r": round(sum(rs), 2) if rs else None,
+            "pnl_usdt": round(sum(o["pnl_usdt"] for o in rows), 2),
+            "targets": sum(o["how"] == "target" for o in rows), "stops": sum(o["how"] == "stop" for o in rows)}
+
+
+def scorecard(outcomes, open_trades=0):
+    by = lambda key: {k: _group([o for o in outcomes if (o.get(key) if key != "side" else o.get("side")) == k])  # noqa: E731
+                      for k in sorted({str(o.get(key)) for o in outcomes})}
+    calib = []
+    for lo, hi in BUCKETS:
+        rows = [o for o in outcomes if o.get("probability") is not None and lo <= o["probability"] < hi
+                and o["how"] in ("target", "stop")]
+        if rows:
+            calib.append({"you_said": f"{int(lo * 100)}-{min(int(hi * 100), 100)}%",
+                          "avg_said_pct": round(100 * sum(o["probability"] for o in rows) / len(rows)),
+                          "target_hit_pct": round(100 * sum(o["how"] == "target" for o in rows) / len(rows)),
+                          "trades": len(rows)})
+    return {"closed": len(outcomes), "open": open_trades, "all": _group(outcomes),
+            "by_intent": by("intent"), "by_setup_type": by("setup_type"), "by_side": by("side"),
+            "by_symbol": by("symbol"), "calibration": calib,
+            "recent": [{k: o.get(k) for k in ("symbol", "side", "intent", "setup_type", "how", "r", "pnl_usdt", "hours",
+                                               "probability", "closed")} for o in outcomes[-10:]][::-1]}
+
+
+def load_scorecard(tc=None):
+    tc = tc or load_tc()
+    outs = read_jsonl(_path(tc, "outcomes.jsonl"))
+    done = {o["id"] for o in outs}
+    open_n = sum(trade_id(t) not in done for t in read_jsonl(_path(tc, "trades.jsonl")))
+    return scorecard(outs, open_n)
+
+
+def render(sc):
+    if not sc["closed"]:
+        return f"No finished trades yet ({sc['open']} still open)."
+    g = sc["all"]
+    L = [f"{sc['closed']} finished trades ({sc['open']} open): win rate {g['win_rate_pct']}%, average {g['avg_r']}R, "
+         f"total {g['total_r']}R, {g['pnl_usdt']:+.2f} USDT; {g['targets']} hit target, {g['stops']} hit stop"]
+    for title, key in (("by intent", "by_intent"), ("by setup type", "by_setup_type"), ("by side", "by_side"),
+                       ("by coin", "by_symbol")):
+        L.append(f"{title}: " + "; ".join(f"{k} {v['trades']} trades {v['win_rate_pct']}% win avg {v['avg_r']}R"
+                                         for k, v in sc[key].items()))
+    if sc["calibration"]:
+        L.append("calibration (your stated chance of hitting the target vs how often it did): " + "; ".join(
+            f"said {c['you_said']} (avg {c['avg_said_pct']}%) -> hit {c['target_hit_pct']}% of {c['trades']}"
+            for c in sc["calibration"]))
+    return "\n".join(L)
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--update", action="store_true")
+    p.add_argument("--trades", type=int, default=0)
+    p.add_argument("--json", action="store_true")
+    a = p.parse_args(argv)
+    tc = load_tc()
+    if a.update:
+        update(tc)
+    if a.trades:
+        for o in read_jsonl(_path(tc, "outcomes.jsonl"))[-a.trades:][::-1]:
+            r_txt = "" if o["r"] is None else f", {o['r']:+.2f}R"
+            said = "n/a" if o.get("probability") is None else f"{o['probability']:.0%}"
+            print(f"{tc.fmt_ms(o['closed'])}  {o['symbol']} {o['market']} {o['side']} [{o['intent']}, {o['setup_type']}] "
+                  f"entry {o['entry']:g} exit {o['exit']:g} -> {o['how']}, {o['pnl_usdt']:+.2f} USDT{r_txt} "
+                  f"after {o['hours']}h; you said {said}: {o.get('setup') or ''}")
+        return
+    sc = load_scorecard(tc)
+    print(json.dumps(sc, indent=1) if a.json else render(sc))
+
+
+if __name__ == "__main__":
+    main()

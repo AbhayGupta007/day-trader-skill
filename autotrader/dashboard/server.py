@@ -19,7 +19,7 @@ import secrets
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from ..bot import pro
+from ..bot import ledger, pro
 from ..bot.skills import ROOT, tc as load_tc
 from .engine import Engine
 
@@ -107,6 +107,7 @@ def make_handler(engine):
                     equity=read_jsonl(os.path.join(pdir, "equity.jsonl"), 3000),
                     benchmark=tc.read_json(os.path.join(ROOT, "trader", "bot", "state.json"), {}) or {},
                     research=_research_summary(),
+                    track_record=ledger.load_scorecard(tc),
                     tool_usage=tool_usage(read_jsonl(os.path.join(pdir, "journal.jsonl"), 100_000)),
                     setup_tests=read_jsonl(os.path.join(pdir, "setup_tests.jsonl"), 12)[::-1],
                     now=tc.now_ms(),
@@ -151,7 +152,7 @@ def make_handler(engine):
 
 
 ALL_TOOLS = ["account", "quotes/clock", "chart", "looked at chart", "scanner", "news", "analyst", "whales",
-             "patterns", "backtest", "entry check", "exit plan", "time machine", "knowledge", "research findings"]
+             "patterns", "backtest", "track record", "entry check", "exit plan", "time machine", "knowledge", "research findings"]
 
 
 def tool_usage(sessions):

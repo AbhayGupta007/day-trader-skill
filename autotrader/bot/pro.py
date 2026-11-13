@@ -24,7 +24,7 @@ import os
 import subprocess
 import time
 
-from . import brain, guard
+from . import brain, guard, ledger
 from .pro_exec import execute, snapshot
 from .skills import ROOT, tc as load_tc
 
@@ -44,6 +44,8 @@ ALLOWED = [
     f"Bash({PY} -m autotrader.research.lab findings)",
     f"Bash({PY} -m autotrader.bot.patterns *)",
     f"Bash({PY} -m autotrader.bot.setup_test *)",
+    f"Bash({PY} -m autotrader.bot.ledger)",
+    f"Bash({PY} -m autotrader.bot.ledger --trades *)",
     "Bash(python3 trader-scanner/scan.py *)",
     "Bash(python3 trader-news/news.py *)",
     "Bash(python3 trader-analyst/structure.py *)",
@@ -71,9 +73,10 @@ SCHEMA = {
                 "side": {"type": ["string", "null"], "enum": ["long", "short", None]},
                 "margin_usdt": NUM_OR_NULL, "leverage": NUM_OR_NULL, "stop": NUM_OR_NULL, "target": NUM_OR_NULL,
                 "strategy": {"type": "string"}, "reason": {"type": "string"},
-                "intent": {"type": "string", "enum": ["conviction", "explore"]}},
+                "intent": {"type": "string", "enum": ["conviction", "explore"]},
+                "setup_type": {"type": "string", "enum": ["trend_continuation", "pullback", "breakout", "breakdown", "range", "reversal", "squeeze", "news", "other"]}},
             "required": ["type", "symbol", "market", "side", "margin_usdt", "leverage", "stop", "target",
-                         "strategy", "reason", "intent"],
+                         "strategy", "reason", "intent", "setup_type"],
             "additionalProperties": False}},
         "watch": {"type": "array", "items": {
             "type": "object",
@@ -94,8 +97,9 @@ SCHEMA = {
                 "probability": {"type": "number", "minimum": 0, "maximum": 1},
                 "expected_r": {"type": "number"},
                 "taken": {"type": "boolean"},
+                "setup_type": {"type": "string", "enum": ["trend_continuation", "pullback", "breakout", "breakdown", "range", "reversal", "squeeze", "news", "other"]},
                 "why": {"type": "string"}},
-            "required": ["symbol", "market", "side", "setup", "entry", "stop", "target", "probability",
+            "required": ["symbol", "market", "side", "setup", "setup_type", "entry", "stop", "target", "probability",
                          "expected_r", "taken", "why"],
             "additionalProperties": False}},
     },
@@ -127,6 +131,7 @@ Your desk (run these yourself; the working directory is the project root):
                                                      backtests a setup on ~5 years of this coin's bars after costs and
                                                      compares it with random entries (--list shows every trigger:
                                                      patterns, candles, breakout:N, rsi_below:X, ema_cross:F/S, pullback:N)
+  {PY} -m autotrader.bot.ledger --trades 20         your own finished trades: entry, exit, stop/target/early, R, your odds
 Knowledge (your own library, read the page that fits the setup you are considering):
   autotrader/knowledge/01-trading-types.md, 02-risk-and-sizing.md, 03-indicators.md, 04-candlesticks.md,
   05-chart-patterns.md, 06-strategies.md, 07-crypto.md (funding, liquidations, sessions), 08-backtest-traps.md
@@ -151,6 +156,12 @@ Every session:
 5. Take the ideas with a positive expected value. When you are less sure, take a SMALL position with a stop rather
    than none. Use `actions` to execute: margin_usdt is the USDT you commit; with leverage L the position is
    margin_usdt x L. Stops are your choice; a stop on Binance protects you while nobody is watching.
+
+Your track record: every trade you open is followed until it closes on Binance, and the result (in USDT and R) is
+grouped by intent, setup_type, side and coin, with a calibration table (the chance you stated vs how often the target
+was really hit). It is given to you every session. Learn from it: favour setup types that pay, rework or drop those
+that lose, and if your stated chances run higher than the real hit rates, lower them. Label every idea and trade with
+the closest `setup_type` so the record is meaningful.
 
 Costs to keep in mind: fees and slippage are about 0.07% per side on perps and 0.15% per side on spot, and perps pay
 or receive funding every 8 hours, so very small targets need a high win rate. Positions are isolated margin.
@@ -214,7 +225,8 @@ def describe_tool(name, inp):
                                         ("trader-entry", "entry check"), ("trader-exit", "exit plan"),
                                         ("trader-timemachine", "time machine"), ("autotrader.bot.chart", "chart"),
                                         ("research.lab", "research findings"), ("autotrader.bot.patterns", "patterns"),
-                                        ("autotrader.bot.setup_test", "backtest")) if k in cmd]
+                                        ("autotrader.bot.setup_test", "backtest"),
+                                        ("autotrader.bot.ledger", "track record")) if k in cmd]
         return (" + ".join(found) or "command"), cmd
     if name == "Read":
         f = inp.get("file_path", "")
@@ -319,6 +331,7 @@ def fallback_trade(ideas, prices, held, equity, cfg):
             continue
         return {"type": "open", "symbol": sym, "market": "perp", "side": i["side"], "margin_usdt": size[0],
                 "leverage": size[1], "stop": stop, "target": tgt, "strategy": i.get("setup", ""),
+                "setup_type": i.get("setup_type", "other"),
                 "reason": f"exploration fallback: Claude's best idea ({i.get('expected_r', 0):+.2f}R) taken at market",
                 "intent": "explore", "fallback": True}
     return None
@@ -329,7 +342,10 @@ def _log_trade(tc, a, r, ideas):
         idea = next((i for i in ideas if str(i["symbol"]).upper().startswith(a["symbol"].upper().replace("USDT", ""))
                      and i["side"] == a.get("side")), {})
         with open(os.path.join(pdir(tc), "trades.jsonl"), "a") as fh:
-            fh.write(json.dumps({"ts": tc.now_ms(), "symbol": a["symbol"], "market": a["market"], "side": a.get("side"),
+            ts = tc.now_ms()
+            sym = a["symbol"].upper() if a["symbol"].upper().endswith("USDT") else a["symbol"].upper() + "USDT"
+            fh.write(json.dumps({"id": f"{sym}-{a['market']}-{ts}", "ts": ts, "symbol": sym, "market": a["market"],
+                                 "side": a.get("side"), "setup_type": a.get("setup_type") or idea.get("setup_type"),
                                  "intent": a.get("intent", "conviction"), "fallback": bool(a.get("fallback")),
                                  "margin_usdt": a.get("margin_usdt"), "leverage": a.get("leverage"),
                                  "stop": a.get("stop"), "target": a.get("target"), "setup": a.get("strategy"),
@@ -337,6 +353,12 @@ def _log_trade(tc, a, r, ideas):
                                  "did": r.get("did")}) + "\n")
     except Exception:  # noqa: BLE001
         pass
+
+
+def ledger_line(o):
+    r = "" if o.get("r") is None else f", {o['r']:+.2f}R"
+    return (f"trade closed: {o['symbol'].replace('USDT', '')} {o['market']} {o['side']} ({o['intent']}, {o['setup_type']}) "
+            f"-> {o['how']}, {o['pnl_usdt']:+.2f} USDT{r} after {o['hours']}h")
 
 
 def run_session(reason="manual", runner=None):
@@ -367,13 +389,20 @@ def run_session(reason="manual", runner=None):
              "return_pct": round(100 * (snap["equity_usdt"] / st["start_equity"] - 1), 2) if st["start_equity"] else 0,
              "btc_hold_return_pct": round(100 * (btc / st["start_btc"] - 1), 2) if st["start_btc"] else 0,
              "started": tc.fmt_ms(st.get("start_ts", now))}
+    try:
+        ledger.update(tc, on_close=lambda o: event(tc, "closed", ledger_line(o)))
+    except Exception as e:  # noqa: BLE001
+        rec["errors"].append(f"ledger: {e}")
+    sc = ledger.load_scorecard(tc)
+    sc_txt = ("Your track record (finished trades, from Binance fills):\n" + ledger.render(sc) + "\n"
+              + ("Last finished trades: " + json.dumps(sc["recent"][:5]) + "\n" if sc["closed"] else "") + "\n")
     ov = tc.read_json(os.path.join(pdir(tc), "overview.json"), None)
     ov_txt = (f"Market overview (refreshed by the engine {(now - ov['updated']) // 60_000} min ago):\n"
               f"{json.dumps(ov, indent=1, default=str)}\n\n") if ov and now - ov.get("updated", 0) < 3_600_000 else \
         "No fresh market overview: survey the market with your tools.\n\n"
     prompt = ("Trading session. " + f"Time: {tc.fmt_ms(now)}. Why you were called: {reason}.\n\n" + ov_txt +
               f"Account right now (from Binance):\n{json.dumps(snap, indent=1)}\n\n"
-              f"Scoreboard since you started: {json.dumps(score)}\n\n"
+              f"Scoreboard since you started: {json.dumps(score)}\n\n" + sc_txt +
               f"Your last sessions:\n{json.dumps(recent, indent=1)}\n\n"
               f"Your lessons so far: {json.dumps([l['lesson'] for l in st['lessons'][-15:]])}\n\n"
               f"Price levels you were watching: {json.dumps(st['watch'])}\n\n"

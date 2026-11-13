@@ -58,6 +58,8 @@ a{color:var(--accent)}
   <section class="card c4"><h2>Crowding and whales</h2><div id="crowd"></div></section>
   <section class="card c4"><h2>News</h2><div id="news" class="scroll"></div></section>
 
+  <section class="card c12"><h2>Track record (every finished trade, from Binance)</h2><div id="record"></div></section>
+
   <section class="card c7"><h2>Chart patterns (1h and 4h, perps)</h2><div id="patterns" class="scroll"></div></section>
   <section class="card c5"><h2>Tools Claude uses</h2><div id="toolUse" class="scroll"></div></section>
 
@@ -231,6 +233,25 @@ function renderEvents(d) {
     <td><span class="tag">${esc(e.kind)}</span></td><td class="small">${esc(e.text)}${e.detail ? `<div class="muted">${esc(e.detail)}</div>` : ""}${e.reason ? `<div class="muted">${esc(e.reason)}</div>` : ""}</td></tr>`).join("") + "</table>";
 }
 
+function renderRecord(d) {
+  const t = d.track_record; if (!t) return;
+  if (!t.closed) { $("record").innerHTML = `<span class="muted">No finished trades yet${t.open ? ` (${t.open} open, results appear when they close)` : ""}.</span>`; return; }
+  const R = x => x == null ? "-" : `<span class="${x >= 0 ? "up" : "down"}">${x >= 0 ? "+" : ""}${fmt(x)}R</span>`;
+  const tbl = (title, g) => `<div><b>${title}</b><table><tr><th></th><th class="num">Trades</th><th class="num">Win</th><th class="num">Avg</th><th class="num">Total</th><th class="num">USDT</th></tr>` +
+    Object.entries(g).map(([k, v]) => `<tr><td class="small">${esc(k.replace("USDT", ""))}</td><td class="num">${v.trades}</td><td class="num">${v.win_rate_pct}%</td><td class="num">${R(v.avg_r)}</td><td class="num">${R(v.total_r)}</td><td class="num">${pct(v.pnl_usdt).replace("%", "")}</td></tr>`).join("") + "</table></div>";
+  const a = t.all;
+  $("record").innerHTML = `<div style="margin-bottom:8px">${t.closed} finished (${t.open} open): win rate <b>${a.win_rate_pct}%</b>, average ${R(a.avg_r)}, total ${R(a.total_r)},
+      <b class="${a.pnl_usdt >= 0 ? "up" : "down"}">${a.pnl_usdt >= 0 ? "+" : ""}${fmt(a.pnl_usdt)} USDT</b>; ${a.targets} hit target, ${a.stops} hit stop</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
+      ${tbl("By intent", t.by_intent)}${tbl("By setup type", t.by_setup_type)}${tbl("By side", t.by_side)}${tbl("By coin", t.by_symbol)}
+      <div><b>Are Claude's odds honest?</b><table><tr><th>It said</th><th class="num">Target really hit</th><th class="num">Trades</th></tr>` +
+      (t.calibration.map(c => `<tr><td>${c.avg_said_pct}%</td><td class="num">${c.target_hit_pct}%</td><td class="num">${c.trades}</td></tr>`).join("") || "<tr><td colspan=3 class='muted'>not enough trades yet</td></tr>") + `</table></div>
+    </div>
+    <div style="margin-top:8px"><b>Latest</b><table>` + t.recent.map(o => `<tr><td class="small muted">${when(o.closed)}</td><td><b>${esc(o.symbol.replace("USDT", ""))}</b> <span class="${o.side === "long" ? "up" : "down"}">${esc(o.side)}</span></td>
+      <td class="small"><span class="tag">${esc(o.intent)}</span> ${esc(o.setup_type)}</td><td class="small">${esc(o.how)}</td><td class="num">${R(o.r)}</td>
+      <td class="num">${pct(o.pnl_usdt).replace("%", "")}</td><td class="small muted">${o.hours}h${o.probability != null ? ", said " + Math.round(100 * o.probability) + "%" : ""}</td></tr>`).join("") + "</table></div>";
+}
+
 function renderPatterns(d) {
   const p = d.patterns; if (!p) { $("patterns").innerHTML = "<span class='muted'>loading (runs every 15 min)...</span>"; return; }
   const dp = x => x < 1 ? 5 : 2;
@@ -274,7 +295,7 @@ async function refresh() {
   try {
     const d = await (await fetch("/api/state")).json(); state = d;
     renderHeader(d); renderAccount(d); renderPerf(d); renderRegime(d); renderMind(d); renderCharts(d);
-    renderPositions(d); renderPrices(d); renderScanner(d); renderCrowd(d); renderNews(d); renderEvents(d); renderLearning(d); renderPatterns(d); renderToolUse(d); renderSessions(d);
+    renderPositions(d); renderPrices(d); renderScanner(d); renderCrowd(d); renderNews(d); renderEvents(d); renderLearning(d); renderPatterns(d); renderToolUse(d); renderRecord(d); renderSessions(d);
   } catch (e) { $("updated").textContent = "connection lost: is the tool running?"; }
 }
 refresh(); setInterval(refresh, 5000);

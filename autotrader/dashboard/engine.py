@@ -14,7 +14,7 @@ import os
 import threading
 import time
 
-from ..bot import pro
+from ..bot import ledger, pro
 from ..bot.chart import render
 from ..bot.patterns import detect
 from ..bot.pro_exec import execute, snapshot
@@ -22,7 +22,7 @@ from ..bot.skills import skill, tc as load_tc
 from ..regime import regime_trim_target
 
 INTERVALS = {"prices": 60, "account": 60, "whales": 300, "news": 900, "analyst": 900, "scanner": 1800,
-             "regime": 1800, "charts": 900, "equity": 900, "patterns": 900}
+             "regime": 1800, "charts": 900, "equity": 900, "patterns": 900, "ledger": 300}
 
 
 class Engine:
@@ -179,6 +179,9 @@ class Engine:
                                 "candles": [f"{x['pattern']} ({x['side']}, {x['bars_ago']} bars ago)" for x in d["candles"]
                                             if x["side"] != "neutral"]})
             self.put("patterns", out)
+        elif key == "ledger":
+            ledger.update(tc, on_close=lambda o: pro.event(tc, "closed", pro.ledger_line(o)))
+            self.put("ledger_checked", tc.now_ms())
         elif key == "equity":
             acct = self.get().get("account") or snapshot()
             btc = tc.price("BTCUSDT", "spot")
