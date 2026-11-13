@@ -36,7 +36,8 @@ def _from_hits(b, hits, rr_cap=None, lev=1.0, max_hold=0, min_stop_atr=0.5, atr_
 
 # ---------------- trend / momentum ----------------
 
-def macd_cross(fast=12, slow=26, signal=9, trend_n=200, atr_n=14, atr_mult=2.0, rr=0.0, lev=1.0, max_hold=0):
+def macd_cross(fast=12, slow=26, signal=9, trend_n=200, atr_n=14, atr_mult=2.0, rr=0.0, lev=1.0, max_hold=0,
+               trail_atr=0.0):
     """MACD line crosses its signal line, only in the direction of the long trend."""
     def fn(b):
         line, sig, _ = ind.macd(b.c, fast, slow, signal)
@@ -45,7 +46,7 @@ def macd_cross(fast=12, slow=26, signal=9, trend_n=200, atr_n=14, atr_mult=2.0, 
         with np.errstate(invalid="ignore"):
             side[ind.crossover(line, sig) & (b.c > tr)] = 1
             side[ind.crossunder(line, sig) & (b.c < tr)] = -1
-        return _finish(len(b), side, ind.atr(b.h, b.l, b.c, atr_n), atr_mult, rr, lev, max_hold)
+        return _finish(len(b), side, ind.atr(b.h, b.l, b.c, atr_n), atr_mult, rr, lev, max_hold, trail_atr)
     return fn
 
 
@@ -66,7 +67,7 @@ def adx_pullback(trend_n=50, adx_n=14, adx_min=25, pull_n=20, atr_n=14, atr_mult
     return fn
 
 
-def tsmom(lookback=168, trend_n=0, atr_n=14, atr_mult=3.0, rr=0.0, lev=1.0, max_hold=168):
+def tsmom(lookback=168, trend_n=0, atr_n=14, atr_mult=3.0, rr=0.0, lev=1.0, max_hold=168, trail_atr=0.0):
     """Time-series momentum: go with the sign of the return over `lookback`
     bars, re-entering only when the sign flips."""
     def fn(b):
@@ -75,7 +76,7 @@ def tsmom(lookback=168, trend_n=0, atr_n=14, atr_mult=3.0, rr=0.0, lev=1.0, max_
         prev = np.roll(sgn, 1)
         prev[0] = 0
         side = np.where(sgn != prev, sgn, 0).astype(np.int8)
-        return _finish(len(b), side, ind.atr(b.h, b.l, b.c, atr_n), atr_mult, rr, lev, max_hold)
+        return _finish(len(b), side, ind.atr(b.h, b.l, b.c, atr_n), atr_mult, rr, lev, max_hold, trail_atr)
     return fn
 
 
@@ -267,7 +268,7 @@ def flag_breakout(impulse_bars=8, impulse_atr=4.0, flag_bars=6, flag_frac=0.5, *
 
 # ---------------- null benchmark ----------------
 
-def random_entry(p=0.01, seed=0, atr_n=14, atr_mult=2.0, rr=1.5, lev=1.0, max_hold=24):
+def random_entry(p=0.01, seed=0, atr_n=14, atr_mult=2.0, rr=1.5, lev=1.0, max_hold=24, trail_atr=0.0):
     """Coin-flip entries with ordinary exits. THE benchmark: a strategy that
     cannot beat this out of sample has no edge, just costs."""
     def fn(b):
@@ -275,7 +276,7 @@ def random_entry(p=0.01, seed=0, atr_n=14, atr_mult=2.0, rr=1.5, lev=1.0, max_ho
         side = np.zeros(len(b), np.int8)
         hit = u[:, 0] < p
         side[hit] = np.where(u[hit, 1] < 0.5, 1, -1)
-        return _finish(len(b), side, ind.atr(b.h, b.l, b.c, atr_n), atr_mult, rr, lev, max_hold)
+        return _finish(len(b), side, ind.atr(b.h, b.l, b.c, atr_n), atr_mult, rr, lev, max_hold, trail_atr)
     return fn
 
 

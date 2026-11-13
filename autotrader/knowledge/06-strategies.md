@@ -31,13 +31,44 @@ makes some look good by luck), beat random entries, and be positive after tax on
 | flag_breakout | chart_pattern | perp 4h | 73 | +0.29 | -0.31 | -0.14 | +0.2% | no |
 | random_entry | null | spot 4h | 66 | -0.11 | -0.57 | -0.11 | -3.4% | no |
 
+## Portfolio study: trend following on 13 coins
+
+All 13 coins traded together as one account (max 6 positions, max 4 in one direction),
+4h bars, textbook parameters fixed in advance (nothing tuned), each variant compared with random
+entries that use the same exits. After-tax uses 30% on every winning trade with no loss offset.
+
+| strategy | exit | BTC filter | market | trades | avg R | random avg R | CAGR | max drawdown | after tax | last 12 months |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| donchian_breakout | hold28d | btc | spot | 252 | +0.57 | +0.55 | +17.2% | -37% | -14% | +7.6% |
+| ema_cross | hold28d | btc | spot | 221 | +0.37 | +0.55 | +9.3% | -35% | -37% | -8.2% |
+| ema_cross | hold28d | none | spot | 354 | +0.34 | +0.42 | +11.9% | -44% | -55% | -4.2% |
+| tsmom | hold28d | btc | spot | 227 | +0.26 | +0.55 | +5.8% | -35% | -49% | -6.8% |
+| donchian_breakout | hold28d | btc | perp | 478 | +0.23 | +0.49 | +7.4% | -46% | -85% | +26.4% |
+| tsmom | hold28d | none | perp | 571 | +0.21 | +0.21 | +13.5% | -31% | -110% | -5.0% |
+| ema_cross | hold28d | none | perp | 557 | +0.17 | +0.21 | +7.8% | -35% | -121% | -14.5% |
+| donchian_breakout | hold28d | none | perp | 678 | +0.17 | +0.21 | +2.6% | -38% | -139% | -11.9% |
+| donchian_breakout | hold28d | none | spot | 406 | +0.08 | +0.42 | -3.3% | -53% | -103% | -23.1% |
+| ema_cross | fixed | btc | spot | 314 | +0.06 | -0.07 | +1.9% | -28% | -60% | +5.3% |
+| ema_cross | fixed | btc | perp | 555 | +0.03 | -0.07 | +1.7% | -44% | -132% | -11.5% |
+| ema_cross | hold28d | btc | perp | 407 | +0.02 | +0.49 | -3.8% | -46% | -100% | -6.8% |
+
+(Top 12 of 36 by average R. BTC buy and hold over the same period: +11.2%.)
+
+**What it shows:** the best-looking variants all use the long hold (`hold28d`), and random entries
+with the same hold did just as well. The positive R came from the exit (a wide stop and a month-long
+hold that rides crypto's big moves), not from the trend signal. And with India's tax applied trade
+by trade, high-turnover strategies can owe more tax than they made.
+
+
 ## What the results say
 
 - **Nothing passed yet.** That is a normal, useful result: it stops the bot from trading noise.
 - **Costs decide most short-timeframe strategies.** On 1h bars the random-entry baseline loses about
   0.2-0.3R a trade purely from fees and slippage, and most strategies land near it.
-- **Trend following on 4h spot came closest** (ema_cross, tsmom): positive average R and positive
-  after tax on several coins, but with too few trades to be sure. That is where research continues.
+- **Trend following looked closest on single coins**, but on a 13-coin portfolio with fixed textbook
+  settings it did not beat random entries that used the same exits (see the portfolio study above).
+- **The exit mattered more than the entry**: wide stops and month-long holds turned random entries
+  positive before tax; India's per-trade tax then erased it.
 
 ## The strategies
 

@@ -31,7 +31,7 @@ def check_lookahead(make_signals, bars, checkpoints=25, warmup=None, seed=7):
         ok = (full.side[k] == cut.side[k])
         if ok and full.side[k] != 0:
             ok = all(_same(np.asarray(getattr(full, f)[k]), np.asarray(getattr(cut, f)[k]))
-                     for f in ("stop_dist", "target_dist", "leverage"))
+                     for f in ("stop_dist", "target_dist", "leverage", "trail"))
         if not ok:
             bad.append(k)
     return bad

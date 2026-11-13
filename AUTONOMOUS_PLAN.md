@@ -5,25 +5,32 @@ tests strategies, places trades on its own, and learns from every win and loss,
 with the primary objective of growing capital.
 
 Status (2026-11-13, branch `crypto`):
-- **Phase 1 built** (`autotrader/`): data layer, indicators, backtest engine,
-  look-ahead detector, walk-forward. 5 years of 1h spot + perp data and funding
-  cached for BTC, ETH, SOL, BNB, XRP.
-- **Phase 2 partly built**: 19 strategies (incl. a random-entry null), chart
-  pattern detectors (double top/bottom, head and shoulders, triangles, flags),
-  candlestick patterns, Monte Carlo, strategy lifecycle registry, multi-coin
-  leaderboard with a multiple-testing-corrected gate. Not yet: knowledge-base
-  pages, pattern gallery, regime labels.
-- **All 11 skills ported to crypto** (Binance spot + USD-M perps, Demo by
-  default): see section 2.2. 79 skill tests + 35 engine tests pass.
-- Phases 3-8 not started.
+- **Phase 1 done** (`autotrader/`): data, indicators, honest engine (trailing stops,
+  reverse exits), look-ahead detector, walk-forward, Monte Carlo. 5 years of 1h data
+  for 13 coins (perp + funding for 5).
+- **Phase 2 done**: 19 strategies, chart and candlestick detectors, regime labels
+  (BTC trend, volatility), portfolio backtester, leaderboard, trend study, pattern
+  gallery, 8-page knowledge base, machine-readable strategy cards
+  (`autotrader/knowledge/cards.json`) for the brain.
+- **All 11 skills ported to crypto** and verified on Binance Demo (spot long, perp
+  short, OCO and algo stops).
+- **Phase 4 ~35%** (execution layer done; loop, locked guard, reconciliation, drills left).
+- Phases 3, 5-8 not started.
 
-First leaderboard finding (380 walk-forward runs, 5 coins, spot/perp, 1h/4h):
-**no strategy passed the gate.** Short-timeframe mean reversion and breakouts
-lose at or below the random-entry baseline: costs eat ~0.2-0.3R per trade.
-Closest to an edge: trend following on 4h spot (`ema_cross` +0.72R/trade, +24%
-OOS, positive after tax on 3 of 5 coins; `tsmom` +0.53R), but too few trades to
-clear the statistical bar. Next research step: more coins and daily bars for
-the trend family, plus regime filters.
+Research findings so far (all on Binance history, costs included):
+1. No strategy has passed the gate. Every card is `no_edge`.
+2. On 1h bars costs alone cost random entries ~0.2-0.3R a trade; most short-term
+   strategies land there.
+3. Candlestick patterns alone are coin flips (49-51% vs a 49.6% baseline).
+4. Trend signals on a 13-coin portfolio (4h, textbook settings) did not beat random
+   entries with the same exits. The positive R seen earlier came from the exit
+   (wide stop, ~28-day hold), which random entries also capture.
+5. India's tax (30% per winning trade, no loss offset) can exceed the profit of
+   high-turnover strategies. **Turnover must be low.**
+
+Next research directions (low turnover by design): regime allocation (hold BTC/ETH
+only in a BTC uptrend), cross-sectional momentum (hold the strongest few coins,
+rebalance weekly), and funding carry (spot long + perp short when funding is high).
 
 ## 0. Honest ground rules
 

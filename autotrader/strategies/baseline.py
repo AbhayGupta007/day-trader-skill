@@ -11,18 +11,21 @@ from .. import indicators as ind
 from ..core import Signals
 
 
-def _finish(n, side, atr_v, atr_mult, rr, lev, max_hold):
+def _finish(n, side, atr_v, atr_mult, rr, lev, max_hold, trail_atr=0.0):
+    """Common tail: ATR stop, optional R target, optional ATR trailing stop."""
     s = Signals.empty(n)
     ok = (side != 0) & np.isfinite(atr_v) & (atr_v > 0)
     s.side[ok] = side[ok]
     s.stop_dist[ok] = atr_v[ok] * atr_mult
     s.target_dist[ok] = atr_v[ok] * atr_mult * rr if rr else np.nan
+    if trail_atr:
+        s.trail[ok] = atr_v[ok] * trail_atr
     s.leverage[:] = lev
     s.max_hold[:] = max_hold
     return s
 
 
-def ema_cross(fast=20, slow=50, atr_n=14, atr_mult=2.0, rr=0.0, lev=1.0, max_hold=0, shorts=True):
+def ema_cross(fast=20, slow=50, atr_n=14, atr_mult=2.0, rr=0.0, lev=1.0, max_hold=0, shorts=True, trail_atr=0.0):
     """Trend following: enter with the cross, exit by stop/target/time."""
     def fn(b):
         f, s_ = ind.ema(b.c, fast), ind.ema(b.c, slow)
@@ -30,11 +33,11 @@ def ema_cross(fast=20, slow=50, atr_n=14, atr_mult=2.0, rr=0.0, lev=1.0, max_hol
         side[ind.crossover(f, s_)] = 1
         if shorts:
             side[ind.crossunder(f, s_)] = -1
-        return _finish(len(b), side, ind.atr(b.h, b.l, b.c, atr_n), atr_mult, rr, lev, max_hold)
+        return _finish(len(b), side, ind.atr(b.h, b.l, b.c, atr_n), atr_mult, rr, lev, max_hold, trail_atr)
     return fn
 
 
-def donchian_breakout(n=20, atr_n=14, atr_mult=2.0, rr=0.0, lev=1.0, max_hold=0, shorts=True):
+def donchian_breakout(n=20, atr_n=14, atr_mult=2.0, rr=0.0, lev=1.0, max_hold=0, shorts=True, trail_atr=0.0):
     def fn(b):
         lo, up = ind.donchian(b.h, b.l, n)
         side = np.zeros(len(b), np.int8)
@@ -42,7 +45,7 @@ def donchian_breakout(n=20, atr_n=14, atr_mult=2.0, rr=0.0, lev=1.0, max_hold=0,
             side[b.c > up] = 1
             if shorts:
                 side[b.c < lo] = -1
-        return _finish(len(b), side, ind.atr(b.h, b.l, b.c, atr_n), atr_mult, rr, lev, max_hold)
+        return _finish(len(b), side, ind.atr(b.h, b.l, b.c, atr_n), atr_mult, rr, lev, max_hold, trail_atr)
     return fn
 
 

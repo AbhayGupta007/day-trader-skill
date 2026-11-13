@@ -1,0 +1,5081 @@
+{
+ "generated": 1794549691.9778826,
+ "tf": "4h",
+ "symbols": [
+  "BTCUSDT",
+  "ETHUSDT",
+  "SOLUSDT",
+  "BNBUSDT",
+  "XRPUSDT",
+  "ADAUSDT",
+  "DOGEUSDT",
+  "AVAXUSDT",
+  "LINKUSDT",
+  "LTCUSDT",
+  "TRXUSDT",
+  "DOTUSDT",
+  "BCHUSDT"
+ ],
+ "alpha": 0.001388888888888889,
+ "n_tests": 36,
+ "btc_buy_hold_pct": 11.236980578964385,
+ "variants": [
+  {
+   "strategy": "tsmom",
+   "exit": "trail",
+   "regime": "none",
+   "market": "perp",
+   "seed": null,
+   "trades": 3436,
+   "expectancy_r": -0.08573402098423201,
+   "r_std": 0.6961072286774133,
+   "win_rate_pct": 26.36786961583236,
+   "return_pct": -94.7557581314857,
+   "cagr_pct": -44.551504785622065,
+   "max_drawdown_pct": -95.05834426498645,
+   "sharpe": -2.601163535142881,
+   "after_tax_return_pct": -154.574193791316,
+   "holdout_12m_pct": -42.74130362281888,
+   "by_year_pct": {
+    "2021": 0.76091908923277,
+    "2022": -39.35535976944035,
+    "2023": -51.82502689532056,
+    "2024": -50.36938815837011,
+    "2025": -41.6114897111659,
+    "2026": -38.524840486780796
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 1539,
+     "avg_r": -0.07376810570309807
+    },
+    "downtrend": {
+     "trades": 899,
+     "avg_r": -0.08050136778395475
+    },
+    "uptrend": {
+     "trades": 998,
+     "avg_r": -0.10890005189075944
+    }
+   },
+   "exits": {
+    "trail": 991,
+    "reverse": 2396,
+    "stop": 49
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 181,
+    "bad_stop": 0,
+    "caps": 1116
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": -0.09579081881887594,
+   "null_after_tax_pct": -40.6493042275186,
+   "expectancy_r_lower": -0.12125720428153372,
+   "passes": false
+  },
+  {
+   "strategy": "ema_cross",
+   "exit": "trail",
+   "regime": "none",
+   "market": "perp",
+   "seed": null,
+   "trades": 1217,
+   "expectancy_r": -0.033920639330703266,
+   "r_std": 1.0318166176750476,
+   "win_rate_pct": 34.01807723911257,
+   "return_pct": -42.169227598041815,
+   "cagr_pct": -10.376250576560375,
+   "max_drawdown_pct": -61.071447489084306,
+   "sharpe": -0.39558720879012904,
+   "after_tax_return_pct": -136.3911965101322,
+   "holdout_12m_pct": -21.72156410236825,
+   "by_year_pct": {
+    "2021": -1.5902037527062207,
+    "2022": -2.5324479229509755,
+    "2023": -23.244041370880087,
+    "2024": -9.114741689332096,
+    "2025": -0.8324037496723613,
+    "2026": -12.84641241038209
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 610,
+     "avg_r": -0.09085395621722223
+    },
+    "downtrend": {
+     "trades": 268,
+     "avg_r": -0.08154377473934891
+    },
+    "uptrend": {
+     "trades": 339,
+     "avg_r": 0.10617471049317168
+    }
+   },
+   "exits": {
+    "trail": 1040,
+    "stop": 28,
+    "reverse": 148,
+    "end": 1
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 49,
+    "bad_stop": 0,
+    "caps": 535
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": -0.09579081881887594,
+   "null_after_tax_pct": -40.6493042275186,
+   "expectancy_r_lower": -0.12239542914377499,
+   "passes": false
+  },
+  {
+   "strategy": "tsmom",
+   "exit": "hold28d",
+   "regime": "none",
+   "market": "perp",
+   "seed": null,
+   "trades": 571,
+   "expectancy_r": 0.20950797078677189,
+   "r_std": 2.873347069358924,
+   "win_rate_pct": 27.845884413309985,
+   "return_pct": 88.64991919247605,
+   "cagr_pct": 13.53804089766346,
+   "max_drawdown_pct": -31.081599526949606,
+   "sharpe": 0.624652951403649,
+   "after_tax_return_pct": -110.0416598741167,
+   "holdout_12m_pct": -4.988153103639215,
+   "by_year_pct": {
+    "2021": -5.410239061899791,
+    "2022": -0.09657294084841617,
+    "2023": 18.054275273257403,
+    "2024": 68.45457678885256,
+    "2025": -1.41357698503779,
+    "2026": 1.8240730878729572
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 271,
+     "avg_r": 0.27674577112052196
+    },
+    "downtrend": {
+     "trades": 142,
+     "avg_r": -0.10556263500277872
+    },
+    "uptrend": {
+     "trades": 158,
+     "avg_r": 0.37734709820240436
+    }
+   },
+   "exits": {
+    "stop": 399,
+    "time": 169,
+    "end": 3
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 360,
+    "bad_stop": 0,
+    "caps": 1333
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": 0.21153443191741922,
+   "null_after_tax_pct": -15.9719293372785,
+   "expectancy_r_lower": -0.15018532548400101,
+   "passes": false
+  },
+  {
+   "strategy": "ema_cross",
+   "exit": "fixed",
+   "regime": "btc",
+   "market": "perp",
+   "seed": null,
+   "trades": 555,
+   "expectancy_r": 0.03319880901088916,
+   "r_std": 1.5048955349398128,
+   "win_rate_pct": 37.65765765765766,
+   "return_pct": 8.98882201654585,
+   "cagr_pct": 1.736726018819179,
+   "max_drawdown_pct": -43.84448807803823,
+   "sharpe": 0.1865051462569209,
+   "after_tax_return_pct": -131.5032974730918,
+   "holdout_12m_pct": -11.545610015259633,
+   "by_year_pct": {
+    "2021": 4.633020895787721,
+    "2022": 20.942192651226364,
+    "2023": 7.425663877775013,
+    "2024": -2.048417540003389,
+    "2025": -10.194721501215886,
+    "2026": -8.858957985371784
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 231,
+     "avg_r": -0.0465537823456715
+    },
+    "uptrend": {
+     "trades": 280,
+     "avg_r": 0.1968095364477417
+    },
+    "range": {
+     "trades": 44,
+     "avg_r": -0.58925926096532
+    }
+   },
+   "exits": {
+    "target": 208,
+    "stop": 346,
+    "end": 1
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 60,
+    "bad_stop": 0,
+    "caps": 167
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": -0.0671661559273323,
+   "null_after_tax_pct": -15.15798704323208,
+   "expectancy_r_lower": -0.15788424451704236,
+   "passes": false
+  },
+  {
+   "strategy": "donchian_breakout",
+   "exit": "trail",
+   "regime": "btc",
+   "market": "perp",
+   "seed": null,
+   "trades": 982,
+   "expectancy_r": -0.05843431714918883,
+   "r_std": 1.0515684864300443,
+   "win_rate_pct": 35.234215885947044,
+   "return_pct": -49.70969198552112,
+   "cagr_pct": -12.846275280823605,
+   "max_drawdown_pct": -60.70139289016472,
+   "sharpe": -0.49633073509029685,
+   "after_tax_return_pct": -137.44077845481064,
+   "holdout_12m_pct": -22.471656583344235,
+   "by_year_pct": {
+    "2021": -3.036853206914314,
+    "2022": -15.57667312358243,
+    "2023": 9.498284526689726,
+    "2024": -20.084449940586914,
+    "2025": -8.656365780626041,
+    "2026": -23.140379315691884
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 386,
+     "avg_r": -0.04547488780178105
+    },
+    "uptrend": {
+     "trades": 530,
+     "avg_r": -0.01893120804674451
+    },
+    "range": {
+     "trades": 66,
+     "avg_r": -0.4514492800642628
+    }
+   },
+   "exits": {
+    "trail": 912,
+    "stop": 63,
+    "reverse": 3,
+    "end": 4
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 66,
+    "bad_stop": 0,
+    "caps": 1971
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": -0.0019133693224434368,
+   "null_after_tax_pct": -9.05399809465756,
+   "expectancy_r_lower": -0.15881360943260792,
+   "passes": false
+  },
+  {
+   "strategy": "donchian_breakout",
+   "exit": "trail",
+   "regime": "none",
+   "market": "perp",
+   "seed": null,
+   "trades": 1506,
+   "expectancy_r": -0.08069607596930052,
+   "r_std": 1.0242246731552225,
+   "win_rate_pct": 34.19654714475431,
+   "return_pct": -74.08365851755984,
+   "cagr_pct": -23.670342639036278,
+   "max_drawdown_pct": -75.72327495303716,
+   "sharpe": -0.9212574076208415,
+   "after_tax_return_pct": -154.95167135571816,
+   "holdout_12m_pct": -37.56412074645949,
+   "by_year_pct": {
+    "2021": -16.37023518839007,
+    "2022": -23.08753082983628,
+    "2023": -20.36367849841716,
+    "2024": -7.677496426821362,
+    "2025": -17.400984812635258,
+    "2026": -33.652825775874796
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 652,
+     "avg_r": -0.13830864106772378
+    },
+    "downtrend": {
+     "trades": 358,
+     "avg_r": -0.05783430690108133
+    },
+    "uptrend": {
+     "trades": 496,
+     "avg_r": -0.02146446484480558
+    }
+   },
+   "exits": {
+    "trail": 1424,
+    "stop": 70,
+    "reverse": 8,
+    "end": 4
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 123,
+    "bad_stop": 0,
+    "caps": 2538
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": -0.09579081881887594,
+   "null_after_tax_pct": -40.6493042275186,
+   "expectancy_r_lower": -0.15964478963852452,
+   "passes": false
+  },
+  {
+   "strategy": "tsmom",
+   "exit": "trail",
+   "regime": "none",
+   "market": "spot",
+   "seed": null,
+   "trades": 1790,
+   "expectancy_r": -0.11834199576288484,
+   "r_std": 0.6974103338427018,
+   "win_rate_pct": 24.134078212290504,
+   "return_pct": -89.0372109725115,
+   "cagr_pct": -35.73875527096008,
+   "max_drawdown_pct": -90.29825614428589,
+   "sharpe": -2.356929117841287,
+   "after_tax_return_pct": -124.04836921829917,
+   "holdout_12m_pct": -37.644138284726644,
+   "by_year_pct": {
+    "2021": -0.9225465469925309,
+    "2022": -37.733557772812134,
+    "2023": -31.305810073765826,
+    "2024": -36.46358399752761,
+    "2025": -40.6222748487755,
+    "2026": -31.431303389140353
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 465,
+     "avg_r": -0.15966840116891257
+    },
+    "range": {
+     "trades": 778,
+     "avg_r": -0.1289717786364138
+    },
+    "uptrend": {
+     "trades": 547,
+     "avg_r": -0.0680919965135093
+    }
+   },
+   "exits": {
+    "reverse": 1263,
+    "trail": 494,
+    "stop": 33
+   },
+   "skipped": {
+    "short_on_spot": 2385,
+    "liq_guard": 0,
+    "too_small": 50,
+    "bad_stop": 0,
+    "caps": 513
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": -0.051986095155343325,
+   "null_after_tax_pct": -19.93523888167763,
+   "expectancy_r_lower": -0.1676507662336243,
+   "passes": false
+  },
+  {
+   "strategy": "ema_cross",
+   "exit": "trail",
+   "regime": "btc",
+   "market": "perp",
+   "seed": null,
+   "trades": 563,
+   "expectancy_r": -0.031160317376895192,
+   "r_std": 1.0855317060847025,
+   "win_rate_pct": 35.168738898756665,
+   "return_pct": -21.562285014979178,
+   "cagr_pct": -4.742071497804101,
+   "max_drawdown_pct": -45.23543158319317,
+   "sharpe": -0.21521791152445996,
+   "after_tax_return_pct": -77.68380823663172,
+   "holdout_12m_pct": -6.197665136880048,
+   "by_year_pct": {
+    "2021": 1.6772892652565874,
+    "2022": 6.010023379591822,
+    "2023": -11.994591389743114,
+    "2024": -8.657856174069167,
+    "2025": -4.706022522811926,
+    "2026": -5.003407970014296
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 236,
+     "avg_r": -0.06705112230467376
+    },
+    "uptrend": {
+     "trades": 281,
+     "avg_r": 0.015587178891008257
+    },
+    "range": {
+     "trades": 46,
+     "avg_r": -0.1325911106013544
+    }
+   },
+   "exits": {
+    "trail": 534,
+    "stop": 19,
+    "reverse": 9,
+    "end": 1
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 8,
+    "bad_stop": 0,
+    "caps": 235
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": -0.0019133693224434368,
+   "null_after_tax_pct": -9.05399809465756,
+   "expectancy_r_lower": -0.16801215267501798,
+   "passes": false
+  },
+  {
+   "strategy": "tsmom",
+   "exit": "trail",
+   "regime": "btc",
+   "market": "perp",
+   "seed": null,
+   "trades": 715,
+   "expectancy_r": -0.05612668088465953,
+   "r_std": 1.0108162818399562,
+   "win_rate_pct": 35.94405594405594,
+   "return_pct": -40.11551716045986,
+   "cagr_pct": -9.748438521161729,
+   "max_drawdown_pct": -56.86545693560243,
+   "sharpe": -0.4800543882972234,
+   "after_tax_return_pct": -108.66420391653769,
+   "holdout_12m_pct": -15.537902005637916,
+   "by_year_pct": {
+    "2021": 0.522332329448516,
+    "2022": 7.225372572579514,
+    "2023": -1.2250470982908546,
+    "2024": -6.598183337823771,
+    "2025": -27.32138499546425,
+    "2026": -17.139912872628717
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 288,
+     "avg_r": -0.01918773434026348
+    },
+    "uptrend": {
+     "trades": 364,
+     "avg_r": -0.005350751325730192
+    },
+    "range": {
+     "trades": 63,
+     "avg_r": -0.5183624739677762
+    }
+   },
+   "exits": {
+    "trail": 653,
+    "reverse": 31,
+    "stop": 31
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 15,
+    "bad_stop": 0,
+    "caps": 325
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": -0.0019133693224434368,
+   "null_after_tax_pct": -9.05399809465756,
+   "expectancy_r_lower": -0.16920556614121288,
+   "passes": false
+  },
+  {
+   "strategy": "ema_cross",
+   "exit": "fixed",
+   "regime": "none",
+   "market": "perp",
+   "seed": null,
+   "trades": 1071,
+   "expectancy_r": -0.038787663372010756,
+   "r_std": 1.4769082282447998,
+   "win_rate_pct": 34.92063492063492,
+   "return_pct": -38.58916451377421,
+   "cagr_pct": -9.292903736084735,
+   "max_drawdown_pct": -56.712277759946474,
+   "sharpe": -0.25280048998461624,
+   "after_tax_return_pct": -211.4975812528193,
+   "holdout_12m_pct": -30.511541368629082,
+   "by_year_pct": {
+    "2021": 1.9633453551130442,
+    "2022": -10.792106900749133,
+    "2023": -7.253885987354458,
+    "2024": 7.745196856082526,
+    "2025": -10.386180275043454,
+    "2026": -24.60734850660524
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 525,
+     "avg_r": -0.1049437644573452
+    },
+    "downtrend": {
+     "trades": 253,
+     "avg_r": -0.11771433456993101
+    },
+    "uptrend": {
+     "trades": 293,
+     "avg_r": 0.14790312462414765
+    }
+   },
+   "exits": {
+    "stop": 697,
+    "target": 373,
+    "end": 1
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 203,
+    "bad_stop": 0,
+    "caps": 339
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": -0.20795871212942804,
+   "null_after_tax_pct": -61.22267497729091,
+   "expectancy_r_lower": -0.1737837208769385,
+   "passes": false
+  },
+  {
+   "strategy": "donchian_breakout",
+   "exit": "fixed",
+   "regime": "btc",
+   "market": "perp",
+   "seed": null,
+   "trades": 1153,
+   "expectancy_r": -0.05037185087413326,
+   "r_std": 1.4881732143803723,
+   "win_rate_pct": 35.212489158716394,
+   "return_pct": -63.069172511706306,
+   "cagr_pct": -18.066406715139117,
+   "max_drawdown_pct": -71.98512045491768,
+   "sharpe": -0.4112187288053659,
+   "after_tax_return_pct": -209.46286065676387,
+   "holdout_12m_pct": -12.186696540475806,
+   "by_year_pct": {
+    "2021": -3.744249869428118,
+    "2022": -15.41188694231942,
+    "2023": 0.5099763111816591,
+    "2024": -27.136746496621445,
+    "2025": -32.639789646011465,
+    "2026": -8.054208876013579
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 459,
+     "avg_r": -0.04275270234433923
+    },
+    "uptrend": {
+     "trades": 611,
+     "avg_r": 0.02439551073513872
+    },
+    "range": {
+     "trades": 83,
+     "avg_r": -0.642902539048117
+    }
+   },
+   "exits": {
+    "stop": 747,
+    "target": 402,
+    "end": 4
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 374,
+    "bad_stop": 0,
+    "caps": 1765
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": -0.0671661559273323,
+   "null_after_tax_pct": -15.15798704323208,
+   "expectancy_r_lower": -0.18147138259693527,
+   "passes": false
+  },
+  {
+   "strategy": "donchian_breakout",
+   "exit": "trail",
+   "regime": "btc",
+   "market": "spot",
+   "seed": null,
+   "trades": 570,
+   "expectancy_r": -0.04766548626144068,
+   "r_std": 1.0938002844969463,
+   "win_rate_pct": 35.78947368421053,
+   "return_pct": -31.089504159880466,
+   "cagr_pct": -7.177947689734266,
+   "max_drawdown_pct": -44.88851253076797,
+   "sharpe": -0.3451917712093725,
+   "after_tax_return_pct": -90.47725806402424,
+   "holdout_12m_pct": -13.067268751592087,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": -9.166993802941958,
+    "2023": 14.192351973615303,
+    "2024": -13.953731552704774,
+    "2025": -11.184389896561886,
+    "2026": -13.067268751592087
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 526,
+     "avg_r": 0.002363268295797392
+    },
+    "range": {
+     "trades": 43,
+     "avg_r": -0.6343030347704172
+    },
+    "downtrend": {
+     "trades": 1,
+     "avg_r": -1.137375797482671
+    }
+   },
+   "exits": {
+    "trail": 536,
+    "stop": 34
+   },
+   "skipped": {
+    "short_on_spot": 2068,
+    "liq_guard": 0,
+    "too_small": 57,
+    "bad_stop": 0,
+    "caps": 982
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": 0.027866588775256402,
+   "null_after_tax_pct": -2.7227265868476325,
+   "expectancy_r_lower": -0.1847103977862469,
+   "passes": false
+  },
+  {
+   "strategy": "ema_cross",
+   "exit": "hold28d",
+   "regime": "none",
+   "market": "perp",
+   "seed": null,
+   "trades": 557,
+   "expectancy_r": 0.16891199882900834,
+   "r_std": 2.8533565150666624,
+   "win_rate_pct": 28.007181328545784,
+   "return_pct": 45.60844492653657,
+   "cagr_pct": 7.806085037068988,
+   "max_drawdown_pct": -35.32906217247166,
+   "sharpe": 0.41616242759743605,
+   "after_tax_return_pct": -120.71544582656306,
+   "holdout_12m_pct": -14.46683487398559,
+   "by_year_pct": {
+    "2021": -6.935543285786839,
+    "2022": 6.1938130362115595,
+    "2023": 52.76938943396714,
+    "2024": 7.270381103596635,
+    "2025": -1.8286107112603145,
+    "2026": -8.419628951554802
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 288,
+     "avg_r": 0.0573134219080593
+    },
+    "downtrend": {
+     "trades": 134,
+     "avg_r": -0.09491660139222852
+    },
+    "uptrend": {
+     "trades": 135,
+     "avg_r": 0.6688632772207055
+    }
+   },
+   "exits": {
+    "stop": 383,
+    "time": 170,
+    "end": 4
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 110,
+    "bad_stop": 0,
+    "caps": 627
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": 0.21153443191741922,
+   "null_after_tax_pct": -15.9719293372785,
+   "expectancy_r_lower": -0.1927399014559448,
+   "passes": false
+  },
+  {
+   "strategy": "donchian_breakout",
+   "exit": "fixed",
+   "regime": "none",
+   "market": "perp",
+   "seed": null,
+   "trades": 1766,
+   "expectancy_r": -0.09145961160174908,
+   "r_std": 1.4688705427408855,
+   "win_rate_pct": 33.691959229898075,
+   "return_pct": -84.34995073204658,
+   "cagr_pct": -30.996088045998004,
+   "max_drawdown_pct": -85.67190411819185,
+   "sharpe": -0.7794251896148336,
+   "after_tax_return_pct": -217.7207091674898,
+   "holdout_12m_pct": -39.87561755109801,
+   "by_year_pct": {
+    "2021": -16.752398015523482,
+    "2022": -31.261621759133273,
+    "2023": -28.782850629003832,
+    "2024": -0.5475450793833048,
+    "2025": -45.78305867748067,
+    "2026": -28.77875052148888
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 684,
+     "avg_r": -0.24566850750377556
+    },
+    "downtrend": {
+     "trades": 479,
+     "avg_r": -0.005187046349306347
+    },
+    "uptrend": {
+     "trades": 603,
+     "avg_r": 0.014932305547614176
+    }
+   },
+   "exits": {
+    "stop": 1171,
+    "target": 591,
+    "end": 4
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 635,
+    "bad_stop": 0,
+    "caps": 2256
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": -0.20795871212942804,
+   "null_after_tax_pct": -61.22267497729091,
+   "expectancy_r_lower": -0.1960159781147185,
+   "passes": false
+  },
+  {
+   "strategy": "ema_cross",
+   "exit": "fixed",
+   "regime": "btc",
+   "market": "spot",
+   "seed": null,
+   "trades": 314,
+   "expectancy_r": 0.0580163429776467,
+   "r_std": 1.5180514451813214,
+   "win_rate_pct": 39.490445859872615,
+   "return_pct": 10.081527141703784,
+   "cagr_pct": 1.9399493006902357,
+   "max_drawdown_pct": -27.74273952602133,
+   "sharpe": 0.20202751449621142,
+   "after_tax_return_pct": -60.14598310654437,
+   "holdout_12m_pct": 5.278860513609218,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 9.575447202275633,
+    "2023": 8.305878698988955,
+    "2024": -8.755274335090323,
+    "2025": -3.4393415947005512,
+    "2026": 5.278860513609218
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 287,
+     "avg_r": 0.14115053978001024
+    },
+    "range": {
+     "trades": 27,
+     "avg_r": -0.8256693785882173
+    }
+   },
+   "exits": {
+    "target": 124,
+    "stop": 190
+   },
+   "skipped": {
+    "short_on_spot": 359,
+    "liq_guard": 0,
+    "too_small": 38,
+    "bad_stop": 0,
+    "caps": 95
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": -0.06503627716137922,
+   "null_after_tax_pct": -6.280799985184066,
+   "expectancy_r_lower": -0.1982455183248022,
+   "passes": false
+  },
+  {
+   "strategy": "ema_cross",
+   "exit": "trail",
+   "regime": "none",
+   "market": "spot",
+   "seed": null,
+   "trades": 617,
+   "expectancy_r": -0.07061886188097902,
+   "r_std": 1.0767826603083541,
+   "win_rate_pct": 30.79416531604538,
+   "return_pct": -41.73099068185958,
+   "cagr_pct": -10.24080338203438,
+   "max_drawdown_pct": -56.0908012287959,
+   "sharpe": -0.5857501298490319,
+   "after_tax_return_pct": -85.82571894182962,
+   "holdout_12m_pct": -7.508081774197938,
+   "by_year_pct": {
+    "2021": -1.9629989720034824,
+    "2022": -9.937137240719773,
+    "2023": -20.66260009309572,
+    "2024": -9.227925255415725,
+    "2025": -12.206027537957997,
+    "2026": 4.377512722461052
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 300,
+     "avg_r": -0.14880397912495927
+    },
+    "downtrend": {
+     "trades": 64,
+     "avg_r": -0.4174794350925237
+    },
+    "uptrend": {
+     "trades": 253,
+     "avg_r": 0.10983414941836063
+    }
+   },
+   "exits": {
+    "trail": 524,
+    "stop": 16,
+    "reverse": 77
+   },
+   "skipped": {
+    "short_on_spot": 904,
+    "liq_guard": 0,
+    "too_small": 25,
+    "bad_stop": 0,
+    "caps": 259
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": -0.051986095155343325,
+   "null_after_tax_pct": -19.93523888167763,
+   "expectancy_r_lower": -0.20029133148549055,
+   "passes": false
+  },
+  {
+   "strategy": "ema_cross",
+   "exit": "trail",
+   "regime": "btc",
+   "market": "spot",
+   "seed": null,
+   "trades": 300,
+   "expectancy_r": -0.008124885853240655,
+   "r_std": 1.1703314826113846,
+   "win_rate_pct": 35.66666666666667,
+   "return_pct": -6.528964717475338,
+   "cagr_pct": -1.3415383788234148,
+   "max_drawdown_pct": -36.20343518299388,
+   "sharpe": -0.048532718215534815,
+   "after_tax_return_pct": -39.09432615162002,
+   "holdout_12m_pct": 14.973155532569749,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 6.622360511922154,
+    "2023": -10.717968610818696,
+    "2024": -18.65375444081868,
+    "2025": 4.985841193974605,
+    "2026": 14.973155532569749
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 273,
+     "avg_r": 0.01822590900172992
+    },
+    "range": {
+     "trades": 27,
+     "avg_r": -0.27456070049794296
+    }
+   },
+   "exits": {
+    "trail": 287,
+    "stop": 11,
+    "reverse": 2
+   },
+   "skipped": {
+    "short_on_spot": 360,
+    "liq_guard": 0,
+    "too_small": 14,
+    "bad_stop": 0,
+    "caps": 132
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": 0.027866588775256402,
+   "null_after_tax_pct": -2.7227265868476325,
+   "expectancy_r_lower": -0.21024548235907642,
+   "passes": false
+  },
+  {
+   "strategy": "donchian_breakout",
+   "exit": "fixed",
+   "regime": "btc",
+   "market": "spot",
+   "seed": null,
+   "trades": 662,
+   "expectancy_r": -0.03834238919252775,
+   "r_std": 1.4980627555869375,
+   "win_rate_pct": 36.40483383685801,
+   "return_pct": -37.93386735937355,
+   "cagr_pct": -9.100107690425919,
+   "max_drawdown_pct": -51.696918759855556,
+   "sharpe": -0.2614340470762846,
+   "after_tax_return_pct": -138.745217428865,
+   "holdout_12m_pct": -5.084910003790554,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": -13.75987563009019,
+    "2023": 3.947928852425453,
+    "2024": 3.6394857780586376,
+    "2025": -29.616808286230224,
+    "2026": -5.084910003790554
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 616,
+     "avg_r": 0.010989920948477406
+    },
+    "range": {
+     "trades": 45,
+     "avg_r": -0.6875833291816654
+    },
+    "downtrend": {
+     "trades": 1,
+     "avg_r": -1.2112031365405074
+    }
+   },
+   "exits": {
+    "target": 241,
+    "stop": 421
+   },
+   "skipped": {
+    "short_on_spot": 2067,
+    "liq_guard": 0,
+    "too_small": 314,
+    "bad_stop": 0,
+    "caps": 852
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": -0.06503627716137922,
+   "null_after_tax_pct": -6.280799985184066,
+   "expectancy_r_lower": -0.21250836717646193,
+   "passes": false
+  },
+  {
+   "strategy": "tsmom",
+   "exit": "trail",
+   "regime": "btc",
+   "market": "spot",
+   "seed": null,
+   "trades": 393,
+   "expectancy_r": -0.0494678058981058,
+   "r_std": 1.0853364963874184,
+   "win_rate_pct": 36.6412213740458,
+   "return_pct": -21.356464134935436,
+   "cagr_pct": -4.692123323481335,
+   "max_drawdown_pct": -49.119167427521305,
+   "sharpe": -0.2690593212444178,
+   "after_tax_return_pct": -62.87771514691161,
+   "holdout_12m_pct": -2.6985496778055507,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 2.5977248654053486,
+    "2023": 4.160185818859596,
+    "2024": 0.18967347083398423,
+    "2025": -24.511415781919165,
+    "2026": -2.6985496778055507
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 357,
+     "avg_r": 0.009179248655841257
+    },
+    "range": {
+     "trades": 32,
+     "avg_r": -0.6082292301235819
+    },
+    "downtrend": {
+     "trades": 4,
+     "avg_r": -0.8136260310340713
+    }
+   },
+   "exits": {
+    "trail": 359,
+    "reverse": 12,
+    "stop": 22
+   },
+   "skipped": {
+    "short_on_spot": 704,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 165
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": 0.027866588775256402,
+   "null_after_tax_pct": -2.7227265868476325,
+   "expectancy_r_lower": -0.2132363328382888,
+   "passes": false
+  },
+  {
+   "strategy": "tsmom",
+   "exit": "fixed",
+   "regime": "btc",
+   "market": "perp",
+   "seed": null,
+   "trades": 687,
+   "expectancy_r": -0.05196718006581448,
+   "r_std": 1.4813382489318856,
+   "win_rate_pct": 34.78893740902475,
+   "return_pct": -35.9120803852626,
+   "cagr_pct": -8.51536175374845,
+   "max_drawdown_pct": -64.02341707074368,
+   "sharpe": -0.27403063138426326,
+   "after_tax_return_pct": -160.28245412879497,
+   "holdout_12m_pct": 16.364110366727424,
+   "by_year_pct": {
+    "2021": -0.07887399065938938,
+    "2022": 30.308760529103008,
+    "2023": -8.015003293141177,
+    "2024": -30.392277020272253,
+    "2025": -33.147762499952414,
+    "2026": 14.98862182710836
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 266,
+     "avg_r": 0.08858116688294332
+    },
+    "uptrend": {
+     "trades": 363,
+     "avg_r": -0.051856403149659454
+    },
+    "range": {
+     "trades": 58,
+     "avg_r": -0.6972442888405361
+    }
+   },
+   "exits": {
+    "stop": 448,
+    "target": 239
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 108,
+    "bad_stop": 0,
+    "caps": 218
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": -0.0671661559273323,
+   "null_after_tax_pct": -15.15798704323208,
+   "expectancy_r_lower": -0.22102613454998105,
+   "passes": false
+  },
+  {
+   "strategy": "donchian_breakout",
+   "exit": "trail",
+   "regime": "none",
+   "market": "spot",
+   "seed": null,
+   "trades": 898,
+   "expectancy_r": -0.12324683127071832,
+   "r_std": 1.0385269476132533,
+   "win_rate_pct": 31.625835189309576,
+   "return_pct": -69.79377461550445,
+   "cagr_pct": -21.29536732757983,
+   "max_drawdown_pct": -69.8129472928401,
+   "sharpe": -1.0966651861693313,
+   "after_tax_return_pct": -120.18234453316596,
+   "holdout_12m_pct": -34.3617859709841,
+   "by_year_pct": {
+    "2021": -5.240685673396872,
+    "2022": -31.151527615495368,
+    "2023": -6.829317597631112,
+    "2024": -10.782012902679716,
+    "2025": -23.46408579025272,
+    "2026": -27.224823171295732
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 373,
+     "avg_r": -0.2677934817243102
+    },
+    "downtrend": {
+     "trades": 59,
+     "avg_r": -0.2792853564071078
+    },
+    "uptrend": {
+     "trades": 466,
+     "avg_r": 0.01220847688858802
+    }
+   },
+   "exits": {
+    "trail": 851,
+    "stop": 46,
+    "reverse": 1
+   },
+   "skipped": {
+    "short_on_spot": 3039,
+    "liq_guard": 0,
+    "too_small": 104,
+    "bad_stop": 0,
+    "caps": 1226
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": -0.051986095155343325,
+   "null_after_tax_pct": -19.93523888167763,
+   "expectancy_r_lower": -0.2269141610710371,
+   "passes": false
+  },
+  {
+   "strategy": "tsmom",
+   "exit": "fixed",
+   "regime": "none",
+   "market": "perp",
+   "seed": null,
+   "trades": 1166,
+   "expectancy_r": -0.12664028737236518,
+   "r_std": 1.4540376136771402,
+   "win_rate_pct": 32.24699828473413,
+   "return_pct": -71.72139132131767,
+   "cagr_pct": -22.326734145793758,
+   "max_drawdown_pct": -76.65984866323619,
+   "sharpe": -0.9503782033381256,
+   "after_tax_return_pct": -215.79486794469966,
+   "holdout_12m_pct": -43.67364444987113,
+   "by_year_pct": {
+    "2021": -6.762503228331573,
+    "2022": 14.665538244346067,
+    "2023": -28.145975932461674,
+    "2024": -26.72062335337101,
+    "2025": -18.004572404645593,
+    "2026": -38.73505857797088
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 480,
+     "avg_r": -0.10997645270150436
+    },
+    "downtrend": {
+     "trades": 312,
+     "avg_r": -0.05903043003606285
+    },
+    "uptrend": {
+     "trades": 374,
+     "avg_r": -0.2044288331770163
+    }
+   },
+   "exits": {
+    "stop": 790,
+    "target": 376
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 486,
+    "bad_stop": 0,
+    "caps": 467
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": -0.20795871212942804,
+   "null_after_tax_pct": -61.22267497729091,
+   "expectancy_r_lower": -0.25401660121687614,
+   "passes": false
+  },
+  {
+   "strategy": "ema_cross",
+   "exit": "hold28d",
+   "regime": "none",
+   "market": "spot",
+   "seed": null,
+   "trades": 354,
+   "expectancy_r": 0.33828005479135687,
+   "r_std": 3.893890823242468,
+   "win_rate_pct": 23.44632768361582,
+   "return_pct": 75.63464611853539,
+   "cagr_pct": 11.925997912595099,
+   "max_drawdown_pct": -43.56657390710121,
+   "sharpe": 0.5148095666719307,
+   "after_tax_return_pct": -55.45909555847264,
+   "holdout_12m_pct": -4.2280934387666,
+   "by_year_pct": {
+    "2021": -4.84656082890762,
+    "2022": -32.64893739048944,
+    "2023": 106.49748628341675,
+    "2024": 42.21599028052185,
+    "2025": -13.784702810300653,
+    "2026": 8.241479438265564
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 195,
+     "avg_r": 0.009733034569433134
+    },
+    "uptrend": {
+     "trades": 114,
+     "avg_r": 1.1682674841486878
+    },
+    "downtrend": {
+     "trades": 45,
+     "avg_r": -0.34065101195221187
+    }
+   },
+   "exits": {
+    "stop": 265,
+    "time": 89
+   },
+   "skipped": {
+    "short_on_spot": 689,
+    "liq_guard": 0,
+    "too_small": 34,
+    "bad_stop": 0,
+    "caps": 432
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": 0.4201085778819868,
+   "null_after_tax_pct": -4.506409250818626,
+   "expectancy_r_lower": -0.280796632898432,
+   "passes": false
+  },
+  {
+   "strategy": "donchian_breakout",
+   "exit": "fixed",
+   "regime": "none",
+   "market": "spot",
+   "seed": null,
+   "trades": 1053,
+   "expectancy_r": -0.15734935416426854,
+   "r_std": 1.4542183829217694,
+   "win_rate_pct": 32.47863247863248,
+   "return_pct": -85.44213572082894,
+   "cagr_pct": -31.987466022088995,
+   "max_drawdown_pct": -86.48446077451207,
+   "sharpe": -1.1965111445234755,
+   "after_tax_return_pct": -156.31798856166046,
+   "holdout_12m_pct": -36.829213395488146,
+   "by_year_pct": {
+    "2021": -5.599458899459764,
+    "2022": -44.29328421420961,
+    "2023": -23.27713062049268,
+    "2024": -2.291542084823861,
+    "2025": -50.66065268208546,
+    "2026": -25.154579734720794
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 410,
+     "avg_r": -0.3781328800456893
+    },
+    "downtrend": {
+     "trades": 67,
+     "avg_r": -0.43064675564453697
+    },
+    "uptrend": {
+     "trades": 576,
+     "avg_r": 0.03159538804156562
+    }
+   },
+   "exits": {
+    "stop": 711,
+    "target": 342
+   },
+   "skipped": {
+    "short_on_spot": 3030,
+    "liq_guard": 0,
+    "too_small": 400,
+    "bad_stop": 0,
+    "caps": 1116
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": -0.21850425164686627,
+   "null_after_tax_pct": -39.89999818197639,
+   "expectancy_r_lower": -0.2914027300556984,
+   "passes": false
+  },
+  {
+   "strategy": "donchian_breakout",
+   "exit": "hold28d",
+   "regime": "none",
+   "market": "perp",
+   "seed": null,
+   "trades": 678,
+   "expectancy_r": 0.16620075771853018,
+   "r_std": 4.063340135047546,
+   "win_rate_pct": 24.778761061946902,
+   "return_pct": 13.874218721309738,
+   "cagr_pct": 2.633028351754718,
+   "max_drawdown_pct": -38.27311642502283,
+   "sharpe": 0.2407716264345093,
+   "after_tax_return_pct": -139.0922796399428,
+   "holdout_12m_pct": -11.852181793774486,
+   "by_year_pct": {
+    "2021": -4.624471566981958,
+    "2022": -14.275206857400669,
+    "2023": -0.5815383715093381,
+    "2024": 80.47591161638914,
+    "2025": -10.955613200013126,
+    "2026": -12.82555784799585
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 345,
+     "avg_r": 0.021806267965483843
+    },
+    "downtrend": {
+     "trades": 160,
+     "avg_r": -0.21775158447409965
+    },
+    "uptrend": {
+     "trades": 173,
+     "avg_r": 0.8092555190805057
+    }
+   },
+   "exits": {
+    "stop": 501,
+    "time": 171,
+    "end": 6
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 266,
+    "bad_stop": 0,
+    "caps": 3167
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": 0.21153443191741922,
+   "null_after_tax_pct": -15.9719293372785,
+   "expectancy_r_lower": -0.30059902111420567,
+   "passes": false
+  },
+  {
+   "strategy": "ema_cross",
+   "exit": "fixed",
+   "regime": "none",
+   "market": "spot",
+   "seed": null,
+   "trades": 612,
+   "expectancy_r": -0.15100322794060306,
+   "r_std": 1.4483291813173995,
+   "win_rate_pct": 32.51633986928105,
+   "return_pct": -66.40910023958808,
+   "cagr_pct": -19.605374358266026,
+   "max_drawdown_pct": -72.43436247279563,
+   "sharpe": -0.9633624065053401,
+   "after_tax_return_pct": -129.3284783494168,
+   "holdout_12m_pct": -23.041402974531433,
+   "by_year_pct": {
+    "2021": -2.1162993051480727,
+    "2022": -26.735666408243496,
+    "2023": -6.550317078709411,
+    "2024": -8.425439025580106,
+    "2025": -39.079406772261486,
+    "2026": -10.153357645564986
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 290,
+     "avg_r": -0.3403205101268165
+    },
+    "downtrend": {
+     "trades": 60,
+     "avg_r": -0.7447544090562825
+    },
+    "uptrend": {
+     "trades": 262,
+     "avg_r": 0.1945199884752087
+    }
+   },
+   "exits": {
+    "stop": 413,
+    "target": 199
+   },
+   "skipped": {
+    "short_on_spot": 837,
+    "liq_guard": 0,
+    "too_small": 82,
+    "bad_stop": 0,
+    "caps": 181
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": -0.21850425164686627,
+   "null_after_tax_pct": -39.89999818197639,
+   "expectancy_r_lower": -0.32613053946873677,
+   "passes": false
+  },
+  {
+   "strategy": "tsmom",
+   "exit": "fixed",
+   "regime": "btc",
+   "market": "spot",
+   "seed": null,
+   "trades": 421,
+   "expectancy_r": -0.12047789235860513,
+   "r_std": 1.4689185955438355,
+   "win_rate_pct": 33.729216152019006,
+   "return_pct": -40.85674955721624,
+   "cagr_pct": -9.973015374283023,
+   "max_drawdown_pct": -60.13413086737989,
+   "sharpe": -0.5113529164718731,
+   "after_tax_return_pct": -107.85906171347935,
+   "holdout_12m_pct": -4.653470971814489,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 7.115755489246589,
+    "2023": -5.261698416197758,
+    "2024": -15.551734089500568,
+    "2025": -27.617993919226112,
+    "2026": -4.653470971814489
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 384,
+     "avg_r": -0.0598491520633583
+    },
+    "range": {
+     "trades": 33,
+     "avg_r": -0.6926119878912722
+    },
+    "downtrend": {
+     "trades": 4,
+     "avg_r": -1.2207306725577989
+    }
+   },
+   "exits": {
+    "target": 142,
+    "stop": 279
+   },
+   "skipped": {
+    "short_on_spot": 686,
+    "liq_guard": 0,
+    "too_small": 40,
+    "bad_stop": 0,
+    "caps": 109
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": -0.06503627716137922,
+   "null_after_tax_pct": -6.280799985184066,
+   "expectancy_r_lower": -0.33462834244135364,
+   "passes": false
+  },
+  {
+   "strategy": "tsmom",
+   "exit": "fixed",
+   "regime": "none",
+   "market": "spot",
+   "seed": null,
+   "trades": 924,
+   "expectancy_r": -0.19565550225373587,
+   "r_std": 1.4326797788995917,
+   "win_rate_pct": 31.060606060606062,
+   "return_pct": -87.03208414330585,
+   "cagr_pct": -33.542863531804024,
+   "max_drawdown_pct": -88.08107034375107,
+   "sharpe": -1.3801514748275965,
+   "after_tax_return_pct": -150.8372336571794,
+   "holdout_12m_pct": -28.3868086931523,
+   "by_year_pct": {
+    "2021": -4.708428523629227,
+    "2022": -35.02365772385958,
+    "2023": -23.3477447386651,
+    "2024": -27.473161947212745,
+    "2025": -51.820163217694216,
+    "2026": -21.806360199424613
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 251,
+     "avg_r": -0.32344099049511205
+    },
+    "range": {
+     "trades": 366,
+     "avg_r": -0.21658776175877834
+    },
+    "uptrend": {
+     "trades": 307,
+     "avg_r": -0.06622434744125714
+    }
+   },
+   "exits": {
+    "stop": 637,
+    "target": 287
+   },
+   "skipped": {
+    "short_on_spot": 1193,
+    "liq_guard": 0,
+    "too_small": 126,
+    "bad_stop": 0,
+    "caps": 502
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": -0.21850425164686627,
+   "null_after_tax_pct": -39.89999818197639,
+   "expectancy_r_lower": -0.3366413292903961,
+   "passes": false
+  },
+  {
+   "strategy": "tsmom",
+   "exit": "hold28d",
+   "regime": "btc",
+   "market": "perp",
+   "seed": null,
+   "trades": 422,
+   "expectancy_r": 0.006870257786375111,
+   "r_std": 2.3992763030499167,
+   "win_rate_pct": 24.881516587677723,
+   "return_pct": -33.970846508959255,
+   "cagr_pct": -7.967639817370742,
+   "max_drawdown_pct": -49.26566304496379,
+   "sharpe": -0.1594462524881685,
+   "after_tax_return_pct": -110.1686070998712,
+   "holdout_12m_pct": -6.046121698036988,
+   "by_year_pct": {
+    "2021": 1.4203591270046,
+    "2022": -9.383636390615413,
+    "2023": 10.97873066337538,
+    "2024": -14.012207901486661,
+    "2025": -16.352584480994324,
+    "2026": -9.993292044736535
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 192,
+     "avg_r": -0.1153400293975863
+    },
+    "uptrend": {
+     "trades": 191,
+     "avg_r": 0.2543152691174847
+    },
+    "range": {
+     "trades": 39,
+     "avg_r": -0.6033251787500696
+    }
+   },
+   "exits": {
+    "time": 116,
+    "stop": 305,
+    "end": 1
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 13,
+    "bad_stop": 0,
+    "caps": 509
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": 0.4896063050997747,
+   "null_after_tax_pct": -1.0086861299686625,
+   "expectancy_r_lower": -0.34250033746037517,
+   "passes": false
+  },
+  {
+   "strategy": "donchian_breakout",
+   "exit": "hold28d",
+   "regime": "btc",
+   "market": "perp",
+   "seed": null,
+   "trades": 478,
+   "expectancy_r": 0.22958895519961509,
+   "r_std": 4.355754742482926,
+   "win_rate_pct": 26.778242677824267,
+   "return_pct": 43.121918375868916,
+   "cagr_pct": 7.435279667980255,
+   "max_drawdown_pct": -45.9738779604291,
+   "sharpe": 0.3837153368318721,
+   "after_tax_return_pct": -85.33423507612522,
+   "holdout_12m_pct": 26.364854029514582,
+   "by_year_pct": {
+    "2021": -2.1770099684926936,
+    "2022": -11.222084499268748,
+    "2023": 33.83825205003026,
+    "2024": 20.69700704031714,
+    "2025": -18.95933209075683,
+    "2026": 25.886889653823598
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 212,
+     "avg_r": -0.032803245045115066
+    },
+    "uptrend": {
+     "trades": 227,
+     "avg_r": 0.6200521999917983
+    },
+    "range": {
+     "trades": 39,
+     "avg_r": -0.616770278542507
+    }
+   },
+   "exits": {
+    "stop": 342,
+    "time": 130,
+    "end": 6
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 213,
+    "bad_stop": 0,
+    "caps": 2353
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": 0.4896063050997747,
+   "null_after_tax_pct": -1.0086861299686625,
+   "expectancy_r_lower": -0.3663637294254176,
+   "passes": false
+  },
+  {
+   "strategy": "ema_cross",
+   "exit": "hold28d",
+   "regime": "btc",
+   "market": "perp",
+   "seed": null,
+   "trades": 407,
+   "expectancy_r": 0.019028433087002552,
+   "r_std": 2.729458765099432,
+   "win_rate_pct": 25.307125307125304,
+   "return_pct": -17.651345844141474,
+   "cagr_pct": -3.8103776725774363,
+   "max_drawdown_pct": -45.51867413201616,
+   "sharpe": 0.007340698491990258,
+   "after_tax_return_pct": -99.5168793810452,
+   "holdout_12m_pct": -6.840073994716911,
+   "by_year_pct": {
+    "2021": 3.160829786854147,
+    "2022": -28.921304908843915,
+    "2023": 33.834347650520826,
+    "2024": 3.870040510541717,
+    "2025": -11.957338536271001,
+    "2026": -8.240469452822985
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 179,
+     "avg_r": -0.043839360249167916
+    },
+    "uptrend": {
+     "trades": 194,
+     "avg_r": 0.22109385298336204
+    },
+    "range": {
+     "trades": 34,
+     "avg_r": -0.8029526390517977
+    }
+   },
+   "exits": {
+    "time": 111,
+    "stop": 293,
+    "end": 3
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 32,
+    "bad_stop": 0,
+    "caps": 259
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": 0.4896063050997747,
+   "null_after_tax_pct": -1.0086861299686625,
+   "expectancy_r_lower": -0.3856794312153085,
+   "passes": false
+  },
+  {
+   "strategy": "tsmom",
+   "exit": "hold28d",
+   "regime": "btc",
+   "market": "spot",
+   "seed": null,
+   "trades": 227,
+   "expectancy_r": 0.2615193341380581,
+   "r_std": 3.5136753831479153,
+   "win_rate_pct": 22.46696035242291,
+   "return_pct": 32.325191266544536,
+   "cagr_pct": 5.7628025578589925,
+   "max_drawdown_pct": -35.230020966055484,
+   "sharpe": 0.35005636549392255,
+   "after_tax_return_pct": -49.17429377432015,
+   "holdout_12m_pct": -6.797282728145437,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": -16.472037908912352,
+    "2023": 63.36587211779487,
+    "2024": 18.566833180809184,
+    "2025": -12.247900751507457,
+    "2026": -6.797282728145437
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 206,
+     "avg_r": 0.4012764684253297
+    },
+    "range": {
+     "trades": 17,
+     "avg_r": -1.1035760166903388
+    },
+    "downtrend": {
+     "trades": 4,
+     "avg_r": -1.134317840635742
+    }
+   },
+   "exits": {
+    "stop": 174,
+    "time": 53
+   },
+   "skipped": {
+    "short_on_spot": 661,
+    "liq_guard": 0,
+    "too_small": 11,
+    "bad_stop": 0,
+    "caps": 311
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": 0.5471553037034801,
+   "null_after_tax_pct": -0.1733999404387781,
+   "expectancy_r_lower": -0.4360879682670991,
+   "passes": false
+  },
+  {
+   "strategy": "tsmom",
+   "exit": "hold28d",
+   "regime": "none",
+   "market": "spot",
+   "seed": null,
+   "trades": 384,
+   "expectancy_r": -0.002302623973701503,
+   "r_std": 2.8939730697431734,
+   "win_rate_pct": 22.916666666666664,
+   "return_pct": -34.508826489613284,
+   "cagr_pct": -8.118127247742123,
+   "max_drawdown_pct": -50.730170200458765,
+   "sharpe": -0.15187327712317122,
+   "after_tax_return_pct": -108.1791976914586,
+   "holdout_12m_pct": -24.096413519895744,
+   "by_year_pct": {
+    "2021": -2.1783614959345887,
+    "2022": -33.37359098987495,
+    "2023": 69.29599816263894,
+    "2024": 9.622609246699598,
+    "2025": -33.85103447067132,
+    "2026": -18.147575334455468
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 167,
+     "avg_r": -0.13274638226790414
+    },
+    "downtrend": {
+     "trades": 145,
+     "avg_r": -0.06037037688882648
+    },
+    "uptrend": {
+     "trades": 72,
+     "avg_r": 0.4171964289127563
+    }
+   },
+   "exits": {
+    "stop": 285,
+    "time": 99
+   },
+   "skipped": {
+    "short_on_spot": 1355,
+    "liq_guard": 0,
+    "too_small": 62,
+    "bad_stop": 0,
+    "caps": 1092
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": 0.4201085778819868,
+   "null_after_tax_pct": -4.506409250818626,
+   "expectancy_r_lower": -0.4440675010228776,
+   "passes": false
+  },
+  {
+   "strategy": "ema_cross",
+   "exit": "hold28d",
+   "regime": "btc",
+   "market": "spot",
+   "seed": null,
+   "trades": 221,
+   "expectancy_r": 0.3693069598965867,
+   "r_std": 4.250166927356137,
+   "win_rate_pct": 23.076923076923077,
+   "return_pct": 55.64004908153481,
+   "cagr_pct": 9.252476759058181,
+   "max_drawdown_pct": -35.37302174607749,
+   "sharpe": 0.4535493240644113,
+   "after_tax_return_pct": -36.724819078341845,
+   "holdout_12m_pct": -8.161707140954677,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": -25.307541610215743,
+    "2023": 93.95572653723166,
+    "2024": 29.415370990446533,
+    "2025": -9.607513149231096,
+    "2026": -8.161707140954677
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 198,
+     "avg_r": 0.5106963702268047
+    },
+    "range": {
+     "trades": 23,
+     "avg_r": -0.8478714420765935
+    }
+   },
+   "exits": {
+    "stop": 167,
+    "time": 54
+   },
+   "skipped": {
+    "short_on_spot": 327,
+    "liq_guard": 0,
+    "too_small": 10,
+    "bad_stop": 0,
+    "caps": 198
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": 0.5471553037034801,
+   "null_after_tax_pct": -0.1733999404387781,
+   "expectancy_r_lower": -0.4859018406354827,
+   "passes": false
+  },
+  {
+   "strategy": "donchian_breakout",
+   "exit": "hold28d",
+   "regime": "btc",
+   "market": "spot",
+   "seed": null,
+   "trades": 252,
+   "expectancy_r": 0.5745472245952665,
+   "r_std": 5.869172534838729,
+   "win_rate_pct": 23.41269841269841,
+   "return_pct": 120.73759472578884,
+   "cagr_pct": 17.1622828676238,
+   "max_drawdown_pct": -36.79511583902286,
+   "sharpe": 0.7171897264581167,
+   "after_tax_return_pct": -13.77214109593413,
+   "holdout_12m_pct": 7.6266022694416735,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": -30.209925448127205,
+    "2023": 119.36883150137243,
+    "2024": 57.854676486788684,
+    "2025": -15.134604547542164,
+    "2026": 7.6266022694416735
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 227,
+     "avg_r": 0.7072684949309053
+    },
+    "range": {
+     "trades": 24,
+     "avg_r": -0.6094446647427351
+    },
+    "downtrend": {
+     "trades": 1,
+     "avg_r": -1.137375797482671
+    }
+   },
+   "exits": {
+    "stop": 191,
+    "time": 61
+   },
+   "skipped": {
+    "short_on_spot": 2006,
+    "liq_guard": 0,
+    "too_small": 142,
+    "bad_stop": 0,
+    "caps": 1361
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": 0.5471553037034801,
+   "null_after_tax_pct": -0.1733999404387781,
+   "expectancy_r_lower": -0.5314114945050032,
+   "passes": false
+  },
+  {
+   "strategy": "donchian_breakout",
+   "exit": "hold28d",
+   "regime": "none",
+   "market": "spot",
+   "seed": null,
+   "trades": 406,
+   "expectancy_r": 0.07716649156654258,
+   "r_std": 4.628521590965657,
+   "win_rate_pct": 18.96551724137931,
+   "return_pct": -15.319609642884247,
+   "cagr_pct": -3.2716161207140604,
+   "max_drawdown_pct": -52.9236629701053,
+   "sharpe": 0.0503723484254048,
+   "after_tax_return_pct": -103.04527768273985,
+   "holdout_12m_pct": -23.090175900430975,
+   "by_year_pct": {
+    "2021": -7.88094376882551,
+    "2022": -45.98533080475943,
+    "2023": 67.94557611456662,
+    "2024": 64.47622010366541,
+    "2025": -29.92511321993797,
+    "2026": -12.080024014491164
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 210,
+     "avg_r": -0.3380042247424473
+    },
+    "uptrend": {
+     "trades": 152,
+     "avg_r": 0.8032867630950129
+    },
+    "downtrend": {
+     "trades": 44,
+     "avg_r": -0.44975239132981315
+    }
+   },
+   "exits": {
+    "stop": 326,
+    "time": 80
+   },
+   "skipped": {
+    "short_on_spot": 2854,
+    "liq_guard": 0,
+    "too_small": 149,
+    "bad_stop": 0,
+    "caps": 1890
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000,
+   "null_expectancy_r": 0.4201085778819868,
+   "null_after_tax_pct": -4.506409250818626,
+   "expectancy_r_lower": -0.6099677449389971,
+   "passes": false
+  }
+ ],
+ "nulls": [
+  {
+   "strategy": "random_entry",
+   "exit": "fixed",
+   "regime": "none",
+   "market": "spot",
+   "seed": 0,
+   "trades": 108,
+   "expectancy_r": -0.0507524626620876,
+   "r_std": 1.4780356485900272,
+   "win_rate_pct": 35.18518518518518,
+   "return_pct": -9.477298188355709,
+   "cagr_pct": -1.9720497653891278,
+   "max_drawdown_pct": -21.92374712046291,
+   "sharpe": -0.1764824191676964,
+   "after_tax_return_pct": -28.251731576990238,
+   "holdout_12m_pct": 3.27261336973923,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 3.5498801452060746,
+    "2023": -1.018312661846299,
+    "2024": -8.11300758951219,
+    "2025": -4.979756712777106,
+    "2026": 1.153957725178989
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 74,
+     "avg_r": 0.116054235584495
+    },
+    "downtrend": {
+     "trades": 22,
+     "avg_r": -0.29136031421543235
+    },
+    "uptrend": {
+     "trades": 12,
+     "avg_r": -0.6382793740015479
+    }
+   },
+   "exits": {
+    "stop": 70,
+    "target": 38
+   },
+   "skipped": {
+    "short_on_spot": 285,
+    "liq_guard": 0,
+    "too_small": 10,
+    "bad_stop": 0,
+    "caps": 230
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "fixed",
+   "regime": "none",
+   "market": "spot",
+   "seed": 1,
+   "trades": 103,
+   "expectancy_r": -0.38661851653453455,
+   "r_std": 1.3280840474937832,
+   "win_rate_pct": 24.271844660194176,
+   "return_pct": -34.312999121723344,
+   "cagr_pct": -8.063235003988057,
+   "max_drawdown_pct": -37.67057474951987,
+   "sharpe": -0.7261491622288464,
+   "after_tax_return_pct": -44.46021899048859,
+   "holdout_12m_pct": -1.864515721138138,
+   "by_year_pct": {
+    "2021": -1.442992655566866,
+    "2022": -14.555918983240135,
+    "2023": -14.099189048565963,
+    "2024": -2.887268416973676,
+    "2025": -1.5664648147969196,
+    "2026": -5.006601422073964
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 56,
+     "avg_r": -0.19731287147247054
+    },
+    "downtrend": {
+     "trades": 35,
+     "avg_r": -0.7890023636274779
+    },
+    "uptrend": {
+     "trades": 12,
+     "avg_r": -0.09642530613641455
+    }
+   },
+   "exits": {
+    "target": 25,
+    "stop": 78
+   },
+   "skipped": {
+    "short_on_spot": 341,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 206
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "fixed",
+   "regime": "none",
+   "market": "spot",
+   "seed": 2,
+   "trades": 105,
+   "expectancy_r": -0.09816548609062475,
+   "r_std": 1.4811604492058374,
+   "win_rate_pct": 34.285714285714285,
+   "return_pct": -10.906773926369585,
+   "cagr_pct": -2.2836796724179376,
+   "max_drawdown_pct": -22.089758262701263,
+   "sharpe": -0.1781650251826448,
+   "after_tax_return_pct": -28.498212157990352,
+   "holdout_12m_pct": -6.034139026110097,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": -12.8694428801997,
+    "2023": 5.640703380595546,
+    "2024": -1.0233663219253342,
+    "2025": -1.1029604475298882,
+    "2026": -1.115791930366461
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 37,
+     "avg_r": -0.4748239164080523
+    },
+    "uptrend": {
+     "trades": 32,
+     "avg_r": 0.48004478031081543
+    },
+    "range": {
+     "trades": 36,
+     "avg_r": -0.22500900284343764
+    }
+   },
+   "exits": {
+    "stop": 69,
+    "target": 36
+   },
+   "skipped": {
+    "short_on_spot": 389,
+    "liq_guard": 0,
+    "too_small": 39,
+    "bad_stop": 0,
+    "caps": 215
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "fixed",
+   "regime": "none",
+   "market": "spot",
+   "seed": 3,
+   "trades": 155,
+   "expectancy_r": -0.5029933220579873,
+   "r_std": 1.2543107025158966,
+   "win_rate_pct": 20.64516129032258,
+   "return_pct": -53.5549129449852,
+   "cagr_pct": -14.222025393574656,
+   "max_drawdown_pct": -54.002332957864084,
+   "sharpe": -1.2543111707072787,
+   "after_tax_return_pct": -67.12788307104853,
+   "holdout_12m_pct": -32.603215403499405,
+   "by_year_pct": {
+    "2021": -7.090229908339863,
+    "2022": -19.944470713060735,
+    "2023": 11.742388536430637,
+    "2024": -11.465962102586168,
+    "2025": -10.673225828010292,
+    "2026": -29.339421384422636
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 92,
+     "avg_r": -0.5391409790328817
+    },
+    "downtrend": {
+     "trades": 39,
+     "avg_r": -0.34840196874244134
+    },
+    "uptrend": {
+     "trades": 24,
+     "avg_r": -0.6156382527919874
+    }
+   },
+   "exits": {
+    "stop": 123,
+    "target": 32
+   },
+   "skipped": {
+    "short_on_spot": 416,
+    "liq_guard": 0,
+    "too_small": 20,
+    "bad_stop": 0,
+    "caps": 326
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "fixed",
+   "regime": "none",
+   "market": "spot",
+   "seed": 4,
+   "trades": 123,
+   "expectancy_r": -0.053991470889096886,
+   "r_std": 1.503723335268555,
+   "win_rate_pct": 35.77235772357724,
+   "return_pct": -7.437327717337217,
+   "cagr_pct": -1.5340782964240018,
+   "max_drawdown_pct": -16.14341035656552,
+   "sharpe": -0.06827717923732421,
+   "after_tax_return_pct": -31.161945113364293,
+   "holdout_12m_pct": -10.592699663820559,
+   "by_year_pct": {
+    "2021": -1.4331371791922898,
+    "2022": -5.441186180202551,
+    "2023": -0.6744817894240862,
+    "2024": 10.28529333929875,
+    "2025": 1.403165073339352,
+    "2026": -10.592699663820559
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 41,
+     "avg_r": 0.13407937666269198
+    },
+    "downtrend": {
+     "trades": 54,
+     "avg_r": -0.479470648976659
+    },
+    "uptrend": {
+     "trades": 28,
+     "avg_r": 0.491186060078939
+    }
+   },
+   "exits": {
+    "target": 44,
+    "stop": 79
+   },
+   "skipped": {
+    "short_on_spot": 359,
+    "liq_guard": 0,
+    "too_small": 24,
+    "bad_stop": 0,
+    "caps": 247
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "fixed",
+   "regime": "none",
+   "market": "perp",
+   "seed": 0,
+   "trades": 180,
+   "expectancy_r": -0.01117308720872187,
+   "r_std": 1.4918011794305117,
+   "win_rate_pct": 36.11111111111111,
+   "return_pct": -7.329892843657926,
+   "cagr_pct": -1.5112274051779173,
+   "max_drawdown_pct": -30.108552006197243,
+   "sharpe": -0.061708954211462975,
+   "after_tax_return_pct": -41.687969218280685,
+   "holdout_12m_pct": 9.391100260585361,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 10.729133092703602,
+    "2023": -14.816545853703278,
+    "2024": 8.69999960461849,
+    "2025": -18.255278133106312,
+    "2026": 10.56896794211859
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 44,
+     "avg_r": 0.005733557460756958
+    },
+    "uptrend": {
+     "trades": 49,
+     "avg_r": -0.17151686215352996
+    },
+    "range": {
+     "trades": 87,
+     "avg_r": 0.07058498873195083
+    }
+   },
+   "exits": {
+    "stop": 115,
+    "target": 65
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 180,
+    "bad_stop": 0,
+    "caps": 271
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "fixed",
+   "regime": "none",
+   "market": "perp",
+   "seed": 1,
+   "trades": 184,
+   "expectancy_r": -0.1894363358245588,
+   "r_std": 1.439446915159634,
+   "win_rate_pct": 30.434782608695656,
+   "return_pct": -32.244522148152534,
+   "cagr_pct": -7.49127276540682,
+   "max_drawdown_pct": -43.772475074969144,
+   "sharpe": -0.5333877062588273,
+   "after_tax_return_pct": -51.466868403686384,
+   "holdout_12m_pct": 5.386192448402061,
+   "by_year_pct": {
+    "2021": -1.428737189478524,
+    "2022": -20.025589363030182,
+    "2023": -17.508919361744425,
+    "2024": -5.426415897521231,
+    "2025": 1.5164611099984127,
+    "2026": 8.524984671443715
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 107,
+     "avg_r": -0.03484978045207978
+    },
+    "downtrend": {
+     "trades": 55,
+     "avg_r": -0.3851863986174544
+    },
+    "uptrend": {
+     "trades": 22,
+     "avg_r": -0.45191397088119517
+    }
+   },
+   "exits": {
+    "target": 56,
+    "stop": 128
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 196,
+    "bad_stop": 0,
+    "caps": 264
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "fixed",
+   "regime": "none",
+   "market": "perp",
+   "seed": 2,
+   "trades": 197,
+   "expectancy_r": -0.3097276632610742,
+   "r_std": 1.3684264186007666,
+   "win_rate_pct": 26.39593908629442,
+   "return_pct": -41.78130190948396,
+   "cagr_pct": -10.256311732300327,
+   "max_drawdown_pct": -47.388304603015065,
+   "sharpe": -0.8169297480684643,
+   "after_tax_return_pct": -63.334050257281866,
+   "holdout_12m_pct": -3.5871340736732593,
+   "by_year_pct": {
+    "2021": 0.7325406202969953,
+    "2022": -9.558044985748172,
+    "2023": -16.821025807572877,
+    "2024": -0.22688231645590085,
+    "2025": -20.897442709549253,
+    "2026": -2.6569089171095794
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 61,
+     "avg_r": -0.3958644495774586
+    },
+    "range": {
+     "trades": 70,
+     "avg_r": -0.3851332114089117
+    },
+    "uptrend": {
+     "trades": 66,
+     "avg_r": -0.15014080969064894
+    }
+   },
+   "exits": {
+    "stop": 145,
+    "target": 52
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 252,
+    "bad_stop": 0,
+    "caps": 290
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "fixed",
+   "regime": "none",
+   "market": "perp",
+   "seed": 3,
+   "trades": 257,
+   "expectancy_r": -0.29531983552965796,
+   "r_std": 1.3771211955834948,
+   "win_rate_pct": 26.848249027237355,
+   "return_pct": -54.82448903956041,
+   "cagr_pct": -14.696273044065311,
+   "max_drawdown_pct": -56.96912225601019,
+   "sharpe": -1.0609262398741113,
+   "after_tax_return_pct": -84.64925155522769,
+   "holdout_12m_pct": -30.09364911490121,
+   "by_year_pct": {
+    "2021": -3.9486017499045345,
+    "2022": -10.567284567857504,
+    "2023": 10.727856855260676,
+    "2024": -16.799452175216743,
+    "2025": -24.435369538864116,
+    "2026": -24.455766036384617
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 108,
+     "avg_r": -0.24556433770644046
+    },
+    "downtrend": {
+     "trades": 68,
+     "avg_r": -0.37690123956731914
+    },
+    "uptrend": {
+     "trades": 81,
+     "avg_r": -0.29317240701541736
+    }
+   },
+   "exits": {
+    "stop": 188,
+    "target": 69
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 255,
+    "bad_stop": 0,
+    "caps": 391
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "fixed",
+   "regime": "none",
+   "market": "perp",
+   "seed": 4,
+   "trades": 207,
+   "expectancy_r": -0.2341366388231273,
+   "r_std": 1.4110214280200766,
+   "win_rate_pct": 28.985507246376812,
+   "return_pct": -41.91306972183811,
+   "cagr_pct": -10.296979806268535,
+   "max_drawdown_pct": -47.79741022163431,
+   "sharpe": -0.6965653889701614,
+   "after_tax_return_pct": -64.97523545197794,
+   "holdout_12m_pct": -12.903737486336752,
+   "by_year_pct": {
+    "2021": -1.4246137704427952,
+    "2022": -8.40165071455976,
+    "2023": -24.99781950121086,
+    "2024": 9.027965950274751,
+    "2025": -12.296784813011207,
+    "2026": -10.299476622545555
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 79,
+     "avg_r": -0.26302182178455974
+    },
+    "downtrend": {
+     "trades": 79,
+     "avg_r": -0.15073697108326536
+    },
+    "uptrend": {
+     "trades": 49,
+     "avg_r": -0.3220273387720237
+    }
+   },
+   "exits": {
+    "target": 60,
+    "stop": 147
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 240,
+    "bad_stop": 0,
+    "caps": 299
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "fixed",
+   "regime": "btc",
+   "market": "spot",
+   "seed": 0,
+   "trades": 16,
+   "expectancy_r": -0.18691924301381968,
+   "r_std": 1.4864180018377604,
+   "win_rate_pct": 31.25,
+   "return_pct": -3.789568224358697,
+   "cagr_pct": -0.7698107266101206,
+   "max_drawdown_pct": -12.077549599875233,
+   "sharpe": -0.2699450712946451,
+   "after_tax_return_pct": -6.068045271352405,
+   "holdout_12m_pct": 0.0,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 0.0,
+    "2023": 0.0,
+    "2024": -8.64542103088719,
+    "2025": 5.315390713113866,
+    "2026": 0.0
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 12,
+     "avg_r": -0.6382793740015479
+    },
+    "range": {
+     "trades": 4,
+     "avg_r": 1.1671611499493648
+    }
+   },
+   "exits": {
+    "target": 5,
+    "stop": 11
+   },
+   "skipped": {
+    "short_on_spot": 65,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 36
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "fixed",
+   "regime": "btc",
+   "market": "spot",
+   "seed": 1,
+   "trades": 12,
+   "expectancy_r": -0.09642530613641455,
+   "r_std": 1.5116316140069184,
+   "win_rate_pct": 33.33333333333333,
+   "return_pct": -0.7282974372668449,
+   "cagr_pct": -0.1461123526169117,
+   "max_drawdown_pct": -8.092827476191381,
+   "sharpe": -0.03339777304940629,
+   "after_tax_return_pct": -3.086407468955854,
+   "holdout_12m_pct": 0.0,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 0.0,
+    "2023": 0.0,
+    "2024": 3.2914728614370503,
+    "2025": -3.891676812563527,
+    "2026": 0.0
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 12,
+     "avg_r": -0.09642530613641455
+    }
+   },
+   "exits": {
+    "stop": 8,
+    "target": 4
+   },
+   "skipped": {
+    "short_on_spot": 78,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 27
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "fixed",
+   "regime": "btc",
+   "market": "spot",
+   "seed": 2,
+   "trades": 32,
+   "expectancy_r": 0.48004478031081543,
+   "r_std": 1.5855592403792076,
+   "win_rate_pct": 53.125,
+   "return_pct": 17.47763327250158,
+   "cagr_pct": 3.274617136482205,
+   "max_drawdown_pct": -7.971024591545605,
+   "sharpe": 0.6024927950233498,
+   "after_tax_return_pct": 7.093439554039076,
+   "holdout_12m_pct": -3.6089353704257476,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 1.2420512971534459,
+    "2023": 3.5949838582811644,
+    "2024": 7.80457795816849,
+    "2025": 7.790762673803031,
+    "2026": -3.6089353704257476
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 32,
+     "avg_r": 0.48004478031081543
+    }
+   },
+   "exits": {
+    "stop": 15,
+    "target": 17
+   },
+   "skipped": {
+    "short_on_spot": 104,
+    "liq_guard": 0,
+    "too_small": 10,
+    "bad_stop": 0,
+    "caps": 62
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "fixed",
+   "regime": "btc",
+   "market": "spot",
+   "seed": 3,
+   "trades": 38,
+   "expectancy_r": -0.8070358430438703,
+   "r_std": 0.9614387960934231,
+   "win_rate_pct": 10.526315789473683,
+   "return_pct": -26.277625295333994,
+   "cagr_pct": -5.916161929869867,
+   "max_drawdown_pct": -28.299708848222338,
+   "sharpe": -0.9883016079814588,
+   "after_tax_return_pct": -28.547143371258752,
+   "holdout_12m_pct": -11.064363955758317,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": -4.310350232728832,
+    "2023": 4.482335606834087,
+    "2024": -17.0883298898323,
+    "2025": 0.0,
+    "2026": -11.064363955758317
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 28,
+     "avg_r": -0.6863519402327407
+    },
+    "range": {
+     "trades": 10,
+     "avg_r": -1.1449507709150328
+    }
+   },
+   "exits": {
+    "stop": 34,
+    "target": 4
+   },
+   "skipped": {
+    "short_on_spot": 91,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 66
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "fixed",
+   "regime": "btc",
+   "market": "spot",
+   "seed": 4,
+   "trades": 32,
+   "expectancy_r": 0.285154226076393,
+   "r_std": 1.5816281500021407,
+   "win_rate_pct": 46.875,
+   "return_pct": 7.194782469467054,
+   "cagr_pct": 1.3995042946966185,
+   "max_drawdown_pct": -8.82324506984312,
+   "sharpe": 0.262096829597677,
+   "after_tax_return_pct": -0.7958433683923942,
+   "holdout_12m_pct": -3.6210063707166618,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 0.0,
+    "2023": 0.7666235922574982,
+    "2024": 2.5768354723666897,
+    "2025": 7.603217230109904,
+    "2026": -3.6210063707166618
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 28,
+     "avg_r": 0.49118606007893917
+    },
+    "range": {
+     "trades": 4,
+     "avg_r": -1.15706861194143
+    }
+   },
+   "exits": {
+    "target": 15,
+    "stop": 17
+   },
+   "skipped": {
+    "short_on_spot": 104,
+    "liq_guard": 0,
+    "too_small": 14,
+    "bad_stop": 0,
+    "caps": 45
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "fixed",
+   "regime": "btc",
+   "market": "perp",
+   "seed": 0,
+   "trades": 30,
+   "expectancy_r": 0.3168333462902656,
+   "r_std": 1.5858267263867987,
+   "win_rate_pct": 46.666666666666664,
+   "return_pct": 10.028836362916604,
+   "cagr_pct": 1.930186890002461,
+   "max_drawdown_pct": -9.155368651698094,
+   "sharpe": 0.3948991618647912,
+   "after_tax_return_pct": 1.9273809011587946,
+   "holdout_12m_pct": 0.0,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 0.1727471762598798,
+    "2023": 5.675681081688477,
+    "2024": 1.0694847073559943,
+    "2025": 2.839943353560681,
+    "2026": 0.0
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 19,
+     "avg_r": 0.6969853150627333
+    },
+    "uptrend": {
+     "trades": 11,
+     "avg_r": -0.33979278158945136
+    }
+   },
+   "exits": {
+    "stop": 16,
+    "target": 14
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 41,
+    "bad_stop": 0,
+    "caps": 45
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "fixed",
+   "regime": "btc",
+   "market": "perp",
+   "seed": 1,
+   "trades": 35,
+   "expectancy_r": 0.114672844750595,
+   "r_std": 1.5403938596349174,
+   "win_rate_pct": 40.0,
+   "return_pct": -0.10533581159559713,
+   "cagr_pct": -0.02107989424313672,
+   "max_drawdown_pct": -11.545778959682115,
+   "sharpe": 0.020392640241666433,
+   "after_tax_return_pct": -6.983410876858197,
+   "holdout_12m_pct": 4.1392376920029506,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": -4.602017675351034,
+    "2023": 0.0,
+    "2024": 5.126738736085068,
+    "2025": -4.3520831721377,
+    "2026": 4.1392376920029506
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 24,
+     "avg_r": 0.1803100962032206
+    },
+    "uptrend": {
+     "trades": 10,
+     "avg_r": 0.07534113878356533
+    },
+    "range": {
+     "trades": 1,
+     "avg_r": -1.0673041304421222
+    }
+   },
+   "exits": {
+    "stop": 21,
+    "target": 14
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 26,
+    "bad_stop": 0,
+    "caps": 56
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "fixed",
+   "regime": "btc",
+   "market": "perp",
+   "seed": 2,
+   "trades": 64,
+   "expectancy_r": 0.22501202865316788,
+   "r_std": 1.5530168679750374,
+   "win_rate_pct": 43.75,
+   "return_pct": 11.943467550587572,
+   "cagr_pct": 2.282548696767961,
+   "max_drawdown_pct": -13.370251795701302,
+   "sharpe": 0.31606173818443545,
+   "after_tax_return_pct": -4.1384182066968265,
+   "holdout_12m_pct": -0.8995226210982588,
+   "by_year_pct": {
+    "2021": 0.7325406202969953,
+    "2022": 11.159043127182745,
+    "2023": -4.270302878527044,
+    "2024": 3.3785480499160414,
+    "2025": 1.9368733414228734,
+    "2026": -0.8995226210982588
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 29,
+     "avg_r": -0.02301266683194705
+    },
+    "uptrend": {
+     "trades": 31,
+     "avg_r": 0.6466915231070479
+    },
+    "range": {
+     "trades": 4,
+     "avg_r": -1.244825011097319
+    }
+   },
+   "exits": {
+    "stop": 36,
+    "target": 28
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 52,
+    "bad_stop": 0,
+    "caps": 96
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "fixed",
+   "regime": "btc",
+   "market": "perp",
+   "seed": 3,
+   "trades": 64,
+   "expectancy_r": -0.7258264899886966,
+   "r_std": 1.0329544243712248,
+   "win_rate_pct": 12.5,
+   "return_pct": -37.11741288251842,
+   "cagr_pct": -8.862162552679752,
+   "max_drawdown_pct": -42.501615236574494,
+   "sharpe": -1.2655501451676738,
+   "after_tax_return_pct": -40.95905454307406,
+   "holdout_12m_pct": -10.568843760590285,
+   "by_year_pct": {
+    "2021": 3.2895257096889674,
+    "2022": 1.558965653976263,
+    "2023": -3.1417452867783857,
+    "2024": -19.549379218375663,
+    "2025": -13.979697724412043,
+    "2026": -10.568843760590285
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 30,
+     "avg_r": -0.5603399963186502
+    },
+    "uptrend": {
+     "trades": 29,
+     "avg_r": -0.9359029611825394
+    },
+    "range": {
+     "trades": 5,
+     "avg_r": -0.5003019190846867
+    }
+   },
+   "exits": {
+    "target": 8,
+    "stop": 56
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 21,
+    "bad_stop": 0,
+    "caps": 110
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "fixed",
+   "regime": "btc",
+   "market": "perp",
+   "seed": 4,
+   "trades": 67,
+   "expectancy_r": -0.26652250934199334,
+   "r_std": 1.4199956018215878,
+   "win_rate_pct": 28.35820895522388,
+   "return_pct": -16.114752070496905,
+   "cagr_pct": -3.453989991722184,
+   "max_drawdown_pct": -27.915774773240333,
+   "sharpe": -0.3651503281149777,
+   "after_tax_return_pct": -25.636432490690115,
+   "holdout_12m_pct": -14.834420538247894,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 4.5430490059299,
+    "2023": -6.917757109935618,
+    "2024": -3.473007111044346,
+    "2025": 4.860206443223469,
+    "2026": -14.834420538247894
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 30,
+     "avg_r": -0.08607047163337386
+    },
+    "uptrend": {
+     "trades": 28,
+     "avg_r": -0.2811592651168433
+    },
+    "range": {
+     "trades": 9,
+     "avg_r": -0.8224927281823022
+    }
+   },
+   "exits": {
+    "stop": 48,
+    "target": 19
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 52,
+    "bad_stop": 0,
+    "caps": 71
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "trail",
+   "regime": "none",
+   "market": "spot",
+   "seed": 0,
+   "trades": 102,
+   "expectancy_r": 0.09940262191338319,
+   "r_std": 1.267429261084385,
+   "win_rate_pct": 40.19607843137255,
+   "return_pct": 8.580533181130544,
+   "cagr_pct": 1.6603733274138666,
+   "max_drawdown_pct": -12.724295366560515,
+   "sharpe": 0.255385759151631,
+   "after_tax_return_pct": -7.360046485543215,
+   "holdout_12m_pct": -3.2815558857650307,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 13.404746612229367,
+    "2023": -0.8711843681525999,
+    "2024": -4.690005088994765,
+    "2025": 4.8932179972977385,
+    "2026": -3.387134256498636
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 70,
+     "avg_r": 0.30389053071598854
+    },
+    "downtrend": {
+     "trades": 20,
+     "avg_r": -0.2858059818156308
+    },
+    "uptrend": {
+     "trades": 12,
+     "avg_r": -0.4514291732201244
+    }
+   },
+   "exits": {
+    "trail": 97,
+    "stop": 3,
+    "reverse": 2
+   },
+   "skipped": {
+    "short_on_spot": 286,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 243
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "trail",
+   "regime": "none",
+   "market": "spot",
+   "seed": 1,
+   "trades": 97,
+   "expectancy_r": -0.09703613163851359,
+   "r_std": 1.1005100318579009,
+   "win_rate_pct": 32.98969072164948,
+   "return_pct": -10.043564845662644,
+   "cagr_pct": -2.0950234271155055,
+   "max_drawdown_pct": -19.160401385409177,
+   "sharpe": -0.272972981841012,
+   "after_tax_return_pct": -19.29534547609645,
+   "holdout_12m_pct": -0.8379774127928119,
+   "by_year_pct": {
+    "2021": -0.4067502560969105,
+    "2022": -14.72180631104212,
+    "2023": 10.41970429386292,
+    "2024": 2.0444434182206983,
+    "2025": -1.6589596390404582,
+    "2026": -4.414151277279332
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 56,
+     "avg_r": -0.0591103005832151
+    },
+    "downtrend": {
+     "trades": 29,
+     "avg_r": -0.32714408939747425
+    },
+    "uptrend": {
+     "trades": 12,
+     "avg_r": 0.2820708880209153
+    }
+   },
+   "exits": {
+    "trail": 83,
+    "stop": 6,
+    "reverse": 8
+   },
+   "skipped": {
+    "short_on_spot": 351,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 215
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "trail",
+   "regime": "none",
+   "market": "spot",
+   "seed": 2,
+   "trades": 105,
+   "expectancy_r": -0.052825709918603095,
+   "r_std": 1.1793537846881885,
+   "win_rate_pct": 40.95238095238095,
+   "return_pct": -5.920882500861735,
+   "cagr_pct": -1.2134818388403135,
+   "max_drawdown_pct": -17.05637226626887,
+   "sharpe": -0.12869699049808944,
+   "after_tax_return_pct": -16.121749921599616,
+   "holdout_12m_pct": -2.5174385744494043,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": -12.058086850184024,
+    "2023": 1.5163642081793771,
+    "2024": 8.369035314012141,
+    "2025": -0.6863284539719405,
+    "2026": -2.0854966664941688
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 41,
+     "avg_r": -0.32718298152848085
+    },
+    "uptrend": {
+     "trades": 28,
+     "avg_r": -0.1274327179572652
+    },
+    "range": {
+     "trades": 36,
+     "avg_r": 0.31766441122271716
+    }
+   },
+   "exits": {
+    "trail": 88,
+    "reverse": 14,
+    "stop": 3
+   },
+   "skipped": {
+    "short_on_spot": 403,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 251
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "trail",
+   "regime": "none",
+   "market": "spot",
+   "seed": 3,
+   "trades": 151,
+   "expectancy_r": -0.1975890767756696,
+   "r_std": 1.17810758184264,
+   "win_rate_pct": 23.841059602649008,
+   "return_pct": -28.609474625481813,
+   "cagr_pct": -6.5191251421997105,
+   "max_drawdown_pct": -29.898960074316243,
+   "sharpe": -0.7104617569940134,
+   "after_tax_return_pct": -42.11818874859756,
+   "holdout_12m_pct": -21.2718797480535,
+   "by_year_pct": {
+    "2021": -4.908339458464994,
+    "2022": -9.368187335283807,
+    "2023": 14.206440411867005,
+    "2024": -1.0307930041603908,
+    "2025": -10.642720157586306,
+    "2026": -17.984326673518137
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 87,
+     "avg_r": -0.20327488175345934
+    },
+    "downtrend": {
+     "trades": 40,
+     "avg_r": -0.181493144280509
+    },
+    "uptrend": {
+     "trades": 24,
+     "avg_r": -0.20380458788978228
+    }
+   },
+   "exits": {
+    "trail": 146,
+    "reverse": 1,
+    "stop": 4
+   },
+   "skipped": {
+    "short_on_spot": 416,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 351
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "trail",
+   "regime": "none",
+   "market": "spot",
+   "seed": 4,
+   "trades": 121,
+   "expectancy_r": -0.011882179357313541,
+   "r_std": 0.8771107424796603,
+   "win_rate_pct": 42.14876033057851,
+   "return_pct": -2.6805630645638456,
+   "cagr_pct": -0.542053907633111,
+   "max_drawdown_pct": -12.075345136085353,
+   "sharpe": -0.02358659823946923,
+   "after_tax_return_pct": -14.780863776551309,
+   "holdout_12m_pct": -4.8440323848396805,
+   "by_year_pct": {
+    "2021": -0.09960346781580087,
+    "2022": -6.746456939381174,
+    "2023": 3.1880928039670353,
+    "2024": 6.493768990659365,
+    "2025": -0.09730108380705538,
+    "2026": -4.8440323848396805
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 44,
+     "avg_r": 0.16948451633578923
+    },
+    "downtrend": {
+     "trades": 53,
+     "avg_r": -0.27065045929177134
+    },
+    "uptrend": {
+     "trades": 24,
+     "avg_r": 0.22705883006059221
+    }
+   },
+   "exits": {
+    "trail": 116,
+    "stop": 1,
+    "reverse": 4
+   },
+   "skipped": {
+    "short_on_spot": 364,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 279
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "trail",
+   "regime": "none",
+   "market": "perp",
+   "seed": 0,
+   "trades": 192,
+   "expectancy_r": 0.07452905983766324,
+   "r_std": 1.2200124702079511,
+   "win_rate_pct": 39.0625,
+   "return_pct": 9.522712310233072,
+   "cagr_pct": 1.8362225366271412,
+   "max_drawdown_pct": -18.99039892936886,
+   "sharpe": 0.22594358080245802,
+   "after_tax_return_pct": -17.924032432762527,
+   "holdout_12m_pct": 1.7730084095314513,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 12.388647388668627,
+    "2023": -8.640128427441685,
+    "2024": 5.662032735854061,
+    "2025": -2.391457440031275,
+    "2026": 3.4235583922535895
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 40,
+     "avg_r": 0.007866721371985274
+    },
+    "uptrend": {
+     "trades": 55,
+     "avg_r": -0.09127883520915941
+    },
+    "range": {
+     "trades": 97,
+     "avg_r": 0.19603346979851236
+    }
+   },
+   "exits": {
+    "trail": 176,
+    "reverse": 8,
+    "stop": 8
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 25,
+    "bad_stop": 0,
+    "caps": 414
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "trail",
+   "regime": "none",
+   "market": "perp",
+   "seed": 1,
+   "trades": 199,
+   "expectancy_r": -0.05290819118922925,
+   "r_std": 0.9961559664553404,
+   "win_rate_pct": 37.185929648241206,
+   "return_pct": -12.011299231582395,
+   "cagr_pct": -2.527220470803182,
+   "max_drawdown_pct": -21.328111553032567,
+   "sharpe": -0.1932382757722295,
+   "after_tax_return_pct": -29.654341074455314,
+   "holdout_12m_pct": 0.12840082944929332,
+   "by_year_pct": {
+    "2021": -0.39028853465792324,
+    "2022": -19.530226993007815,
+    "2023": 5.523282060506407,
+    "2024": 2.0487379567218023,
+    "2025": 1.4781512860789991,
+    "2026": 0.4532451711160901
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 122,
+     "avg_r": -0.10276793670442518
+    },
+    "downtrend": {
+     "trades": 49,
+     "avg_r": 0.06041914616784562
+    },
+    "uptrend": {
+     "trades": 28,
+     "avg_r": -0.03398499753361373
+    }
+   },
+   "exits": {
+    "trail": 175,
+    "stop": 7,
+    "reverse": 17
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 61,
+    "bad_stop": 0,
+    "caps": 400
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "trail",
+   "regime": "none",
+   "market": "perp",
+   "seed": 2,
+   "trades": 224,
+   "expectancy_r": -0.184961465786621,
+   "r_std": 0.8819948325241904,
+   "win_rate_pct": 30.357142857142854,
+   "return_pct": -34.79357737850318,
+   "cagr_pct": -8.198180333192495,
+   "max_drawdown_pct": -41.39895861625955,
+   "sharpe": -0.8190830606551209,
+   "after_tax_return_pct": -46.70885217387633,
+   "holdout_12m_pct": -4.366638997017391,
+   "by_year_pct": {
+    "2021": 0.48839198879933043,
+    "2022": -16.40820916192257,
+    "2023": -6.237742333447461,
+    "2024": 0.8483278965031094,
+    "2025": -14.430735566708297,
+    "2026": -4.060756060452741
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 64,
+     "avg_r": -0.24007722915960028
+    },
+    "range": {
+     "trades": 89,
+     "avg_r": -0.07928973411918284
+    },
+    "uptrend": {
+     "trades": 71,
+     "avg_r": -0.26774139906171
+    }
+   },
+   "exits": {
+    "trail": 199,
+    "reverse": 20,
+    "stop": 5
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 50,
+    "bad_stop": 0,
+    "caps": 485
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "trail",
+   "regime": "none",
+   "market": "perp",
+   "seed": 3,
+   "trades": 276,
+   "expectancy_r": -0.19427757397438483,
+   "r_std": 1.0000286758313648,
+   "win_rate_pct": 26.08695652173913,
+   "return_pct": -43.82828332801125,
+   "cagr_pct": -10.896577126219187,
+   "max_drawdown_pct": -49.00527694349921,
+   "sharpe": -0.885145159838695,
+   "after_tax_return_pct": -65.63866794032057,
+   "holdout_12m_pct": -30.09297795165484,
+   "by_year_pct": {
+    "2021": -2.7607175716490517,
+    "2022": -12.130099699763608,
+    "2023": 21.551715364703682,
+    "2024": -15.51613668205729,
+    "2025": -12.562426766818536,
+    "2026": -26.784528300210177
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 120,
+     "avg_r": -0.15590275833172523
+    },
+    "downtrend": {
+     "trades": 68,
+     "avg_r": -0.313965694680159
+    },
+    "uptrend": {
+     "trades": 88,
+     "avg_r": -0.1541205929417315
+    }
+   },
+   "exits": {
+    "trail": 259,
+    "reverse": 10,
+    "stop": 7
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 40,
+    "bad_stop": 0,
+    "caps": 595
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "trail",
+   "regime": "none",
+   "market": "perp",
+   "seed": 4,
+   "trades": 230,
+   "expectancy_r": -0.12133592298180787,
+   "r_std": 0.9581249132600808,
+   "win_rate_pct": 33.04347826086956,
+   "return_pct": -27.315925601536485,
+   "cagr_pct": -6.18273018619897,
+   "max_drawdown_pct": -30.397953571025997,
+   "sharpe": -0.5215800837376977,
+   "after_tax_return_pct": -43.320627516178256,
+   "holdout_12m_pct": -12.79174450230025,
+   "by_year_pct": {
+    "2021": -0.08217280945013172,
+    "2022": -9.76355046505104,
+    "2023": -4.924644574987836,
+    "2024": -3.350250227277707,
+    "2025": -0.9102985983043377,
+    "2026": -11.464575792071518
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 83,
+     "avg_r": -0.05422155064992522
+    },
+    "downtrend": {
+     "trades": 84,
+     "avg_r": -0.13847593377857526
+    },
+    "uptrend": {
+     "trades": 63,
+     "avg_r": -0.18690309753129675
+    }
+   },
+   "exits": {
+    "trail": 209,
+    "stop": 9,
+    "reverse": 11,
+    "end": 1
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 46,
+    "bad_stop": 0,
+    "caps": 486
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "trail",
+   "regime": "btc",
+   "market": "spot",
+   "seed": 0,
+   "trades": 16,
+   "expectancy_r": 0.13933317017211505,
+   "r_std": 1.3128829347724347,
+   "win_rate_pct": 43.75,
+   "return_pct": 1.8656744350471044,
+   "cagr_pct": 0.37044885063779454,
+   "max_drawdown_pct": -10.402195856494835,
+   "sharpe": 0.12872804843287916,
+   "after_tax_return_pct": -0.6655171251994221,
+   "holdout_12m_pct": 0.0,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 0.0,
+    "2023": 0.0,
+    "2024": -5.369199435517835,
+    "2025": 7.645368978607592,
+    "2026": 0.0
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 12,
+     "avg_r": -0.4514291732201244
+    },
+    "range": {
+     "trades": 4,
+     "avg_r": 1.9116202003488334
+    }
+   },
+   "exits": {
+    "trail": 16
+   },
+   "skipped": {
+    "short_on_spot": 65,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 36
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "trail",
+   "regime": "btc",
+   "market": "spot",
+   "seed": 1,
+   "trades": 12,
+   "expectancy_r": -0.014632149630345056,
+   "r_std": 1.0091178183827267,
+   "win_rate_pct": 33.33333333333333,
+   "return_pct": -0.22039206721350402,
+   "cagr_pct": -0.04412538068907512,
+   "max_drawdown_pct": -5.808200114731178,
+   "sharpe": -0.006789178463347686,
+   "after_tax_return_pct": -1.5077502053760408,
+   "holdout_12m_pct": 0.0,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 0.0,
+    "2023": 0.0,
+    "2024": 2.1585469467925167,
+    "2025": -2.3286735032018946,
+    "2026": 0.0
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 12,
+     "avg_r": -0.014632149630345056
+    }
+   },
+   "exits": {
+    "trail": 12
+   },
+   "skipped": {
+    "short_on_spot": 78,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 27
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "trail",
+   "regime": "btc",
+   "market": "spot",
+   "seed": 2,
+   "trades": 32,
+   "expectancy_r": 0.21338885080340447,
+   "r_std": 1.1240608115824373,
+   "win_rate_pct": 50.0,
+   "return_pct": 6.459932956983949,
+   "cagr_pct": 1.2600717902551573,
+   "max_drawdown_pct": -6.766620039604142,
+   "sharpe": 0.31148451991365184,
+   "after_tax_return_pct": 0.9832271365021643,
+   "holdout_12m_pct": -3.4737729405210027,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": -0.49105955876653784,
+    "2023": -0.9020871534985542,
+    "2024": 8.062444464900075,
+    "2025": 3.499787976279789,
+    "2026": -3.4737729405210027
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 32,
+     "avg_r": 0.21338885080340447
+    }
+   },
+   "exits": {
+    "trail": 31,
+    "stop": 1
+   },
+   "skipped": {
+    "short_on_spot": 104,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 72
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "trail",
+   "regime": "btc",
+   "market": "spot",
+   "seed": 3,
+   "trades": 32,
+   "expectancy_r": -0.2805393618961157,
+   "r_std": 1.061871465732541,
+   "win_rate_pct": 18.75,
+   "return_pct": -8.913806789027989,
+   "cagr_pct": -1.8502881519229741,
+   "max_drawdown_pct": -13.27432719363705,
+   "sharpe": -0.48746367769482063,
+   "after_tax_return_pct": -11.551112584707763,
+   "holdout_12m_pct": -3.664277241859759,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": -3.5376401525617385,
+    "2023": 5.137116491222926,
+    "2024": -8.949985463156462,
+    "2025": 2.3932265230510286,
+    "2026": -3.664277241859759
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 28,
+     "avg_r": -0.18971839032965604
+    },
+    "range": {
+     "trades": 4,
+     "avg_r": -0.9162861628613336
+    }
+   },
+   "exits": {
+    "trail": 28,
+    "stop": 4
+   },
+   "skipped": {
+    "short_on_spot": 91,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 72
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "trail",
+   "regime": "btc",
+   "market": "spot",
+   "seed": 4,
+   "trades": 28,
+   "expectancy_r": 0.08178243442722324,
+   "r_std": 0.7881954896426698,
+   "win_rate_pct": 46.42857142857143,
+   "return_pct": 2.0743747734579765,
+   "cagr_pct": 0.4115500863156152,
+   "max_drawdown_pct": -7.617576240161599,
+   "sharpe": 0.11750938657939375,
+   "after_tax_return_pct": -0.872480155457099,
+   "holdout_12m_pct": -5.954243799337244,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 0.0,
+    "2023": 1.1313212575989384,
+    "2024": 3.901555386526079,
+    "2025": 3.292739414945678,
+    "2026": -5.954243799337244
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 24,
+     "avg_r": 0.22705883006059224
+    },
+    "range": {
+     "trades": 4,
+     "avg_r": -0.7898759393729906
+    }
+   },
+   "exits": {
+    "trail": 28
+   },
+   "skipped": {
+    "short_on_spot": 104,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 63
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "trail",
+   "regime": "btc",
+   "market": "perp",
+   "seed": 0,
+   "trades": 34,
+   "expectancy_r": 0.3436663993357319,
+   "r_std": 1.347135099828693,
+   "win_rate_pct": 47.05882352941176,
+   "return_pct": 10.445884454924869,
+   "cagr_pct": 2.0073543738430955,
+   "max_drawdown_pct": -6.00797478062386,
+   "sharpe": 0.4349832702746666,
+   "after_tax_return_pct": 3.8283191441394067,
+   "holdout_12m_pct": 0.0,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": -3.5796439230841304,
+    "2023": 3.1302324942072746,
+    "2024": 3.089233781053413,
+    "2025": 7.741122986494675,
+    "2026": 0.0
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 19,
+     "avg_r": 0.40547602056782833
+    },
+    "uptrend": {
+     "trades": 15,
+     "avg_r": 0.2653742124417431
+    }
+   },
+   "exits": {
+    "trail": 33,
+    "stop": 1
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 10,
+    "bad_stop": 0,
+    "caps": 72
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "trail",
+   "regime": "btc",
+   "market": "perp",
+   "seed": 1,
+   "trades": 36,
+   "expectancy_r": 0.18172925640859044,
+   "r_std": 1.3374824513110988,
+   "win_rate_pct": 38.88888888888889,
+   "return_pct": 6.496278461717342,
+   "cagr_pct": 1.2669861628147316,
+   "max_drawdown_pct": -8.822674774435283,
+   "sharpe": 0.28525587385817985,
+   "after_tax_return_pct": -0.09342453732309991,
+   "holdout_12m_pct": 6.626676206881155,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": -4.294991726318786,
+    "2023": 0.0,
+    "2024": 7.572406910480178,
+    "2025": -2.9863132973858564,
+    "2026": 6.626676206881155
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 24,
+     "avg_r": 0.3214600128035386
+    },
+    "uptrend": {
+     "trades": 12,
+     "avg_r": -0.09773225638130578
+    }
+   },
+   "exits": {
+    "trail": 35,
+    "stop": 1
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 81
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "trail",
+   "regime": "btc",
+   "market": "perp",
+   "seed": 2,
+   "trades": 65,
+   "expectancy_r": 0.08129901354790282,
+   "r_std": 1.3273654539886097,
+   "win_rate_pct": 35.38461538461539,
+   "return_pct": 3.595147604548865,
+   "cagr_pct": 0.7090369946847863,
+   "max_drawdown_pct": -10.03433964311855,
+   "sharpe": 0.14290425712018737,
+   "after_tax_return_pct": -6.228844806383551,
+   "holdout_12m_pct": -2.6620155785332944,
+   "by_year_pct": {
+    "2021": 0.48839198879933043,
+    "2022": 3.8421505613094764,
+    "2023": 0.7278753189333242,
+    "2024": 5.533925881880775,
+    "2025": -4.05425346114251,
+    "2026": -2.6620155785332944
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 30,
+     "avg_r": -0.13214017503410813
+    },
+    "uptrend": {
+     "trades": 31,
+     "avg_r": 0.41631433277590574
+    },
+    "range": {
+     "trades": 4,
+     "avg_r": -0.9142757961040375
+    }
+   },
+   "exits": {
+    "trail": 65
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 10,
+    "bad_stop": 0,
+    "caps": 136
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "trail",
+   "regime": "btc",
+   "market": "perp",
+   "seed": 3,
+   "trades": 64,
+   "expectancy_r": -0.4571283923802432,
+   "r_std": 0.7397077802862809,
+   "win_rate_pct": 14.0625,
+   "return_pct": -26.2503763609091,
+   "cagr_pct": -5.909206718012472,
+   "max_drawdown_pct": -30.652346325202778,
+   "sharpe": -1.1447005817918354,
+   "after_tax_return_pct": -28.75883050500283,
+   "holdout_12m_pct": -8.659094358878928,
+   "by_year_pct": {
+    "2021": 2.193121769363726,
+    "2022": -0.8460703274086767,
+    "2023": -0.27556343903704095,
+    "2024": -13.067944034807077,
+    "2025": -8.086065734312164,
+    "2026": -8.659094358878928
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 28,
+     "avg_r": -0.3615884240125495
+    },
+    "uptrend": {
+     "trades": 32,
+     "avg_r": -0.5266388712244241
+    },
+    "range": {
+     "trades": 4,
+     "avg_r": -0.569824340200652
+    }
+   },
+   "exits": {
+    "trail": 60,
+    "stop": 4
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 131
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "trail",
+   "regime": "btc",
+   "market": "perp",
+   "seed": 4,
+   "trades": 66,
+   "expectancy_r": -0.15913312352419912,
+   "r_std": 0.7653838128520356,
+   "win_rate_pct": 30.303030303030305,
+   "return_pct": -9.769225630028377,
+   "cagr_pct": -2.0353692809728208,
+   "max_drawdown_pct": -16.650065294918896,
+   "sharpe": -0.2986995230527814,
+   "after_tax_return_pct": -14.017209768717722,
+   "holdout_12m_pct": -9.898150216673617,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 0.6743641376760978,
+    "2023": -0.2532809689530513,
+    "2024": -2.841335550262858,
+    "2025": 2.6412486090634513,
+    "2026": -9.898150216673617
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 31,
+     "avg_r": -0.20970757367109089
+    },
+    "uptrend": {
+     "trades": 28,
+     "avg_r": 0.058468008644978746
+    },
+    "range": {
+     "trades": 7,
+     "avg_r": -0.8055650872646758
+    }
+   },
+   "exits": {
+    "trail": 61,
+    "stop": 4,
+    "end": 1
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 10,
+    "bad_stop": 0,
+    "caps": 114
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "hold28d",
+   "regime": "none",
+   "market": "spot",
+   "seed": 0,
+   "trades": 96,
+   "expectancy_r": -0.04647450715390061,
+   "r_std": 2.0592327862808055,
+   "win_rate_pct": 27.083333333333332,
+   "return_pct": -9.24666230255492,
+   "cagr_pct": -1.92213988942882,
+   "max_drawdown_pct": -40.95358848205258,
+   "sharpe": -0.03649170589690634,
+   "after_tax_return_pct": -25.354825219494504,
+   "holdout_12m_pct": 3.7865924773321957,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": -3.4654772991762006,
+    "2023": -3.1059720240247723,
+    "2024": -17.493831629658096,
+    "2025": 13.045030385878897,
+    "2026": 4.026754378470465
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 64,
+     "avg_r": 0.4633488433048117
+    },
+    "downtrend": {
+     "trades": 20,
+     "avg_r": -1.0267246863734942
+    },
+    "uptrend": {
+     "trades": 12,
+     "avg_r": -1.131782077567711
+    }
+   },
+   "exits": {
+    "time": 29,
+    "stop": 67
+   },
+   "skipped": {
+    "short_on_spot": 254,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 243
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "hold28d",
+   "regime": "none",
+   "market": "spot",
+   "seed": 1,
+   "trades": 91,
+   "expectancy_r": 0.1349427468056817,
+   "r_std": 3.5431379668800056,
+   "win_rate_pct": 21.978021978021978,
+   "return_pct": 3.540584526156443,
+   "cagr_pct": 0.6984242251820039,
+   "max_drawdown_pct": -32.36326627708011,
+   "sharpe": 0.12164976991365843,
+   "after_tax_return_pct": -17.76937518815888,
+   "holdout_12m_pct": -5.709941920773465,
+   "by_year_pct": {
+    "2021": -3.643541860360633,
+    "2022": -15.432707074401453,
+    "2023": 5.730391906202081,
+    "2024": 0.5411411479041783,
+    "2025": 27.451195988893517,
+    "2026": -6.213616680134448
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 53,
+     "avg_r": 0.29834645746528315
+    },
+    "downtrend": {
+     "trades": 26,
+     "avg_r": -0.8603842776389178
+    },
+    "uptrend": {
+     "trades": 12,
+     "avg_r": 1.5697849110224078
+    }
+   },
+   "exits": {
+    "stop": 67,
+    "time": 24
+   },
+   "skipped": {
+    "short_on_spot": 317,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 215
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "hold28d",
+   "regime": "none",
+   "market": "spot",
+   "seed": 2,
+   "trades": 88,
+   "expectancy_r": 0.9313389723639751,
+   "r_std": 6.145351289694998,
+   "win_rate_pct": 25.0,
+   "return_pct": 74.26049087172426,
+   "cagr_pct": 11.750274640968783,
+   "max_drawdown_pct": -27.116793869207033,
+   "sharpe": 0.7155342645696895,
+   "after_tax_return_pct": 26.559369033383362,
+   "holdout_12m_pct": 8.830871111794103,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": -15.66008882797183,
+    "2023": 21.5708338472854,
+    "2024": 59.53169385327837,
+    "2025": -3.169872329855772,
+    "2026": 10.021843445562162
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 35,
+     "avg_r": 0.6014262542951081
+    },
+    "uptrend": {
+     "trades": 22,
+     "avg_r": -0.5777884534075889
+    },
+    "range": {
+     "trades": 31,
+     "avg_r": 2.3748147304086453
+    }
+   },
+   "exits": {
+    "stop": 64,
+    "time": 24
+   },
+   "skipped": {
+    "short_on_spot": 374,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 252
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "hold28d",
+   "regime": "none",
+   "market": "spot",
+   "seed": 3,
+   "trades": 135,
+   "expectancy_r": 0.29620246974077646,
+   "r_std": 4.53003489703394,
+   "win_rate_pct": 21.48148148148148,
+   "return_pct": 14.177994180555832,
+   "cagr_pct": 2.6877376121638763,
+   "max_drawdown_pct": -34.475514686845976,
+   "sharpe": 0.23556249813873695,
+   "after_tax_return_pct": -29.486277903704952,
+   "holdout_12m_pct": -29.187630370581076,
+   "by_year_pct": {
+    "2021": -4.693552538063084,
+    "2022": -27.20514703687972,
+    "2023": 59.23472099429379,
+    "2024": 50.928793805565185,
+    "2025": -7.512321141767764,
+    "2026": -25.96012074291101
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 71,
+     "avg_r": 0.7137187786192958
+    },
+    "downtrend": {
+     "trades": 40,
+     "avg_r": -0.407084507958895
+    },
+    "uptrend": {
+     "trades": 24,
+     "avg_r": 0.23319501880794258
+    }
+   },
+   "exits": {
+    "stop": 103,
+    "time": 32
+   },
+   "skipped": {
+    "short_on_spot": 408,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 351
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "hold28d",
+   "regime": "none",
+   "market": "spot",
+   "seed": 4,
+   "trades": 111,
+   "expectancy_r": 0.7845332076534013,
+   "r_std": 4.607895847653112,
+   "win_rate_pct": 30.630630630630627,
+   "return_pct": 87.8556107980269,
+   "cagr_pct": 13.442251842531693,
+   "max_drawdown_pct": -22.80888632695012,
+   "sharpe": 0.7255829421009657,
+   "after_tax_return_pct": 23.519063023881845,
+   "holdout_12m_pct": -17.282758222762084,
+   "by_year_pct": {
+    "2021": -3.648948025152987,
+    "2022": 9.419546494632126,
+    "2023": 2.572946879819793,
+    "2024": 108.05671940317887,
+    "2025": 0.9397387294964199,
+    "2026": -17.282758222762084
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 42,
+     "avg_r": 2.570730236960285
+    },
+    "downtrend": {
+     "trades": 46,
+     "avg_r": -0.20039104911442182
+    },
+    "uptrend": {
+     "trades": 23,
+     "avg_r": -0.5073693758061311
+    }
+   },
+   "exits": {
+    "stop": 73,
+    "time": 38
+   },
+   "skipped": {
+    "short_on_spot": 348,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 279
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "hold28d",
+   "regime": "none",
+   "market": "perp",
+   "seed": 0,
+   "trades": 155,
+   "expectancy_r": -0.04030091907206594,
+   "r_std": 2.198472028764162,
+   "win_rate_pct": 25.161290322580644,
+   "return_pct": -16.69805666895189,
+   "cagr_pct": -3.588658096006714,
+   "max_drawdown_pct": -42.89361903187181,
+   "sharpe": -0.14478196908723648,
+   "after_tax_return_pct": -41.83387194638053,
+   "holdout_12m_pct": 1.0888656186342605,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": -6.495419169779348,
+    "2023": -19.53183370393905,
+    "2024": -3.209044889682089,
+    "2025": 14.20362006375331,
+    "2026": 0.157504381778506
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 37,
+     "avg_r": -0.48012120020074994
+    },
+    "uptrend": {
+     "trades": 40,
+     "avg_r": 0.40751580055184683
+    },
+    "range": {
+     "trades": 78,
+     "avg_r": -0.061317821420722375
+    }
+   },
+   "exits": {
+    "stop": 113,
+    "time": 42
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 68,
+    "bad_stop": 0,
+    "caps": 358
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "hold28d",
+   "regime": "none",
+   "market": "perp",
+   "seed": 1,
+   "trades": 153,
+   "expectancy_r": 0.08901820758519521,
+   "r_std": 2.5968693456040706,
+   "win_rate_pct": 23.52941176470588,
+   "return_pct": -5.291436335384459,
+   "cagr_pct": -1.0816217887871904,
+   "max_drawdown_pct": -45.192567273925555,
+   "sharpe": 0.018099976613767492,
+   "after_tax_return_pct": -30.61506969762462,
+   "holdout_12m_pct": 34.93983863347396,
+   "by_year_pct": {
+    "2021": -3.6505662541855943,
+    "2022": -17.02117139468047,
+    "2023": -19.999577987142647,
+    "2024": -8.574858237632998,
+    "2025": 20.53803361762645,
+    "2026": 34.36642463728761
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 88,
+     "avg_r": -0.11075224524054127
+    },
+    "downtrend": {
+     "trades": 45,
+     "avg_r": 0.33104787355085924
+    },
+    "uptrend": {
+     "trades": 20,
+     "avg_r": 0.42344145159569174
+    }
+   },
+   "exits": {
+    "stop": 111,
+    "time": 42
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 84,
+    "bad_stop": 0,
+    "caps": 362
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "hold28d",
+   "regime": "none",
+   "market": "perp",
+   "seed": 2,
+   "trades": 173,
+   "expectancy_r": -0.08391943255202827,
+   "r_std": 2.749114268185367,
+   "win_rate_pct": 20.809248554913296,
+   "return_pct": -26.712111193480247,
+   "cagr_pct": -6.027341991204082,
+   "max_drawdown_pct": -38.426122605571756,
+   "sharpe": -0.3092819962795919,
+   "after_tax_return_pct": -54.14856601068319,
+   "holdout_12m_pct": -7.0880223992293985,
+   "by_year_pct": {
+    "2021": 0.48839198879933043,
+    "2022": -11.747737270980386,
+    "2023": -10.700514344545908,
+    "2024": 9.926527749151614,
+    "2025": -12.219101892887297,
+    "2026": -4.095501695872883
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 56,
+     "avg_r": 0.22137301440475404
+    },
+    "range": {
+     "trades": 63,
+     "avg_r": -0.041708339229170485
+    },
+    "uptrend": {
+     "trades": 54,
+     "avg_r": -0.44976528271721067
+    }
+   },
+   "exits": {
+    "stop": 132,
+    "time": 41
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 93,
+    "bad_stop": 0,
+    "caps": 419
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "hold28d",
+   "regime": "none",
+   "market": "perp",
+   "seed": 3,
+   "trades": 228,
+   "expectancy_r": 0.1601915856951556,
+   "r_std": 3.576320111208068,
+   "win_rate_pct": 24.12280701754386,
+   "return_pct": 7.487829125305012,
+   "cagr_pct": 1.4548946198816637,
+   "max_drawdown_pct": -43.076274209642044,
+   "sharpe": 0.17369022570888504,
+   "after_tax_return_pct": -61.841908739738344,
+   "holdout_12m_pct": -35.92837651575326,
+   "by_year_pct": {
+    "2021": -3.494580974710937,
+    "2022": -20.18284783645218,
+    "2023": 51.91416564606217,
+    "2024": 43.9564782725828,
+    "2025": -3.418206888331521,
+    "2026": -33.932691853486716
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 101,
+     "avg_r": 0.42321588355745327
+    },
+    "downtrend": {
+     "trades": 53,
+     "avg_r": -0.5818943598719327
+    },
+    "uptrend": {
+     "trades": 74,
+     "avg_r": 0.33269295097844803
+    }
+   },
+   "exits": {
+    "stop": 167,
+    "time": 61
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 30,
+    "bad_stop": 0,
+    "caps": 580
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "hold28d",
+   "regime": "none",
+   "market": "perp",
+   "seed": 4,
+   "trades": 196,
+   "expectancy_r": 0.9326827179308395,
+   "r_std": 5.895055913852221,
+   "win_rate_pct": 29.081632653061224,
+   "return_pct": 278.8128404028283,
+   "cagr_pct": 30.528717784274086,
+   "max_drawdown_pct": -35.9997156613056,
+   "sharpe": 1.3660164059373525,
+   "after_tax_return_pct": 108.5797697080342,
+   "holdout_12m_pct": 27.211815357061653,
+   "by_year_pct": {
+    "2021": -3.663362512645729,
+    "2022": 24.981655106608393,
+    "2023": -18.83086788522571,
+    "2024": 210.20415158286957,
+    "2025": 6.018201836908199,
+    "2026": 17.860422631493456
+   },
+   "by_regime_r": {
+    "range": {
+     "trades": 71,
+     "avg_r": 1.9525919025419178
+    },
+    "downtrend": {
+     "trades": 72,
+     "avg_r": 0.7380800021459049
+    },
+    "uptrend": {
+     "trades": 53,
+     "avg_r": -0.16924476453842965
+    }
+   },
+   "exits": {
+    "stop": 136,
+    "time": 58,
+    "end": 2
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 89,
+    "bad_stop": 0,
+    "caps": 429
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "hold28d",
+   "regime": "btc",
+   "market": "spot",
+   "seed": 0,
+   "trades": 16,
+   "expectancy_r": 0.20795118031893078,
+   "r_std": 2.636671963367366,
+   "win_rate_pct": 25.0,
+   "return_pct": 1.7375043784827016,
+   "cagr_pct": 0.34517376825495827,
+   "max_drawdown_pct": -17.60197276322482,
+   "sharpe": 0.08533008244758987,
+   "after_tax_return_pct": -2.6757702154721645,
+   "holdout_12m_pct": 0.0,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 0.0,
+    "2023": 0.0,
+    "2024": -12.97341093470019,
+    "2025": 16.90393185713006,
+    "2026": 0.0
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 12,
+     "avg_r": -1.1317820775677108
+    },
+    "range": {
+     "trades": 4,
+     "avg_r": 4.227150953978855
+    }
+   },
+   "exits": {
+    "stop": 12,
+    "time": 4
+   },
+   "skipped": {
+    "short_on_spot": 65,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 36
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "hold28d",
+   "regime": "btc",
+   "market": "spot",
+   "seed": 1,
+   "trades": 12,
+   "expectancy_r": 1.5697849110224074,
+   "r_std": 3.928789080732347,
+   "win_rate_pct": 41.66666666666667,
+   "return_pct": 18.56722072295529,
+   "cagr_pct": 3.465516568302429,
+   "max_drawdown_pct": -12.153843856453898,
+   "sharpe": 0.4990373360818859,
+   "after_tax_return_pct": 10.393350961835644,
+   "holdout_12m_pct": 0.0,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 0.0,
+    "2023": 0.0,
+    "2024": 13.888514207530234,
+    "2025": 4.108146065457863,
+    "2026": 0.0
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 12,
+     "avg_r": 1.5697849110224074
+    }
+   },
+   "exits": {
+    "stop": 7,
+    "time": 5
+   },
+   "skipped": {
+    "short_on_spot": 77,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 27
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "hold28d",
+   "regime": "btc",
+   "market": "spot",
+   "seed": 2,
+   "trades": 29,
+   "expectancy_r": 1.5941895877886172,
+   "r_std": 7.018613492828993,
+   "win_rate_pct": 31.03448275862069,
+   "return_pct": 39.97249910004144,
+   "cagr_pct": 6.958149174872852,
+   "max_drawdown_pct": -19.572594175035825,
+   "sharpe": 0.6393826189715113,
+   "after_tax_return_pct": 21.080502517179625,
+   "holdout_12m_pct": 1.048627069072161,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": -6.794028435869038,
+    "2023": -6.752820204803989,
+    "2024": 59.57629599911303,
+    "2025": -0.12323303618577697,
+    "2026": 1.048627069072161
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 29,
+     "avg_r": 1.5941895877886172
+    }
+   },
+   "exits": {
+    "stop": 20,
+    "time": 9
+   },
+   "skipped": {
+    "short_on_spot": 104,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 72
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "hold28d",
+   "regime": "btc",
+   "market": "spot",
+   "seed": 3,
+   "trades": 32,
+   "expectancy_r": -0.04063448426321059,
+   "r_std": 2.553161858998591,
+   "win_rate_pct": 18.75,
+   "return_pct": -3.247174973714595,
+   "cagr_pct": -0.6581583021150972,
+   "max_drawdown_pct": -18.064992547470997,
+   "sharpe": -0.05348995308985929,
+   "after_tax_return_pct": -11.156738158805133,
+   "holdout_12m_pct": -4.348544579875757,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": -4.197010505934118,
+    "2023": 16.837576157335388,
+    "2024": -9.55780278945565,
+    "2025": -0.08300426971151742,
+    "2026": -4.348544579875757
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 28,
+     "avg_r": 0.10890409020592717
+    },
+    "range": {
+     "trades": 4,
+     "avg_r": -1.087404505547175
+    }
+   },
+   "exits": {
+    "stop": 26,
+    "time": 6
+   },
+   "skipped": {
+    "short_on_spot": 91,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 72
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "hold28d",
+   "regime": "btc",
+   "market": "spot",
+   "seed": 4,
+   "trades": 27,
+   "expectancy_r": -0.5955146763493439,
+   "r_std": 1.6668817820902158,
+   "win_rate_pct": 11.11111111111111,
+   "return_pct": -15.590715460238336,
+   "cagr_pct": -3.3336424516548835,
+   "max_drawdown_pct": -20.719921629532212,
+   "sharpe": -0.3489418715371302,
+   "after_tax_return_pct": -18.508344806931863,
+   "holdout_12m_pct": -11.776967871846,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 0.0,
+    "2023": -8.741035866806435,
+    "2024": -4.811137843360824,
+    "2025": 10.140379587192694,
+    "2026": -11.776967871846
+   },
+   "by_regime_r": {
+    "uptrend": {
+     "trades": 23,
+     "avg_r": -0.5073693758061311
+    },
+    "range": {
+     "trades": 4,
+     "avg_r": -1.1023501544728167
+    }
+   },
+   "exits": {
+    "stop": 24,
+    "time": 3
+   },
+   "skipped": {
+    "short_on_spot": 102,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 63
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "hold28d",
+   "regime": "btc",
+   "market": "perp",
+   "seed": 0,
+   "trades": 32,
+   "expectancy_r": 0.6566915202316096,
+   "r_std": 3.192541049159213,
+   "win_rate_pct": 28.125,
+   "return_pct": 16.560422064060297,
+   "cagr_pct": 3.1128174834973876,
+   "max_drawdown_pct": -22.48937971666325,
+   "sharpe": 0.3878572499916755,
+   "after_tax_return_pct": 3.9102039793195464,
+   "holdout_12m_pct": 0.0,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 6.0206650140564255,
+    "2023": -4.847777900654105,
+    "2024": 0.06622484795990591,
+    "2025": 15.46600416245003,
+    "2026": 0.0
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 17,
+     "avg_r": 0.021790227258799623
+    },
+    "uptrend": {
+     "trades": 15,
+     "avg_r": 1.376246318934128
+    }
+   },
+   "exits": {
+    "stop": 23,
+    "time": 9
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 10,
+    "bad_stop": 0,
+    "caps": 72
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "hold28d",
+   "regime": "btc",
+   "market": "perp",
+   "seed": 1,
+   "trades": 36,
+   "expectancy_r": 1.231059003843904,
+   "r_std": 3.4049166772651454,
+   "win_rate_pct": 38.88888888888889,
+   "return_pct": 47.36070496953393,
+   "cagr_pct": 8.064361097646833,
+   "max_drawdown_pct": -16.6000040795883,
+   "sharpe": 0.8079396806109435,
+   "after_tax_return_pct": 25.484124043440143,
+   "holdout_12m_pct": 40.37512020108649,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": -4.41067703607001,
+    "2023": 0.0,
+    "2024": 9.262118105696038,
+    "2025": 0.5107580524697619,
+    "2026": 40.37512020108649
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 24,
+     "avg_r": 1.335211934983664
+    },
+    "uptrend": {
+     "trades": 12,
+     "avg_r": 1.022753141564384
+    }
+   },
+   "exits": {
+    "stop": 22,
+    "time": 14
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 81
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "hold28d",
+   "regime": "btc",
+   "market": "perp",
+   "seed": 2,
+   "trades": 61,
+   "expectancy_r": 0.4189637312875106,
+   "r_std": 2.786187809285974,
+   "win_rate_pct": 31.147540983606557,
+   "return_pct": 23.5579832070953,
+   "cagr_pct": 4.322387769578473,
+   "max_drawdown_pct": -24.06687990582333,
+   "sharpe": 0.40200205747736817,
+   "after_tax_return_pct": 3.0152323528822853,
+   "holdout_12m_pct": 6.342199937862625,
+   "by_year_pct": {
+    "2021": 0.48839198879933043,
+    "2022": 4.778811175078435,
+    "2023": -6.579143134615684,
+    "2024": 17.218759950743113,
+    "2025": 0.7708305431109785,
+    "2026": 6.342199937862625
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 29,
+     "avg_r": 0.0025433526186432963
+    },
+    "uptrend": {
+     "trades": 28,
+     "avg_r": 1.080928276109783
+    },
+    "range": {
+     "trades": 4,
+     "avg_r": -1.1957403371191084
+    }
+   },
+   "exits": {
+    "stop": 40,
+    "time": 21
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 20,
+    "bad_stop": 0,
+    "caps": 127
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "hold28d",
+   "regime": "btc",
+   "market": "perp",
+   "seed": 3,
+   "trades": 62,
+   "expectancy_r": -0.03443796268411519,
+   "r_std": 2.5567473654698096,
+   "win_rate_pct": 19.35483870967742,
+   "return_pct": -9.063082734288086,
+   "cagr_pct": -1.8824855296823317,
+   "max_drawdown_pct": -28.79381025863755,
+   "sharpe": -0.18380391799450688,
+   "after_tax_return_pct": -23.713383920541457,
+   "holdout_12m_pct": -8.48158243183833,
+   "by_year_pct": {
+    "2021": 2.193121769363726,
+    "2022": 5.598072278463917,
+    "2023": 12.492093424103956,
+    "2024": -7.204459463188795,
+    "2025": -11.792611468063207,
+    "2026": -8.48158243183833
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 28,
+     "avg_r": -0.1628037438494802
+    },
+    "uptrend": {
+     "trades": 31,
+     "avg_r": 0.07668423683170765
+    },
+    "range": {
+     "trades": 3,
+     "avg_r": 0.015379933195789638
+    }
+   },
+   "exits": {
+    "stop": 49,
+    "time": 13
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 0,
+    "bad_stop": 0,
+    "caps": 132
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  },
+  {
+   "strategy": "random_entry",
+   "exit": "hold28d",
+   "regime": "btc",
+   "market": "perp",
+   "seed": 4,
+   "trades": 65,
+   "expectancy_r": 0.17575523281996427,
+   "r_std": 2.8339929355601106,
+   "win_rate_pct": 20.0,
+   "return_pct": 7.1475266178705255,
+   "cagr_pct": 1.3905608732533548,
+   "max_drawdown_pct": -30.606776632953725,
+   "sharpe": 0.17721098591982734,
+   "after_tax_return_pct": -13.739607104943829,
+   "holdout_12m_pct": 4.525193534774896,
+   "by_year_pct": {
+    "2021": 0.0,
+    "2022": 19.606300140626544,
+    "2023": -12.848211454265746,
+    "2024": -8.9093974638611,
+    "2025": 13.602444665568347,
+    "2026": -0.6676894291391844
+   },
+   "by_regime_r": {
+    "downtrend": {
+     "trades": 31,
+     "avg_r": 1.0723498571623309
+    },
+    "uptrend": {
+     "trades": 28,
+     "avg_r": -0.5294372823740048
+    },
+    "range": {
+     "trades": 6,
+     "avg_r": -1.165751922043741
+    }
+   },
+   "exits": {
+    "time": 10,
+    "stop": 52,
+    "end": 3
+   },
+   "skipped": {
+    "short_on_spot": 0,
+    "liq_guard": 0,
+    "too_small": 10,
+    "bad_stop": 0,
+    "caps": 114
+   },
+   "first_t": 1636876800000,
+   "last_t": 1794528000000
+  }
+ ]
+}

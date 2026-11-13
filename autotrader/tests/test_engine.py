@@ -146,3 +146,35 @@ def test_metrics_after_tax_has_no_loss_offset():
     res = run(b, s, cfg(risk_pct=0.5))
     m = compute_metrics(res, b)
     assert m["after_tax_return_pct"] < m["return_pct"]
+
+
+def test_trailing_stop_ratchets_and_locks_in_profit():
+    # rises 100 -> 120, then falls back; trail of 5 should exit near 115, not at the 95 initial stop
+    up = list(range(100, 121))
+    down = list(range(119, 90, -1))
+    b = flat_bars(up + down)
+    s = one_signal(len(b), 0, 1, 5.0)
+    s.trail[0] = 5.0
+    t = run(b, s, cfg())["trades"][0]
+    assert t.reason == "trail"
+    assert 114 <= t.exit <= 116 and t.pnl > 0
+
+
+def test_trail_never_loosens_and_works_for_shorts():
+    p = list(range(100, 80, -1)) + list(range(81, 110))
+    b = flat_bars(p)
+    s = one_signal(len(b), 0, -1, 5.0)
+    s.trail[0] = 4.0
+    t = run(b, s, cfg(market="perp"))["trades"][0]
+    assert t.reason == "trail" and t.exit <= 86 and t.pnl > 0
+
+
+def test_exit_on_reverse_closes_at_next_open_and_can_flip():
+    b = flat_bars([100, 100, 105, 110, 110, 108, 100, 95, 95])
+    s = Signals.empty(len(b))
+    s.side[0], s.stop_dist[0] = 1, 50.0
+    s.side[4], s.stop_dist[4] = -1, 50.0
+    res = run(b, s, cfg(market="perp", exit_on_reverse=True))
+    first, second = res["trades"][:2]
+    assert first.reason == "reverse" and first.exit_i == 5 and first.side == 1
+    assert second.side == -1 and second.entry_i == 5

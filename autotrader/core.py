@@ -47,17 +47,23 @@ class Signals:
     target_dist: absolute price distance of the target (NaN = none)
     leverage:    leverage the strategy wants (clipped by the engine and risk guard)
     max_hold:    exit at close after this many bars (0 = no time stop)
+    trail:       trailing-stop distance (NaN = fixed stop); ratchets from the best price
     """
     side: np.ndarray
     stop_dist: np.ndarray
     target_dist: np.ndarray
     leverage: np.ndarray
     max_hold: np.ndarray
+    trail: np.ndarray = None
+
+    def __post_init__(self):
+        if self.trail is None:
+            self.trail = np.full(len(self.side), np.nan)
 
     @staticmethod
     def empty(n):
         return Signals(np.zeros(n, np.int8), np.full(n, np.nan), np.full(n, np.nan),
-                       np.ones(n), np.zeros(n, np.int64))
+                       np.ones(n), np.zeros(n, np.int64), np.full(n, np.nan))
 
 
 def resample(b, interval):

@@ -20,6 +20,8 @@ from ..strategies import META
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LEADERBOARD = os.path.join(os.path.dirname(HERE), "research", "leaderboard.json")
+TREND_STUDY = os.path.join(os.path.dirname(HERE), "research", "trend_study.json")
+CARDS = os.path.join(HERE, "cards.json")
 SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT"]
 FWD = 10
 
@@ -229,12 +231,32 @@ def write_strategies():
         L.append(f"| {name} | {m['family']} | {r['market']} {r['tf']} | {r['trades']:,} | {r['expectancy_r']:+.2f} | "
                  f"{r['expectancy_r_lower_bound']:+.2f} | {r['null_expectancy_r']:+.2f} | "
                  f"{r['avg_oos_after_tax_pct']:+.1f}% | {'yes' if r['passes'] else 'no'} |")
+    ts = json.load(open(TREND_STUDY)) if os.path.exists(TREND_STUDY) else None
+    if ts:
+        L += ["", "## Portfolio study: trend following on 13 coins", "",
+              f"All {len(ts['symbols'])} coins traded together as one account (max 6 positions, max 4 in one direction),",
+              "4h bars, textbook parameters fixed in advance (nothing tuned), each variant compared with random",
+              "entries that use the same exits. After-tax uses 30% on every winning trade with no loss offset.", "",
+              "| strategy | exit | BTC filter | market | trades | avg R | random avg R | CAGR | max drawdown | after tax | last 12 months |",
+              "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+        for r in sorted(ts["variants"], key=lambda r: -r["expectancy_r"])[:12]:
+            L.append(f"| {r['strategy']} | {r['exit']} | {r['regime']} | {r['market']} | {r['trades']:,} | "
+                     f"{r['expectancy_r']:+.2f} | {r['null_expectancy_r']:+.2f} | {r['cagr_pct']:+.1f}% | "
+                     f"{r['max_drawdown_pct']:.0f}% | {r['after_tax_return_pct']:+.0f}% | {r['holdout_12m_pct']:+.1f}% |")
+        L += ["", f"(Top 12 of {len(ts['variants'])} by average R. BTC buy and hold over the same period: "
+              f"{ts['btc_buy_hold_pct']:+.1f}%.)", "",
+              "**What it shows:** the best-looking variants all use the long hold (`hold28d`), and random entries",
+              "with the same hold did just as well. The positive R came from the exit (a wide stop and a month-long",
+              "hold that rides crypto's big moves), not from the trend signal. And with India's tax applied trade",
+              "by trade, high-turnover strategies can owe more tax than they made.", ""]
     L += ["", "## What the results say", "",
           "- **Nothing passed yet.** That is a normal, useful result: it stops the bot from trading noise.",
           "- **Costs decide most short-timeframe strategies.** On 1h bars the random-entry baseline loses about",
           "  0.2-0.3R a trade purely from fees and slippage, and most strategies land near it.",
-          "- **Trend following on 4h spot came closest** (ema_cross, tsmom): positive average R and positive",
-          "  after tax on several coins, but with too few trades to be sure. That is where research continues.",
+          "- **Trend following looked closest on single coins**, but on a 13-coin portfolio with fixed textbook",
+          "  settings it did not beat random entries that used the same exits (see the portfolio study above).",
+          "- **The exit mattered more than the entry**: wide stops and month-long holds turned random entries",
+          "  positive before tax; India's per-trade tax then erased it.",
           "", "## The strategies", ""]
     for name, m in META.items():
         L += [f"### {name}", "", f"- **Family:** {m['family']}", f"- **Idea:** {m['hypothesis']}", ""]
@@ -242,13 +264,50 @@ def write_strategies():
         fh.write("\n".join(L))
 
 
+def write_cards():
+    """Machine-readable strategy cards for the AI brain: what each strategy is,
+    every measured result, and an honest status."""
+    lb = json.load(open(LEADERBOARD)) if os.path.exists(LEADERBOARD) else {"table": []}
+    ts = json.load(open(TREND_STUDY)) if os.path.exists(TREND_STUDY) else {"variants": []}
+    cards = {}
+    for name, m in META.items():
+        per = [r for r in lb.get("table", []) if r["strategy"] == name]
+        port = [r for r in ts.get("variants", []) if r["strategy"] == name]
+        passed = any(r.get("passes") for r in per + port)
+        best_vs_null = max([r["expectancy_r"] - r.get("null_expectancy_r", 0) for r in per + port], default=None)
+        cards[name] = {
+            "family": m["family"], "hypothesis": m["hypothesis"],
+            "status": "candidate" if passed else ("no_edge" if name != "random_entry" else "null"),
+            "best_edge_over_random_r": best_vs_null,
+            "per_coin_walkforward": [{k: r[k] for k in ("market", "tf", "trades", "expectancy_r",
+                                                         "expectancy_r_lower_bound", "null_expectancy_r",
+                                                         "avg_oos_after_tax_pct", "passes")} for r in per],
+            "portfolio": [{k: r[k] for k in ("exit", "regime", "market", "trades", "expectancy_r", "null_expectancy_r",
+                                              "cagr_pct", "max_drawdown_pct", "after_tax_return_pct",
+                                              "holdout_12m_pct", "by_regime_r", "passes")} for r in port],
+        }
+    doc = {"note": "Measured on Binance history. status=no_edge means: do not trade it on its own; it may still be "
+                   "used as context. Re-generated by python -m autotrader.knowledge.build.",
+           "findings": [
+               "Costs: on 1h bars random entries lose about 0.2-0.3R a trade from fees and slippage alone.",
+               "Candlestick patterns alone moved the expected way about as often as no pattern (about 49-51%).",
+               "Trend signals did not beat random entries with the same exits on a 13-coin portfolio (4h).",
+               "Long holds with wide stops had positive average R, but random entries with the same exit did too.",
+               "India tax (30% per winning trade, no loss offset) can exceed the profit of high-turnover strategies.",
+           ],
+           "cards": cards}
+    with open(CARDS, "w") as fh:
+        json.dump(doc, fh, indent=1, default=float)
+
+
 def main():
+    write_cards()
     data = _data()
     rows, bu, ba = candle_stats(data)
     write_candles(rows, bu, ba)
     write_patterns(pattern_stats(data))
     write_strategies()
-    print("wrote 04-candlesticks.md, 05-chart-patterns.md, 06-strategies.md")
+    print("wrote cards.json, 04-candlesticks.md, 05-chart-patterns.md, 06-strategies.md")
 
 
 if __name__ == "__main__":
