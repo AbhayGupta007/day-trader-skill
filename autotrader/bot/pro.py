@@ -32,7 +32,9 @@ PY = "autotrader/.venv/bin/python"
 DEFAULTS = {"coins": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DOGEUSDT"],
             "min_gap_minutes": 10, "max_sessions_per_day": 48, "default_next_minutes": 60,
             "btc_move_trigger_pct": 1.5, "poll_seconds": 60, "session_timeout_s": 1200, "model": None,
-            "benchmark_daily_tick": True}
+            "benchmark_daily_tick": True,
+            # demo exploration: trade every session to gather experience fast (never applies to live)
+            "explore": True, "explore_risk_pct": 0.5, "explore_max_open": 6, "explore_max_leverage": 5}
 
 TOOLS = "Read,Bash"
 ALLOWED = [
@@ -68,9 +70,10 @@ SCHEMA = {
                 "market": {"type": "string", "enum": ["spot", "perp"]},
                 "side": {"type": ["string", "null"], "enum": ["long", "short", None]},
                 "margin_usdt": NUM_OR_NULL, "leverage": NUM_OR_NULL, "stop": NUM_OR_NULL, "target": NUM_OR_NULL,
-                "strategy": {"type": "string"}, "reason": {"type": "string"}},
+                "strategy": {"type": "string"}, "reason": {"type": "string"},
+                "intent": {"type": "string", "enum": ["conviction", "explore"]}},
             "required": ["type", "symbol", "market", "side", "margin_usdt", "leverage", "stop", "target",
-                         "strategy", "reason"],
+                         "strategy", "reason", "intent"],
             "additionalProperties": False}},
         "watch": {"type": "array", "items": {
             "type": "object",
@@ -268,6 +271,74 @@ def position_key(snap):
 
 # ---------------------------------------------------------------- one session
 
+EXPLORE = """
+
+DEMO EXPLORATION MODE IS ON. This is the demo account and its purpose right now is to gather trading experience
+fast, so learning comes from real outcomes instead of waiting. Rules for this mode:
+- Take AT LEAST ONE new trade every session (unless you already hold {max_open} or more positions). If nothing has
+  a clear edge, take your best idea anyway as an experiment.
+- Mark each opening action's `intent`: "conviction" (you would take it with real money) or "explore" (an experiment
+  to learn whether a setup works). Size explore trades so the loss at the stop is about {risk}% of equity;
+  conviction trades are sized as you judge.
+- Every trade must have a stop on the exchange. Prefer different coins and setups across sessions so we learn more.
+- If you take no trade, the system will place your highest-ranked valid idea as an explore trade at {risk}% risk.
+- next_check_minutes: usually 30 to 120.
+Outcomes are recorded per intent, so explore trades will not count against your conviction record."""
+
+
+def explore_on(cfg, perm, tc):
+    return bool(cfg.get("explore")) and perm.get("account") == "demo" and tc.load_config().get("mode") == "demo"
+
+
+def explore_size(equity, price, stop, risk_pct=0.5, max_lev=5):
+    """Margin and leverage so that hitting the stop loses about risk_pct of equity, with the stop well inside
+    the liquidation distance. Returns (margin_usdt, leverage) or None if the stop is unusable."""
+    dist = abs(price - stop) / price
+    if not 0.001 <= dist <= 0.25:
+        return None
+    notional = min(equity * risk_pct / 100 / dist, equity * 0.5)
+    lev = max(1, min(int(max_lev), int(0.5 / dist)))              # stop within half the liquidation distance
+    lev = min(lev, max(1, -(-int(notional) // max(1, int(equity * 0.1)))))  # use little margin, no extra leverage
+    return round(notional / lev, 2), lev
+
+
+def fallback_trade(ideas, prices, held, equity, cfg):
+    """The best idea that is still valid at the current price, as an explore action (or None)."""
+    for i in sorted(ideas, key=lambda x: -float(x.get("expected_r", -9))):
+        sym = str(i["symbol"]).upper()
+        sym = sym if sym.endswith("USDT") else sym + "USDT"
+        px = prices.get(sym)
+        if not px or sym in held:
+            continue
+        stop, tgt = float(i["stop"]), float(i["target"])
+        ok = (stop < px < tgt) if i["side"] == "long" else (tgt < px < stop)
+        if not ok or abs(tgt - px) < abs(px - stop):              # need at least 1:1 from here
+            continue
+        size = explore_size(equity, px, stop, cfg["explore_risk_pct"], cfg["explore_max_leverage"])
+        if not size:
+            continue
+        return {"type": "open", "symbol": sym, "market": "perp", "side": i["side"], "margin_usdt": size[0],
+                "leverage": size[1], "stop": stop, "target": tgt, "strategy": i.get("setup", ""),
+                "reason": f"exploration fallback: Claude's best idea ({i.get('expected_r', 0):+.2f}R) taken at market",
+                "intent": "explore", "fallback": True}
+    return None
+
+
+def _log_trade(tc, a, r, ideas):
+    try:
+        idea = next((i for i in ideas if str(i["symbol"]).upper().startswith(a["symbol"].upper().replace("USDT", ""))
+                     and i["side"] == a.get("side")), {})
+        with open(os.path.join(pdir(tc), "trades.jsonl"), "a") as fh:
+            fh.write(json.dumps({"ts": tc.now_ms(), "symbol": a["symbol"], "market": a["market"], "side": a.get("side"),
+                                 "intent": a.get("intent", "conviction"), "fallback": bool(a.get("fallback")),
+                                 "margin_usdt": a.get("margin_usdt"), "leverage": a.get("leverage"),
+                                 "stop": a.get("stop"), "target": a.get("target"), "setup": a.get("strategy"),
+                                 "probability": idea.get("probability"), "expected_r": idea.get("expected_r"),
+                                 "did": r.get("did")}) + "\n")
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def run_session(reason="manual", runner=None):
     tc = load_tc()
     event(tc, "session", f"Claude session started: {reason}")
@@ -307,10 +378,14 @@ def run_session(reason="manual", runner=None):
               f"Your lessons so far: {json.dumps([l['lesson'] for l in st['lessons'][-15:]])}\n\n"
               f"Price levels you were watching: {json.dumps(st['watch'])}\n\n"
               "Do your analysis with the tools, then answer with the JSON object only.")
+    perm0 = permission(tc)
+    exploring = explore_on(cfg, perm0, tc)
+    rec["explore"] = exploring
+    system = SYSTEM + (EXPLORE.format(max_open=cfg["explore_max_open"], risk=cfg["explore_risk_pct"]) if exploring else "")
     cmd = ["claude", "-p", "--output-format", "stream-json", "--verbose", "--json-schema", json.dumps(SCHEMA),
            "--tools", TOOLS,
            "--allowedTools", *ALLOWED, "--disallowedTools", *DENIED, "--permission-mode", "dontAsk",
-           "--strict-mcp-config", "--no-session-persistence", "--system-prompt", SYSTEM]
+           "--strict-mcp-config", "--no-session-persistence", "--system-prompt", system]
     if cfg.get("model"):
         cmd += ["--model", cfg["model"]]
     cmd.append(prompt)
@@ -360,6 +435,37 @@ def run_session(reason="manual", runner=None):
         results.append(r)
         event(tc, "order" if r.get("ok") else "error",
               (r.get("did") or "") if r.get("ok") else f"{a['type']} {a['symbol']} failed: {r.get('why')}")
+        if r.get("ok") and a["type"] == "open":
+            _log_trade(tc, a, r, rec["ideas"])
+    # exploration: on demo, a session without a new trade takes Claude's best valid idea
+    opened = any(a["type"] == "open" and r.get("ok") for a, r in zip(ans["actions"], results))
+    if exploring and perm["trading"] and not opened:
+        cur = snapshot()
+        held = {p["symbol"] for p in cur.get("perp", {}).get("positions", [])}
+        if len(held) < cfg["explore_max_open"]:
+            prices = {}
+            for i in rec["ideas"]:
+                sym = str(i["symbol"]).upper()
+                sym = sym if sym.endswith("USDT") else sym + "USDT"
+                try:
+                    prices[sym] = tc.price(sym, "perp")
+                except Exception:  # noqa: BLE001
+                    pass
+            fb = fallback_trade(rec["ideas"], prices, held, cur["equity_usdt"], cfg)
+            if fb is None:
+                event(tc, "explore", "exploration: no idea was valid at the current price, no fallback trade")
+            else:
+                ok, why = guard.check_pro({**fb, "action": "open"},
+                                          {"mode": tc.load_config()["mode"], "equity": cur["equity_usdt"],
+                                           "open_positions": len(held)})
+                r = execute(fb) if ok else {"ok": False, "why": "guard: " + "; ".join(why)}
+                rec["actions"].append(fb)
+                results.append(r)
+                event(tc, "order" if r.get("ok") else "error",
+                      ("exploration fallback: " + (r.get("did") or "")) if r.get("ok")
+                      else f"exploration fallback {fb['symbol']} failed: {r.get('why')}")
+                if r.get("ok"):
+                    _log_trade(tc, fb, r, rec["ideas"])
     rec["results"] = results
     after = snapshot()
     rec["equity_after"] = after["equity_usdt"]
@@ -424,7 +530,8 @@ def _report(tc, rec, st, snap, btc):
         what = (f"{a['type'].upper()} {a['symbol']} {a['market']} {a.get('side') or ''}"
                 + (f" margin {a['margin_usdt']} x{a.get('leverage') or 1}" if a["type"] == "open" else "")
                 + (f" stop {a['stop']}" if a.get("stop") else "") + (f" target {a['target']}" if a.get("target") else ""))
-        L.append(f"- **{what}** [{a.get('strategy', '')}]: {a.get('reason', '')}")
+        tag = f" ({a['intent']}{', placed by the system' if a.get('fallback') else ''})" if a["type"] == "open" and a.get("intent") else ""
+        L.append(f"- **{what}**{tag} [{a.get('strategy', '')}]: {a.get('reason', '')}")
         L.append(f"  - result: {'OK ' + r.get('did', '') if r.get('ok') else ('SUGGESTED (not placed)' if r.get('suggested') else 'FAILED: ' + str(r.get('why')))}"
                  + (f"; {', '.join(r.get('protection', []))}" if r.get("protection") else ""))
     L += ["", "## Trade ideas", ""]

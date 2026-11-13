@@ -35,6 +35,7 @@ a{color:var(--accent)}
   <h1>Trading Desk</h1>
   <span id="acct" class="pill">DEMO</span>
   <span id="perm" class="pill off">TRADING OFF</span>
+  <span id="explore" class="pill" style="display:none" title="Demo exploration: Claude trades every session (small size) to learn faster">EXPLORING</span>
   <button id="toggle" class="primary">Grant trading permission</button>
   <button id="switchAcct">Switch to LIVE</button>
   <button id="runNow">Ask Claude now</button>
@@ -102,6 +103,7 @@ function renderHeader(d) {
   const p = d.permission;
   $("acct").textContent = p.account.toUpperCase(); $("acct").className = "pill " + (p.account === "live" ? "live" : "");
   $("perm").textContent = p.trading ? "TRADING ON" : "TRADING OFF (suggestions only)"; $("perm").className = "pill " + (p.trading ? "on" : "off");
+  $("explore").style.display = d.explore ? "" : "none";
   $("toggle").textContent = p.trading ? "Revoke trading permission" : "Grant trading permission";
   $("switchAcct").textContent = p.account === "live" ? "Switch to DEMO" : "Switch to LIVE";
   const c = d.claude || {};
@@ -262,7 +264,7 @@ function renderLearning(d) {
 function renderSessions(d) {
   $("sessions").innerHTML = `<table><tr><th>When</th><th>Why</th><th>Decision</th><th>Looked at</th></tr>` + (d.sessions || []).map(s => `<tr>
     <td class="small" style="white-space:nowrap">${when(s.ts)}</td><td class="small">${esc(s.reason)}</td>
-    <td class="small">${(s.actions || []).map(a => esc(a.type + " " + a.symbol + " " + (a.side || ""))).join(", ") || "no trade"}
+    <td class="small">${(s.actions || []).map(a => esc(a.type + " " + a.symbol + " " + (a.side || "")) + (a.intent && a.type === "open" ? ` <span class="tag">${esc(a.intent)}${a.fallback ? " (auto)" : ""}</span>` : "")).join(", ") || "no trade"}
       ${(s.ideas || []).length ? `<div class="muted">ideas: ${s.ideas.map(i => esc(i.symbol.replace("USDT", "") + " " + i.side + " " + (i.expected_r >= 0 ? "+" : "") + i.expected_r.toFixed(2) + "R" + (i.taken ? " (taken)" : ""))).join(", ")}</div>` : ""}
       <div class="muted">${esc((s.summary || "").slice(0, 220))}</div></td>
     <td class="small">${(s.tools || []).map(t => esc(t.tool)).join(", ")}</td></tr>`).join("") + "</table>";
