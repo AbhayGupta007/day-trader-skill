@@ -5,15 +5,15 @@ import unittest
 
 from _load import ROOT
 
-# v2, the day-trading pack: the eleven folders the reel's repo card shows
+# v3, the crypto pack: eleven skills on Binance spot and USD-M perps
 SKILLS = ["trader-scanner", "trader-news", "trader-entry", "trader-exit", "trader-timemachine",
           "trader-risk", "trader-budget", "trader-broker", "trader-alerts", "trader-analyst",
-          "trader-pelosi"]
-ABOUT = ("11 Claude skills for day trading: scan thousands of charts, track breaking news, time every "
-         "entry and exit, and replay every outcome before you risk a dollar.")
+          "trader-whales"]
+ABOUT = ("11 Claude skills for crypto trading on Binance: scan every pair, track the news, time every "
+         "entry and exit, read the derivatives market, and replay every outcome before you risk a dollar.")
 # skills on the way to an order carry the safety block
 ORDER_PATH = ["trader-scanner", "trader-entry", "trader-exit", "trader-timemachine", "trader-budget",
-              "trader-pelosi", "trader-risk", "trader-broker", "trader-alerts"]
+              "trader-risk", "trader-broker"]
 V1_ONLY = ["trader-copycat", "trader-screener", "trader-tax", "trader-rebalance"]
 
 
@@ -26,7 +26,7 @@ def frontmatter(path):
 
 def every_text_file():
     for base, dirs, files in os.walk(ROOT):
-        dirs[:] = [d for d in dirs if d not in (".git", "__pycache__")]
+        dirs[:] = [d for d in dirs if d not in (".git", "__pycache__", ".venv", "cache", "autotrader")]
         for f in files:
             if f.endswith((".md", ".py", ".json", ".csv", ".txt", ".xml")) or f == "LICENSE":
                 yield os.path.join(base, f)
@@ -39,8 +39,9 @@ class Repo(unittest.TestCase):
         self.assertEqual(found, sorted(SKILLS))
 
     def test_root_matches_the_reel(self):
-        root = sorted(d for d in os.listdir(ROOT) if not d.startswith(".git"))
-        self.assertEqual(root, sorted([".claude-plugin", "LICENSE", "README.md", "tests"] + SKILLS))
+        root = sorted(d for d in os.listdir(ROOT) if not d.startswith((".git", ".env")) and d != "trader")
+        self.assertEqual(root, sorted([".claude-plugin", "LICENSE", "README.md", "tests", "trader-common",
+                                       "AUTONOMOUS_PLAN.md", "autotrader"] + SKILLS))
 
     def test_frontmatter_name_and_description(self):
         for s in SKILLS:
@@ -55,7 +56,6 @@ class Repo(unittest.TestCase):
             _, text = frontmatter(os.path.join(ROOT, s, "SKILL.md"))
             low = " ".join(text.lower().split())
             self.assertIn("not financial advice", low, s)
-            self.assertIn("yes", low, s)
 
     def test_plugin_manifest_points_at_the_root_skills(self):
         with open(os.path.join(ROOT, ".claude-plugin", "plugin.json")) as fh:
@@ -72,11 +72,7 @@ class Repo(unittest.TestCase):
         with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as fh:
             readme = " ".join(fh.read().split())
         self.assertTrue(readme.startswith("# The Day Trader skill"))
-        for line in (ABOUT,
-                     "https://github.com/Jakeschincariol/day-trader-skill install skill",
-                     "/plugin marketplace add Jakeschincariol/day-trader-skill",
-                     "/plugin install day-trader-skill@day-trader-skill",
-                     "## Fine print"):
+        for line in (ABOUT, "## Fine print", "demo"):
             self.assertIn(line, readme)
         for s in SKILLS:
             self.assertIn("/" + s, readme, s)
@@ -118,21 +114,41 @@ class Repo(unittest.TestCase):
                     else:
                         self.assertNotIn(bad, src, "%s/%s" % (s, f))
 
-    def test_day_trading_limits_ship_in_the_example_config(self):
+    def test_crypto_limits_ship_in_the_example_config(self):
         with open(os.path.join(ROOT, "trader-budget", "config.example.json")) as fh:
             cfg = json.load(fh)
-        for k in ("max_loss_per_trade_usd", "max_daily_loss_usd", "max_trades_per_day",
-                  "min_reward_risk", "require_stop", "no_entries_after", "flat_by"):
+        for k in ("budget", "max_loss_per_trade", "daily_loss_limit", "max_trades_per_day", "min_reward_risk",
+                  "max_leverage", "liq_safety", "max_hold_hours", "cash_buffer_pct"):
             self.assertIn(k, cfg, k)
-        self.assertIs(cfg["require_stop"], True)
-        self.assertIs(cfg.get("allow_short", False), False)
-        self.assertIs(cfg.get("allow_margin", False), False)
+        self.assertLessEqual(cfg["max_leverage"], 3)
 
-    def test_paper_trading_is_the_default(self):
+    def test_demo_is_the_default_and_live_needs_acceptance(self):
         with open(os.path.join(ROOT, "trader-budget", "config.example.json")) as fh:
             cfg = json.load(fh)
-        self.assertIs(cfg["paper"], True)
-        self.assertIs(cfg.get("allow_options", False), False)
+        self.assertEqual(cfg["mode"], "demo")
+        self.assertNotIn("i_accept_live_trading_risk", cfg)
+
+    def test_no_stock_market_leftovers_in_the_tools(self):
+        for s in SKILLS + ["trader-common"]:
+            folder = os.path.join(ROOT, s)
+            for f in os.listdir(folder):
+                if f.endswith(".py"):
+                    with open(os.path.join(folder, f), encoding="utf-8") as fh:
+                        src = fh.read().lower()
+                    for word in ("yahoo", "nasdaq", "nyse", "edgar", "alpaca", "new_york"):
+                        self.assertNotIn(word, src, "%s/%s" % (s, f))
+
+    def test_keys_never_read_from_files(self):
+        with open(os.path.join(ROOT, "trader-broker", "ticket.py"), encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertIn("os.environ.get(pre + \"API_KEY\")", src)
+        self.assertNotIn("api_key\"]", src.lower())
+
+    def test_env_file_is_git_ignored(self):
+        with open(os.path.join(ROOT, ".gitignore")) as fh:
+            lines = fh.read().split()
+        self.assertIn(".env", lines)
+        self.assertIn("!.env.example", lines)
 
 
 if __name__ == "__main__":

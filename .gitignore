@@ -1,0 +1,10 @@
+# secrets: never commit
+.env
+.env.*
+!.env.example
+
+# your trading state (orders, fills, P&L)
+trader/
+
+__pycache__/
+*.pyc

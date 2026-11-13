@@ -1,0 +1,5 @@
+.venv/
+data/cache/
+results.db
+__pycache__/
+*.pyc

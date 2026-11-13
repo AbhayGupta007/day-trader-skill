@@ -1,212 +1,105 @@
 ---
 name: trader-broker
 description: >-
-  Order Executor. Sends approved orders to your broker, paper trading by
-  default, never without your yes. Shows each order as a plain ticket (a
-  bracket shows its stop-loss, take-profit and the max loss at the stop)
-  plus the exact JSON for Alpaca's place_stock_order, records your yes word
-  for word, then Claude's own Allow once / Deny card asks again. Builds the
-  sell ticket that closes a day trade by your flat-by time, records fills,
-  and logs each trade's max loss so trader-risk can hold the daily limit.
-  Covers setting up Alpaca's official MCP server in Claude Desktop (paper by
-  default, keys in env vars, never in chat), the Interactive Brokers
-  connector, and setting order tools to "Needs approval". Use when the user
-  says "place the order", "buy it", "execute", "send it to my broker",
-  "close my position", "flatten", "get me out", "connect Alpaca", "set up
-  paper trading", or after /trader-risk passes.
+  Order Executor for crypto. Sends approved orders to Binance, on the Demo
+  Trading account by default, never without your yes. Shows each order as a
+  plain ticket (side, size, stop-loss, take-profit, loss at the stop, and for
+  perps leverage, margin and estimated liquidation) plus the exact Binance
+  requests, records your yes word for word, then Claude Code's own
+  permission prompt asks again before the command runs. Places spot entries
+  with a stop/target OCO, and perp entries in isolated margin with
+  STOP_MARKET and TAKE_PROFIT_MARKET conditional orders. Can flatten a
+  position, show open orders and positions, check your API keys, and record
+  P&L so trader-risk can hold the daily loss limit. Keys only from
+  environment variables. Use when the user says "place the order", "buy it",
+  "short it", "execute", "send it to Binance", "close my position",
+  "flatten", "get me out", "connect Binance", "set up demo trading", or
+  after /trader-risk passes.
 argument-hint: "[order number]"
 ---
 
 # trader-broker
 
-The Order Executor is the only skill in this pack that can lead to a real
-order, so it is the strictest. An order reaches the market only after three
-separate gates, every time, for every order:
+The only skill in this pack that can move money, so it is the strictest. An
+order reaches Binance only after three separate gates, every time:
 
 1. **trader-risk passed this exact order today** (matched by fingerprint).
-2. **The user typed an explicit yes for this one order** in the chat.
-3. **The user clicked Allow once** on Claude's own permission card, which
-   appears because the order tool is set to "Needs approval".
+2. **The user typed an explicit yes for this one order** in the chat, and it
+   was recorded with `approve` in the last 15 minutes.
+3. **The user allowed the `ticket.py place` command** in Claude Code's own
+   permission prompt.
 
-Two yeses from the user, one PASS from the rules. No yes, no order.
+Never add `ticket.py place` or `ticket.py flatten` to an allow list, and never
+run `place` in the same breath as `approve`: show the ticket, wait for the
+user's words, record them, then place.
 
 `${CLAUDE_SKILL_DIR}` below is this skill's folder (where this SKILL.md lives).
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/ticket.py" show                     # every ticket, READY or not
+python3 "${CLAUDE_SKILL_DIR}/ticket.py" show                        # tickets, READY or not
 python3 "${CLAUDE_SKILL_DIR}/ticket.py" approve --index 1 --reply "yes"
-python3 "${CLAUDE_SKILL_DIR}/ticket.py" result --index 1 --status placed --broker-id ID --filled-qty 8 --filled-price 364.20
-python3 "${CLAUDE_SKILL_DIR}/ticket.py" fill --symbol TSLA --side sell --qty 8 --price 370.04
-python3 "${CLAUDE_SKILL_DIR}/ticket.py" flatten --symbol TSLA --qty 8
+python3 "${CLAUDE_SKILL_DIR}/ticket.py" place --index 1
+python3 "${CLAUDE_SKILL_DIR}/ticket.py" protect --index 1           # spot limit entry filled -> place its OCO
+python3 "${CLAUDE_SKILL_DIR}/ticket.py" status --market perp
+python3 "${CLAUDE_SKILL_DIR}/ticket.py" flatten --symbol SOL --market perp --reply "yes"
+python3 "${CLAUDE_SKILL_DIR}/ticket.py" closed --symbol SOL --pnl -9.12
+python3 "${CLAUDE_SKILL_DIR}/ticket.py" sync                        # perps: today's realised P&L from Binance
+python3 "${CLAUDE_SKILL_DIR}/ticket.py" account --write             # check keys, cash -> trader/portfolio.json
 python3 "${CLAUDE_SKILL_DIR}/ticket.py" log
 ```
-
-`ticket.py` never talks to a broker. It renders tickets, checks that a reply
-is a real yes for that order, builds the flatten ticket, and keeps the log in
-`trader/state/broker.json`. `--now "2026-10-19 10:15"` pins the clock (New York time).
 
 ## What it reads and writes
 
 | file | what |
 | --- | --- |
-| `trader/orders.json` | the proposed orders (trader-budget writes it; `flatten` replaces it) |
-| `trader/state/risk.json` | trader-risk's verdicts; only a PASS from today is READY |
-| `trader/state/broker.json` | every yes, no, placed, failed and filled, with each entry's max loss |
-| `trader/portfolio.json` | cash and shares, updated by `fill` and by `result --filled-qty` |
-| `trader/plan.json` | the flat-by time for `flatten` |
+| `trader/orders.json` | the proposed orders and their exact Binance requests (trader-budget) |
+| `trader/state/risk.json` | trader-risk's verdicts; only today's PASS for the same fingerprint is READY |
+| `trader/state/broker.json` | every yes, no, placed, failed, protected, flattened and closed, with max loss and P&L |
+| `trader/portfolio.json` | cash from `account --write` |
+| `trader/config.json` | `mode` (demo/live), `market`, optional host overrides |
 
-## Setup A: Alpaca (official MCP server, Claude Desktop)
+## Setup: Binance Demo Trading (paper)
 
-Alpaca's own server is github.com/alpacahq/alpaca-mcp-server (MIT). It runs on
-the user's computer inside Claude Desktop. It is not in Claude's connector
-directory. It trades on a **paper** account unless told otherwise. Checked
-against its source on 2026-10-20 (version 2.4.0).
+1. Log in to Binance and switch to **Demo Trading**. Create an API key there
+   (demo keys are separate from real ones and only work on the demo hosts).
+2. Put the keys in the `.env` file at the pack's root (copy `.env.example`;
+   `.env` is git-ignored and readable only by you):
+   ```bash
+   BINANCE_DEMO_API_KEY=...
+   BINANCE_DEMO_API_SECRET=...
+   ```
+   `ticket.py` loads it by itself (only `BINANCE_*` lines; variables already
+   exported in your shell win). Never paste keys into the chat.
+3. Check: `ticket.py account` (spot) and `ticket.py account --market perp`.
 
-1. The user makes an Alpaca account and creates **paper trading** API keys in
-   the Alpaca dashboard. Paper keys are separate from live keys.
-2. The user installs `uv` (it provides `uvx`), from docs.astral.sh/uv.
-3. In Claude Desktop: Settings > Developer > Edit Config. That opens
-   `claude_desktop_config.json` (macOS: `~/Library/Application Support/Claude/`,
-   Windows: `%APPDATA%\Claude\`). The user adds this block (also in
-   `claude_desktop_config.example.json` here) and types their own keys into the file:
+Hosts: spot `https://demo-api.binance.com`, USDⓈ-M futures
+`https://demo-fapi.binance.com`. Override with `demo_spot_host` /
+`demo_perp_host` in `trader/config.json` if Binance changes them.
 
-```json
-{
-  "mcpServers": {
-    "alpaca": {
-      "command": "uvx",
-      "args": ["alpaca-mcp-server"],
-      "env": {
-        "ALPACA_API_KEY": "paste your paper key here, in this file only",
-        "ALPACA_SECRET_KEY": "paste your paper secret here, in this file only",
-        "ALPACA_PAPER_TRADE": "true",
-        "ALPACA_TOOLSETS": "account,trading,stock-data"
-      }
-    }
-  }
-}
-```
+Demo fills come from a demo order book: fills and slippage are kinder than
+real ones. Demo proves the plumbing works, not that a strategy makes money.
 
-   The `env` block hands the keys to the server as environment variables.
-   **Keys never go in the chat.** Never ask for them, never read this file
-   back into the conversation, and if the user pastes a key anyway, tell them
-   to delete that message and make new keys in the Alpaca dashboard.
-   `ALPACA_PAPER_TRADE` is already true by default; writing it makes it
-   visible. `ALPACA_TOOLSETS` is optional and hides the tools they do not need.
-4. Restart Claude Desktop.
-5. **Set the tool permissions.** Customize > Connectors (Settings > Connectors
-   in older versions), open alpaca, and for each tool pick Always allow, Needs
-   approval or Blocked:
-   - `place_stock_order`: **Needs approval**. Never Always allow.
-   - every other tool that places, changes, cancels or closes anything
-     (`cancel_order_by_id`, `replace_order_by_id`, `close_position`,
-     `update_account_config`): Needs approval.
-   - `place_option_order`, `place_crypto_order`, `close_all_positions`,
-     `cancel_all_orders`, `exercise_options_position`,
-     `do_not_exercise_options_position`: **Blocked** unless the user has a
-     reason and says so.
-   - read-only tools (`get_account_info`, `get_all_positions`, `get_open_position`,
-     `get_orders`, `get_clock`, `get_stock_snapshot`, `get_stock_latest_quote`):
-     Always allow is fine.
-6. Check it: ask Claude for the Alpaca account info (read only) and confirm
-   in the Alpaca dashboard that it is the paper account.
+## Going live (only by your own decision)
 
-In Claude Code instead of Claude Desktop, keep the order tool on ask in
-`.claude/settings.json`: `"permissions": {"ask": ["mcp__alpaca__place_stock_order"]}`,
-and never put an order tool in `allow`.
+1. Create a live API key with **trading only, withdrawals disabled, and an IP
+   whitelist** for your machine. `account` warns if the key can withdraw.
+2. Fill `BINANCE_API_KEY` and `BINANCE_API_SECRET` in `.env`.
+3. In `trader/config.json`: `"mode": "live"` and
+   `"i_accept_live_trading_risk": true`. Without both, nothing goes live.
 
-**Bracket orders on Alpaca.** `place_stock_order` takes
-`take_profit_limit_price` and `stop_loss_stop_price` (and an optional
-`stop_loss_limit_price`). When either is there, the server sets
-`order_class` to "bracket" by itself; trader-budget writes it anyway so the
-ticket shows it. A bracket is whole shares only, with `time_in_force` day or
-gtc. After the entry fills, the stop-loss and the take-profit wait at the
-broker as two orders that cancel each other. They are day orders too, so they
-end at the close: one more reason to be flat by then.
+## How orders are sent
 
-## Setup B: Interactive Brokers (connector in Claude's directory)
+| market | sequence |
+| --- | --- |
+| spot | entry (`/api/v3/order`); once FILLED, an OCO (`/api/v3/orderList/oco`): LIMIT_MAKER target above, STOP_LOSS below, for the quantity actually received after fees. A limit entry that is still resting needs `protect` after it fills |
+| perp | ISOLATED margin, leverage, entry (`/fapi/v1/order`), then STOP_MARKET and TAKE_PROFIT_MARKET via `/fapi/v1/algoOrder` (`algoType=CONDITIONAL`, `closePosition=true`, mark price) |
 
-Interactive Brokers publishes a verified connector: claude.ai/directory/interactive-brokers
-(connector URL `https://api.ibkr.com/v1/api/mcp`). Add it from Customize >
-Connectors > Browse connectors and sign in to IBKR there, not in the chat.
-Its listing says Claude can draft trade instructions that are sent to the
-user's IBKR account for their review and approval, and that Claude never
-submits orders directly to the market. So with IBKR the final yes happens in
-IBKR as well. Set `"broker": "ibkr"` in `trader/config.json`. Set its tools
-that draft orders to Needs approval too.
-
-## Steps: the entry
-
-1. `ticket.py show`. Only READY tickets go to the user. A ticket that is NOT
-   READY or BLOCKED goes back to `/trader-risk`.
-2. Show ONE ticket and ask: "Place this order? Reply yes or no." One order
-   per question. Never offer "yes to all".
-3. Run `ticket.py approve --index N --reply "<the user's reply, word for word>"`.
-   If it prints "Not recorded", the reply was not an explicit yes for this
-   order (for example "sure", "yes to all", or a yes that names a different
-   stock or amount). Ask again. Never turn a reply into a yes yourself.
-4. Only after "Recorded your yes", call `place_stock_order` with exactly the
-   JSON the ticket printed. Claude's card appears: Allow once or Deny.
-5. Record what happened: `ticket.py result --index N --status placed
-   --broker-id <id> --filled-qty Q --filled-price P` (the fill from the
-   response or `get_open_position`), or `--status denied`, or `--status failed`
-   with `--note`. A failed order is not retried without a new check and a new yes.
-   The log keeps the entry's max loss for trader-risk's daily limit.
-
-## Steps: while it is open, and out by the close
-
-- trader-alerts watches the stop, the target and the flat-by time
-  (`alerts.py add --from-plan`). The bracket's own orders do the stopping.
-- When the stop-loss or the take-profit fills, record it:
-  `ticket.py fill --symbol TSLA --side sell --qty 8 --price 358.32`.
-- By `flat_by` (15:55 New York), anything still open gets closed:
-  1. Ask Alpaca how many shares are held: `get_open_position` (read only).
-  2. `ticket.py flatten --symbol TSLA --qty 8` writes a market sell for those
-     shares to `trader/orders.json`.
-  3. `/trader-risk`. A sell that only closes what the user holds is never
-     blocked by the daily limits or the entry window.
-  4. `ticket.py show`, then the user's yes for that one order, as above.
-  5. The bracket's stop-loss and take-profit still hold those shares, so
-     Alpaca rejects a new sell until they are canceled: `get_orders` (status
-     open, nested true) shows them; `cancel_order_by_id` each one (Needs
-     approval). Then `place_stock_order` with the ticket, then `result`.
-
-## Example: the reel
-
-```
-ORDER 1 of 1, PAPER account, Alpaca
-  BUY 8 TSLA, market, good for today
-  stop-loss 358.32
-  take-profit 370.04
-  max loss about $46.88 if the stop fills at 358.32 (it can fill worse in a fast market)
-  why: opening-range breakout on TSLA: 8 shares, bound by your $50 max loss per trade (8 x 5.86 = $46.88 at the stop)
-  READY: trader-risk PASS, waiting for your yes
-  Claude will call place_stock_order with exactly:
-    {"symbol": "TSLA", "side": "buy", "qty": "8", "type": "market", "time_in_force": "day",
-     "order_class": "bracket", "take_profit_limit_price": "370.04", "stop_loss_stop_price": "358.32"}
-```
-
-The user replies "yes". Claude records it, calls `place_stock_order`, and the
-card reads "Claude wants to use Place stock order" with that JSON and two
-buttons: Allow once, Deny. Allow once sends it to the paper account. The
-`why` and the plan stay in the file; they are never sent.
-
-## What it never does
-
-- Never places an order without all three gates, and never two orders on one yes.
-- Never places orders from a scheduled or background task: nobody is there to say yes.
-- Never asks for, reads, stores or repeats API keys or passwords.
-- Never switches `ALPACA_PAPER_TRADE` or `"paper"` to live. The user does that themselves.
-- Never calls `close_all_positions`, `cancel_all_orders`, option or crypto order tools on its own.
-- Never promises a fill price: a market order and a stop fill at whatever the market gives.
+If a stop fails to go on after the entry filled, the tool says so loudly.
+Fix it at once with `protect` or `flatten`. A position without a stop is the
+one situation this pack must never leave you in.
 
 ## Safety
 
-- Education and tooling, not financial advice. A PASS is a rules check, not a recommendation.
-- Paper trading by default (`"paper": true`). Going live is the user's own decision, in their own config.
-- Nothing in this pack places an order except trader-broker, and only when all three hold: trader-risk
-  passed that exact order today, the user typed an explicit yes for that one order in the chat, and the
-  user clicked Allow once on Claude's own card because the order tool is set to "Needs approval"
-  (Customize > Connectors > tool permissions). Never set an order tool to "Always allow".
-- No options, margin, short selling or leverage unless the config allows it and the user confirms.
-- Broker keys live in environment variables or the Claude Desktop config, never in the chat.
+- Education and tooling, not financial advice.
+- Keys only in the git-ignored `.env` or your shell: never in chat, logs or commits. Demo by default.
+- Getting out (`flatten`) still needs the user's yes, but no day limit can block it.
