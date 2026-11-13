@@ -1,0 +1,228 @@
+"""The dashboard's engine: keeps a live picture of the market and the account,
+and runs the watcher that wakes Claude.
+
+Threads:
+  overview  refreshes market data with the skills on staggered intervals
+            (prices 1 min, account 1 min, whales 5 min, news/analyst 15 min,
+            scanner 30 min, regime 30 min, position charts 15 min, equity 15 min)
+  watcher   checks Claude's wake-up triggers every minute (pro.triggers) and runs
+            a session when one fires; sessions follow the permission switch
+"""
+
+import json
+import os
+import threading
+import time
+
+from ..bot import pro
+from ..bot.chart import render
+from ..bot.pro_exec import execute, snapshot
+from ..bot.skills import skill, tc as load_tc
+from ..regime import regime_trim_target
+
+INTERVALS = {"prices": 60, "account": 60, "whales": 300, "news": 900, "analyst": 900, "scanner": 1800,
+             "regime": 1800, "charts": 900, "equity": 900}
+
+
+class Engine:
+    def __init__(self):
+        self.tc = load_tc()
+        self.lock = threading.Lock()
+        self.data = {"status": "starting", "claude_busy": False, "last": {}}
+        self.next_due = {k: 0 for k in INTERVALS}
+        self.stop = threading.Event()
+
+    # ------------------------------------------------------------ shared state
+    def put(self, key, value):
+        with self.lock:
+            self.data[key] = value
+            self.data["last"][key] = self.tc.now_ms()
+
+    def get(self):
+        with self.lock:
+            return json.loads(json.dumps(self.data, default=str))
+
+    # ------------------------------------------------------------ refreshers
+    def refresh(self, key):
+        tc = self.tc
+        if key == "prices":
+            rows = tc.ticker_24h("perp")
+            rows = sorted(rows, key=lambda r: -float(r["quoteVolume"]))[:15]
+            self.put("prices", [{"symbol": r["symbol"], "price": float(r["lastPrice"]),
+                                 "change_pct": float(r["priceChangePercent"]),
+                                 "volume_musd": round(float(r["quoteVolume"]) / 1e6)} for r in rows])
+        elif key == "account":
+            self.put("account", snapshot())
+        elif key == "regime":
+            d = tc.klines("BTCUSDT", "1d", 1000, "spot")
+            closes = [b["c"] for b in d]
+            frac, mayer = regime_trim_target(closes)
+            import numpy as np
+            c = np.array(closes)
+            sma = float(c[-200:].mean())
+            self.put("regime", {"btc_close": closes[-1], "sma200": round(sma, 2),
+                                "distance_pct": round(100 * (closes[-1] / sma - 1), 2), "on": bool(frac[-1] > 0),
+                                "target": float(frac[-1]), "mayer": round(float(mayer[-1]), 2),
+                                "buy_above": round(sma * 1.02, 2), "sell_below": round(sma * 0.98, 2)})
+        elif key == "scanner":
+            sc = skill("scanner")
+            rows = sorted(tc.ticker_24h("perp"), key=lambda r: -float(r["quoteVolume"]))
+            syms = [r["symbol"] for r in rows if r["symbol"].endswith("USDT")][:30]
+            hits = []
+            for s in syms:
+                try:
+                    bars = tc.klines(s, "1d", 60, "perp")
+                    for name, side in sc.daily_setups(bars):
+                        hits.append({"symbol": s, "setup": name, "side": "long" if side > 0 else "short",
+                                     "close": bars[-1]["c"]})
+                except Exception:  # noqa: BLE001
+                    continue
+            self.put("scanner", {"scanned": len(syms), "hits": hits})
+        elif key == "news":
+            nw = skill("news")
+            items = []
+            for cat, label in nw.BINANCE.items():
+                try:
+                    items += nw.fetch_binance(cat, label, 10)
+                except Exception:  # noqa: BLE001
+                    pass
+            for name, url in nw.RSS.items():
+                try:
+                    items += nw.parse_rss(tc.get(url, raw=True), name)
+                except Exception:  # noqa: BLE001
+                    pass
+            for it in items:
+                it["tags"] = nw.tag(it)
+                it["coins"] = nw.coins_in(it, ["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE"])
+            items = sorted(items, key=lambda x: -(x.get("ts") or 0))[:25]
+            self.put("news", [{k: it.get(k) for k in ("ts", "title", "source", "link", "tags", "coins")} for it in items])
+        elif key == "analyst":
+            an = skill("analyst")
+            out = []
+            for s in ("BTCUSDT", "ETHUSDT", "SOLUSDT"):
+                try:
+                    r = an.interpret(an.read(s, "4h", 42))
+                    out.append({k: r.get(k) for k in ("symbol", "funding_pct_8h", "funding_read", "oi_change_pct",
+                                                       "oi_read", "global_long_pct", "positioning_read", "taker_read",
+                                                       "price_change_pct")})
+                except Exception:  # noqa: BLE001
+                    continue
+            self.put("analyst", out)
+        elif key == "whales":
+            wh = skill("whales")
+            now = tc.now_ms()
+            trades, complete = wh.agg_trades("BTCUSDT", "perp", now - 10 * 60_000, now, max_pages=15)
+            big = wh.big_prints(trades, 1_000_000)
+            buy, sell = wh.flow(trades)
+            self.put("whales", {"window_min": 10, "complete": complete, "buy_musd": round(buy / 1e6, 1),
+                                "sell_musd": round(sell / 1e6, 1), "prints": len(big),
+                                "biggest": sorted(({"side": x["side"], "usd_k": round(x["usd"] / 1e3), "price": x["price"],
+                                                    "ts": x["ts"]} for x in big), key=lambda x: -x["usd_k"])[:5]})
+        elif key == "charts":
+            acct = self.get().get("account") or snapshot()
+            made = []
+            for p in acct.get("perp", {}).get("positions", []):
+                stops = [o for o in acct["perp"].get("stops_and_targets", []) if o["symbol"] == p["symbol"]]
+                levels = [(p["entry"], "entry", "#1f2933")]
+                for o in stops:
+                    kind = "stop" if "STOP" in str(o["type"]) else "target"
+                    levels.append((float(o["trigger"]), kind, "#d1495b" if kind == "stop" else "#1a9e6f"))
+                if p.get("liquidation"):
+                    levels.append((p["liquidation"], "liquidation", "#8a2be2"))
+                try:
+                    made.append(os.path.basename(render(p["symbol"], "4h", 120, "perp", levels=levels,
+                                                        name=f"position_{p['symbol']}.png")))
+                except Exception:  # noqa: BLE001
+                    continue
+            if not made:
+                try:
+                    made.append(os.path.basename(render("BTCUSDT", "4h", 150, "spot", name="market_BTCUSDT.png")))
+                except Exception:  # noqa: BLE001
+                    pass
+            self.put("position_charts", made)
+        elif key == "equity":
+            acct = self.get().get("account") or snapshot()
+            btc = tc.price("BTCUSDT", "spot")
+            path = os.path.join(pro.pdir(tc), "equity.jsonl")
+            with open(path, "a") as fh:
+                fh.write(json.dumps({"ts": tc.now_ms(), "equity": acct.get("equity_usdt"), "btc": btc}) + "\n")
+
+    def overview_loop(self):
+        while not self.stop.is_set():
+            now = time.time()
+            for key, every in INTERVALS.items():
+                if now >= self.next_due[key]:
+                    try:
+                        self.refresh(key)
+                    except Exception as e:  # noqa: BLE001
+                        pro.event(self.tc, "error", f"overview {key} failed: {e}")
+                    self.next_due[key] = now + every
+            self.put("status", "running")
+            self.stop.wait(5)
+
+    # ------------------------------------------------------------ Claude
+    def run_claude(self, reason):
+        if self.data.get("claude_busy"):
+            return False
+        self.put("claude_busy", True)
+        try:
+            pro.run_session(reason)
+        finally:
+            self.put("claude_busy", False)
+            self.next_due["account"] = 0
+            self.next_due["charts"] = 0
+        return True
+
+    def watcher_loop(self):
+        tc = self.tc
+        while not self.stop.is_set():
+            try:
+                cfg = pro.cfg_of(tc)
+                st = pro.load_state(tc)
+                now = tc.now_ms()
+                day = tc.utc_day(now)
+                d = self.get()
+                prices = {p["symbol"]: p["price"] for p in d.get("prices", [])}
+                for w in st.get("watch", []):
+                    s = tc.norm_symbol(w["symbol"])
+                    if s not in prices:
+                        try:
+                            prices[s] = tc.price(s, "perp")
+                        except Exception:  # noqa: BLE001
+                            pass
+                acct = d.get("account")
+                key = pro.position_key(acct) if acct else None
+                why = pro.triggers(st, cfg, tc, key, prices)
+                gap_ok = now - st.get("last_session_at", 0) >= cfg["min_gap_minutes"] * 60_000
+                budget_ok = st.get("sessions_per_day", {}).get(day, 0) < cfg["max_sessions_per_day"]
+                if why and gap_ok and budget_ok and not d.get("claude_busy"):
+                    self.run_claude("; ".join(why))
+                if cfg.get("benchmark_daily_tick") and st.get("last_benchmark_day") != day and now % 86_400_000 > 600_000:
+                    pro._benchmark_tick(lambda m: pro.event(tc, "benchmark", m))
+                    st = pro.load_state(tc)
+                    st["last_benchmark_day"] = day
+                    pro.save_state(tc, st)
+            except Exception as e:  # noqa: BLE001
+                pro.event(tc, "error", f"watcher: {e}")
+            self.stop.wait(60)
+
+    # ------------------------------------------------------------ controls
+    def emergency_stop(self):
+        """Trading OFF, cancel stops/targets and close every position at market."""
+        tc = self.tc
+        pro.set_permission(tc, trading=False)
+        acct = snapshot()
+        done = []
+        for p in acct.get("perp", {}).get("positions", []):
+            done.append(execute({"type": "close", "symbol": p["symbol"], "market": "perp"}))
+        for h in acct.get("spot", {}).get("holdings", []):
+            if h["value_usdt"] >= 5:
+                done.append(execute({"type": "close", "symbol": h["asset"] + "USDT", "market": "spot"}))
+        pro.event(tc, "emergency", f"EMERGENCY STOP: trading OFF, closed {len(done)} positions",
+                  results=[r.get("did") or r.get("why") for r in done])
+        self.next_due["account"] = 0
+        return done
+
+    def start(self):
+        for target in (self.overview_loop, self.watcher_loop):
+            threading.Thread(target=target, daemon=True).start()

@@ -29,6 +29,11 @@ Status (2026-11-13, branch `crypto`):
   portfolio daily from all skill outputs and the knowledge; scored against the rule
   bot and BTC buy and hold, forward only (its judgement cannot be backtested
   honestly). Can earn real authority only by beating both over months.
+- **Dashboard and Claude as the trader** (`autotrader/dashboard`, `autotrader/bot/pro.py`):
+  one command starts the engine, the watcher and a local web dashboard (control bar
+  with trading permission, demo/live switch and emergency stop; market overview;
+  Claude's reasoning and every tool it used; charts with entries/stops; positions;
+  performance vs BTC; timeline; lessons). Permission OFF by default.
 - Phases 5-8 not started.
 
 Research findings so far (Binance history, after fees, slippage and funding; the tool
@@ -67,6 +72,32 @@ contains no tax calculations: tax is handled by the owner and their CA):
 Implication: the data favours a **slow** bot (a few trades a month or less per idea),
 not a day-trader. The automatic loop is built around BTC regime allocation, while
 research and the Claude paper trader continue.
+
+## Target design (agreed with the owner, 2026-11-13)
+
+**Roles**
+| Job | Who |
+|---|---|
+| Data, indicators, chart-pattern detection, scanning, news, crowding, whales | our code (the engine) |
+| Measuring what works on history (backtests, odds, the lab) | our code |
+| Narrow predictions (trend state, volatility, ...) | our own trained models, used as inputs only |
+| Analysing the whole picture, choosing strategy and trades, explaining | **Claude (the brain)** |
+| Risk limits, permission, order placement, stops, reconciliation | our code (never AI) |
+
+**Who learns:** Claude's model never changes; it learns through memory (journal,
+weekly self-review, lessons read before every session). The system learns through
+the Claude researcher + lab (new strategies added only if they pass testing). Our own
+models learn by retraining on new data.
+
+**Dashboard** (local web page; starting the tool starts it): control bar (status,
+trading-permission button, demo/live switch, emergency stop), market overview
+(regime, scanner, news, crowding, whales), Claude's mind (view, reasoning, tools and
+charts used, watch levels, next look), charts with entries/stops/targets, positions
+and orders, performance vs BTC held and the rule bot, a timeline of every event,
+and learning (lessons, reviews, research).
+
+**Permission:** OFF = analyse and suggest only; ON = trade. Demo: one click. Live:
+typed confirmation, live keys set up separately, and live risk limits required.
 
 ## 0. Honest ground rules
 

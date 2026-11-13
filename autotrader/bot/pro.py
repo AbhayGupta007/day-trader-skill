@@ -134,6 +134,81 @@ def save_state(tc, st):
     tc.write_json(os.path.join(pdir(tc), "state.json"), st)
 
 
+def permission(tc):
+    """The owner's switch: trading OFF = analyse and suggest only. Account demo|live."""
+    p = tc.read_json(os.path.join(pdir(tc), "permission.json"), None)
+    return p or {"trading": False, "account": "demo", "updated": None}
+
+
+def set_permission(tc, trading=None, account=None):
+    p = permission(tc)
+    if trading is not None:
+        p["trading"] = bool(trading)
+    if account is not None:
+        p["account"] = account
+    p["updated"] = tc.now_ms()
+    tc.write_json(os.path.join(pdir(tc), "permission.json"), p)
+    event(tc, "permission", f"trading {'ON' if p['trading'] else 'OFF'} on {p['account'].upper()}")
+    return p
+
+
+def event(tc, kind, text, **extra):
+    """Append to the timeline the dashboard shows."""
+    path = os.path.join(pdir(tc), "events.jsonl")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a") as fh:
+        fh.write(json.dumps({"ts": tc.now_ms(), "kind": kind, "text": text, **extra}, default=str) + "\n")
+
+
+def describe_tool(name, inp):
+    """One readable line for a tool call Claude made."""
+    if name == "Bash":
+        cmd = inp.get("command", "")
+        for k, label in (("trader-scanner", "scanner"), ("trader-news", "news"), ("trader-analyst", "analyst"),
+                         ("trader-whales", "whales"), ("trader-entry", "entry check"), ("trader-exit", "exit plan"),
+                         ("trader-timemachine", "time machine"), ("trader-alerts", "quotes/clock"),
+                         ("autotrader.bot.chart", "chart"), ("pro_exec positions", "account"),
+                         ("research.lab", "research findings")):
+            if k in cmd:
+                return label, cmd
+        return "command", cmd
+    if name == "Read":
+        f = inp.get("file_path", "")
+        return ("looked at chart" if f.endswith(".png") else "read"), f
+    return name, json.dumps(inp)[:200]
+
+
+def parse_stream(text, on_tool=None):
+    """Parse Claude Code's output (stream-json lines, or a single JSON envelope).
+    Returns (answer dict or None, tools list, result envelope)."""
+    tools, result = [], None
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    if len(lines) == 1:
+        result = json.loads(lines[0])
+    for ln in lines if len(lines) > 1 else []:
+        try:
+            e = json.loads(ln)
+        except json.JSONDecodeError:
+            continue
+        if e.get("type") == "assistant":
+            for c in e.get("message", {}).get("content", []) or []:
+                if c.get("type") == "tool_use" and c.get("name") != "StructuredOutput":
+                    label, detail = describe_tool(c["name"], c.get("input", {}))
+                    tools.append({"tool": label, "detail": detail})
+                    if on_tool:
+                        on_tool(label, detail)
+        elif e.get("type") == "result":
+            result = e
+    if result is None:
+        raise ValueError("no result from Claude")
+    if result.get("is_error"):
+        raise RuntimeError(f"Claude reported an error: {str(result.get('result'))[:200]}")
+    ans = result.get("structured_output")
+    if ans is None and isinstance(result.get("result"), str):
+        ans = json.loads(result["result"])
+    return ans, tools, result
+
+
 def cfg_of(tc):
     c = dict(DEFAULTS)
     c.update((tc.read_json(os.path.join(pdir(tc), "pro.json"), {}) or {}))
@@ -150,6 +225,7 @@ def position_key(snap):
 
 def run_session(reason="manual", runner=None):
     tc = load_tc()
+    event(tc, "session", f"Claude session started: {reason}")
     cfg = cfg_of(tc)
     st = load_state(tc)
     now = tc.now_ms()
@@ -182,32 +258,34 @@ def run_session(reason="manual", runner=None):
               f"Your lessons so far: {json.dumps([l['lesson'] for l in st['lessons'][-15:]])}\n\n"
               f"Price levels you were watching: {json.dumps(st['watch'])}\n\n"
               "Do your analysis with the tools, then answer with the JSON object only.")
-    cmd = ["claude", "-p", "--output-format", "json", "--json-schema", json.dumps(SCHEMA), "--tools", TOOLS,
+    cmd = ["claude", "-p", "--output-format", "stream-json", "--verbose", "--json-schema", json.dumps(SCHEMA),
+           "--tools", TOOLS,
            "--allowedTools", *ALLOWED, "--disallowedTools", *DENIED, "--permission-mode", "dontAsk",
            "--strict-mcp-config", "--no-session-persistence", "--system-prompt", SYSTEM]
     if cfg.get("model"):
         cmd += ["--model", cfg["model"]]
     cmd.append(prompt)
     t0 = time.time()
+
+    def on_tool(label, detail):
+        event(tc, "tool", f"Claude used {label}", detail=str(detail)[:300])
+
     try:
         if runner is not None:
             out = runner(cmd)
         else:
             if not brain.available():
                 raise RuntimeError("claude CLI not found")
-            env = dict(os.environ, TRADER_DIR=pdir(tc))
-            p = subprocess.run(cmd, capture_output=True, text=True, timeout=cfg["session_timeout_s"], cwd=ROOT, env=env)
-            if p.returncode != 0 and not p.stdout.strip():
-                raise RuntimeError(f"claude exited {p.returncode}: {p.stderr[:300]}")
-            out = p.stdout
-        envl = json.loads(out)
-        ans = envl.get("structured_output") or (json.loads(envl["result"]) if isinstance(envl.get("result"), str) else None)
+            out = _stream_claude(cmd, dict(os.environ, TRADER_DIR=pdir(tc)), cfg["session_timeout_s"], on_tool)
+        ans, tools, envl = parse_stream(out, on_tool if runner is not None else None)
         if not isinstance(ans, dict):
-            raise ValueError(f"no structured answer: {str(envl.get('result'))[:300]}")
+            raise ValueError("no structured answer")
+        rec["tools"] = tools
         rec["turns"] = envl.get("num_turns")
         rec["denials"] = len(envl.get("permission_denials", []) or [])
     except Exception as e:  # noqa: BLE001
         rec["errors"].append(f"session failed: {e}")
+        event(tc, "error", f"Claude session failed: {e}")
         st["last_session_at"] = now
         st["next_check_at"] = now + cfg["default_next_minutes"] * 60_000
         save_state(tc, st)
@@ -217,11 +295,21 @@ def run_session(reason="manual", runner=None):
     rec.update(market_view=ans["market_view"], summary=ans["summary"], lesson=ans.get("lesson", ""),
                actions=ans["actions"], watch=ans["watch"], next_check_minutes=ans["next_check_minutes"])
     results = []
+    perm = permission(tc)
+    rec["permission"] = dict(perm)
     for a in ans["actions"]:
+        if not perm["trading"]:
+            results.append({"ok": False, "suggested": True, "why": "trading permission is OFF: suggestion only"})
+            event(tc, "suggestion", f"Claude suggests: {a['type']} {a['symbol']} {a['market']} {a.get('side') or ''}",
+                  reason=a.get("reason", "")[:300])
+            continue
         ok, why = guard.check_pro({**a, "action": a["type"]},
                                   {"mode": tc.load_config()["mode"], "equity": snap["equity_usdt"],
                                    "open_positions": len(snap.get("perp", {}).get("positions", []))})
-        results.append(execute(a) if ok else {"ok": False, "why": "guard: " + "; ".join(why)})
+        r = execute(a) if ok else {"ok": False, "why": "guard: " + "; ".join(why)}
+        results.append(r)
+        event(tc, "order" if r.get("ok") else "error",
+              (r.get("did") or "") if r.get("ok") else f"{a['type']} {a['symbol']} failed: {r.get('why')}")
     rec["results"] = results
     after = snapshot()
     rec["equity_after"] = after["equity_usdt"]
@@ -238,7 +326,33 @@ def run_session(reason="manual", runner=None):
     save_state(tc, st)
     _journal(tc, rec)
     _report(tc, rec, st, after, btc)
+    event(tc, "session", f"Claude session done ({rec.get('seconds')}s): "
+          + (", ".join(f"{a['type']} {a['symbol']}" for a in rec["actions"]) or "no trade")
+          + f"; next look in {rec.get('next_check_minutes')} min")
     return rec
+
+
+def _stream_claude(cmd, env, timeout, on_tool):
+    """Run Claude Code and read its stream, reporting each tool call as it happens."""
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=ROOT, env=env)
+    lines, start = [], time.time()
+    for line in proc.stdout:
+        lines.append(line)
+        try:
+            e = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if e.get("type") == "assistant":
+            for c in e.get("message", {}).get("content", []) or []:
+                if c.get("type") == "tool_use" and c.get("name") != "StructuredOutput":
+                    on_tool(*describe_tool(c["name"], c.get("input", {})))
+        if time.time() - start > timeout:
+            proc.kill()
+            raise RuntimeError(f"session timed out after {timeout}s")
+    proc.wait()
+    if proc.returncode != 0 and not lines:
+        raise RuntimeError(f"claude exited {proc.returncode}: {proc.stderr.read()[:300]}")
+    return "".join(lines)
 
 
 def _journal(tc, rec):
@@ -250,7 +364,9 @@ def _journal(tc, rec):
 
 def _report(tc, rec, st, snap, btc):
     L = [f"# Claude trader session {tc.fmt_ms(rec['ts'])}", "", f"**Called because:** {rec['reason']}  ",
-         f"**Took:** {rec.get('seconds')}s, {rec.get('turns')} steps", "", "## Summary", "", rec.get("summary", ""), "",
+         f"**Took:** {rec.get('seconds')}s, {rec.get('turns')} steps  ",
+         f"**Trading permission:** {'ON' if (rec.get('permission') or {}).get('trading') else 'OFF (suggestions only)'}",
+         "", "## Summary", "", rec.get("summary", ""), "",
          "## Market view", "", rec.get("market_view", ""), "", "## Actions", ""]
     if not rec.get("actions"):
         L.append("- none (no trade this session)")
@@ -259,8 +375,9 @@ def _report(tc, rec, st, snap, btc):
                 + (f" margin {a['margin_usdt']} x{a.get('leverage') or 1}" if a["type"] == "open" else "")
                 + (f" stop {a['stop']}" if a.get("stop") else "") + (f" target {a['target']}" if a.get("target") else ""))
         L.append(f"- **{what}** [{a.get('strategy', '')}]: {a.get('reason', '')}")
-        L.append(f"  - result: {'OK ' + r.get('did', '') if r.get('ok') else 'FAILED: ' + str(r.get('why'))}"
+        L.append(f"  - result: {'OK ' + r.get('did', '') if r.get('ok') else ('SUGGESTED (not placed)' if r.get('suggested') else 'FAILED: ' + str(r.get('why')))}"
                  + (f"; {', '.join(r.get('protection', []))}" if r.get("protection") else ""))
+    L += ["", "## What Claude looked at", ""] + [f"- {t['tool']}: `{str(t['detail'])[:160]}`" for t in rec.get("tools", [])]
     L += ["", "## Watching", ""] + [f"- {w['symbol']}: above {w['above']} / below {w['below']} ({w['why']})"
                                     for w in rec.get("watch", [])]
     L += ["", f"Next look in {rec.get('next_check_minutes')} minutes.", "",

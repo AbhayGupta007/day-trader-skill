@@ -1,3 +1,31 @@
+# The trading desk (start here)
+
+```bash
+cd "/mnt/data/Insta bot/day-trader-skill"
+autotrader/.venv/bin/python -m autotrader.dashboard
+```
+
+This starts the whole tool and opens the dashboard at http://127.0.0.1:8765
+(only reachable from this computer). Ctrl+C stops it; open positions keep their
+stops/targets on Binance.
+
+- **Engine:** refreshes the market with the skills (prices and account every
+  minute, whales every 5 minutes, news and crowding every 15, scanner and regime
+  every 30) and keeps charts of open positions with their entry, stop, target
+  and liquidation drawn on them.
+- **Claude, the trader:** the watcher wakes it when the time it chose arrives, a
+  level it is watching is crossed, its positions change, or BTC moves sharply.
+  "Ask Claude now" runs a session immediately. Every tool it uses and every
+  chart it looks at is shown.
+- **Trading permission:** OFF by default. OFF = Claude analyses and *suggests*;
+  nothing is placed. ON = Claude's decisions are executed on the selected
+  account. Demo is one click. Live needs typed confirmation plus live keys,
+  a guard profile that allows live, and live risk limits; the page lists what is
+  missing.
+- **Emergency stop:** trading OFF, close every position at market.
+
+The sections below describe the parts underneath.
+
 # The bot
 
 One daily decision cycle that uses the 11 skills, the strategy that has

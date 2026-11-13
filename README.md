@@ -99,6 +99,12 @@ stop rounding, fee refusals, sizing, leverage and liquidation, every risk
 block, the broker's three gates, side-aware alerts, news tagging and matching,
 and the market-structure reads.
 
+## The trading desk
+
+`python -m autotrader.dashboard` (from the venv) starts the whole tool: a local
+dashboard where Claude analyses the market with all the skills, reads charts,
+and trades on Binance Demo once you grant permission. See `autotrader/bot/README.md`.
+
 ## The research engine
 
 `autotrader/` is a separate, numpy-based research engine (see

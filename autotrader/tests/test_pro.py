@@ -48,6 +48,7 @@ def test_session_executes_claudes_actions_through_the_guard(tmp_path, monkeypatc
     tc = load_tc()
     monkeypatch.setattr(tc, "price", lambda s, m="spot": 70_000.0)
     monkeypatch.setattr(tc, "load_config", lambda path=None: {"mode": "demo"})
+    pro.set_permission(tc, trading=True)
     ans = {"market_view": "v", "summary": "s", "lesson": "l", "next_check_minutes": 30,
            "watch": [{"symbol": "BTC", "above": 75000, "below": None, "why": "breakout"}],
            "actions": [{"type": "open", "symbol": "BTCUSDT", "market": "perp", "side": "short", "margin_usdt": 500,
@@ -60,3 +61,29 @@ def test_session_executes_claudes_actions_through_the_guard(tmp_path, monkeypatc
     st = pro.load_state(tc)
     assert st["watch"][0]["above"] == 75000 and st["next_check_at"] > tc.now_ms()
     assert (tmp_path / "last_report.md").exists() and (tmp_path / "journal.jsonl").exists()
+
+
+def test_permission_off_means_suggestions_only(tmp_path, monkeypatch):
+    monkeypatch.setenv("TRADER_DIR", str(tmp_path))
+    snap = {"spot": {}, "perp": {"positions": []}, "errors": [], "equity_usdt": 10_000}
+    monkeypatch.setattr(pro, "snapshot", lambda: snap)
+    called = []
+    monkeypatch.setattr(pro, "execute", lambda a: called.append(a) or {"ok": True})
+    tc = load_tc()
+    monkeypatch.setattr(tc, "price", lambda s, m="spot": 70_000.0)
+    assert pro.permission(tc)["trading"] is False                                   # OFF by default
+    ans = {"market_view": "v", "summary": "s", "lesson": "", "next_check_minutes": 30, "watch": [],
+           "actions": [{"type": "open", "symbol": "BTCUSDT", "market": "perp", "side": "long", "margin_usdt": 100,
+                        "leverage": 2, "stop": None, "target": None, "strategy": "t", "reason": "r"}]}
+    stream = "\n".join(json.dumps(x) for x in (
+        {"type": "system", "subtype": "init"},
+        {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Bash",
+                                                      "input": {"command": "python3 trader-scanner/scan.py daily"}}]}},
+        {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Read",
+                                                      "input": {"file_path": "/x/trader/pro/charts/BTC.png"}}]}},
+        {"type": "result", "structured_output": ans, "num_turns": 4, "is_error": False}))
+    rec = pro.run_session("test", runner=lambda cmd: stream)
+    assert called == [] and rec["results"][0]["suggested"]
+    assert [t["tool"] for t in rec["tools"]] == ["scanner", "looked at chart"]
+    events = [json.loads(x)["kind"] for x in (tmp_path / "events.jsonl").read_text().splitlines()]
+    assert "suggestion" in events and "tool" in events

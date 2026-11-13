@@ -26,7 +26,8 @@ UP, DOWN, INK = "#1a9e6f", "#d1495b", "#1f2933"
 TF_MS = {"15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}
 
 
-def render(symbol, tf="4h", bars=150, market="spot", out_dir=None):
+def render(symbol, tf="4h", bars=150, market="spot", out_dir=None, levels=None, name=None):
+    """levels: optional [(price, label, color)] drawn as horizontal lines (entries, stops, targets)."""
     tc = load_tc()
     sym = tc.norm_symbol(symbol)
     k = tc.klines(sym, tf, min(bars + 210, 1000), market)
@@ -52,6 +53,10 @@ def render(symbol, tf="4h", bars=150, market="spot", out_dir=None):
         if p.at >= a:
             ax.scatter(xs[p.at - a], p.price, s=28, color=INK, marker="v" if p.kind == "H" else "^", zorder=5)
     last = c[-1]
+    for price, label, color in (levels or []):
+        if price:
+            ax.axhline(price, color=color, linewidth=1.2, linestyle="--")
+            ax.text(xs[0], price, f" {label} {tc.px(price)}", color=color, va="bottom", fontsize=9, weight="bold")
     ax.axhline(last, color="#7a5af8", linewidth=0.8, linestyle="-.")
     ax.text(xs[-1], last, f" {tc.px(last)}", color="#7a5af8", va="center", fontsize=9)
     ax.set_title(f"{sym} {market} {tf}  last close {tc.px(last)}  "
@@ -64,7 +69,7 @@ def render(symbol, tf="4h", bars=150, market="spot", out_dir=None):
     fig.tight_layout()
     out_dir = out_dir or tc.tpath("charts")
     os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, f"{sym}_{market}_{tf}.png")
+    path = os.path.join(out_dir, name or f"{sym}_{market}_{tf}.png")
     fig.savefig(path)
     plt.close(fig)
     return path

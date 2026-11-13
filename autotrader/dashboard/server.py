@@ -1,0 +1,179 @@
+"""Local web server for the dashboard (127.0.0.1 only).
+
+  python -m autotrader.dashboard            # starts the tool and opens http://127.0.0.1:8765
+
+GET  /                 the page
+GET  /api/state        everything the page shows
+GET  /api/report       the last Claude session report (markdown)
+GET  /charts/<file>    chart images
+POST /api/permission   {"trading": bool, "account": "demo"|"live", "confirm": "LIVE"}
+POST /api/session      run a Claude session now
+POST /api/emergency    emergency stop
+POST requests must carry the page's token (header X-Token): other web pages
+cannot press the buttons.
+"""
+
+import json
+import os
+import secrets
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from ..bot import pro
+from ..bot.skills import ROOT, tc as load_tc
+from .engine import Engine
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TOKEN = secrets.token_hex(16)
+
+
+def read_jsonl(path, n):
+    if not os.path.exists(path):
+        return []
+    with open(path) as fh:
+        lines = fh.readlines()[-n:]
+    out = []
+    for ln in lines:
+        try:
+            out.append(json.loads(ln))
+        except json.JSONDecodeError:
+            continue
+    return out
+
+
+def live_requirements(tc):
+    """What must be true before LIVE can be switched on. Returns a list of unmet items."""
+    from ..bot import guard
+    missing = []
+    if not (os.environ.get("BINANCE_API_KEY") or _env_file_has("BINANCE_API_KEY")):
+        missing.append("live API keys (BINANCE_API_KEY / BINANCE_API_SECRET in .env, trading-only, no withdrawals)")
+    prof = guard.limits().get("pro_trader", {})
+    if "live" not in prof.get("allowed_modes", []):
+        missing.append("the locked guard's pro_trader profile must allow live (a human edit + re-seal)")
+    if not any(prof.get(k) is not None for k in ("max_loss_per_trade_pct", "daily_loss_limit_pct", "max_leverage")):
+        missing.append("live risk limits (max loss per trade, daily loss limit, max leverage) in the guard profile")
+    return missing
+
+
+def _env_file_has(key):
+    p = os.path.join(ROOT, ".env")
+    if not os.path.exists(p):
+        return False
+    for line in open(p):
+        k, _, v = line.strip().partition("=")
+        if k.strip() == key and v.strip():
+            return True
+    return False
+
+
+def make_handler(engine):
+    tc = load_tc()
+
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):  # quiet
+            pass
+
+        def _send(self, code, body, ctype="application/json"):
+            data = body if isinstance(body, bytes) else (body if isinstance(body, str) else json.dumps(body, default=str)).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            path = self.path.split("?")[0]
+            if path == "/":
+                html = open(os.path.join(HERE, "index.html")).read().replace("__TOKEN__", TOKEN)
+                return self._send(200, html, "text/html; charset=utf-8")
+            if path == "/api/state":
+                d = engine.get()
+                st = pro.load_state(tc)
+                pdir = pro.pdir(tc)
+                d.update(
+                    permission=pro.permission(tc),
+                    live_missing=live_requirements(tc),
+                    claude={"watch": st.get("watch", []), "next_check_at": st.get("next_check_at"),
+                            "last_session_at": st.get("last_session_at"), "lessons": st.get("lessons", [])[-15:],
+                            "start_equity": st.get("start_equity"), "start_btc": st.get("start_btc"),
+                            "sessions": len(st.get("sessions", []))},
+                    last_session=(read_jsonl(os.path.join(pdir, "journal.jsonl"), 1) or [None])[-1],
+                    sessions=[{k: s.get(k) for k in ("ts", "reason", "summary", "actions", "results", "tools",
+                                                    "market_view", "seconds", "errors")}
+                              for s in read_jsonl(os.path.join(pdir, "journal.jsonl"), 20)][::-1],
+                    events=read_jsonl(os.path.join(pdir, "events.jsonl"), 150)[::-1],
+                    equity=read_jsonl(os.path.join(pdir, "equity.jsonl"), 3000),
+                    benchmark=tc.read_json(os.path.join(ROOT, "trader", "bot", "state.json"), {}) or {},
+                    research=_research_summary(),
+                    now=tc.now_ms(),
+                )
+                return self._send(200, d)
+            if path == "/api/report":
+                p = os.path.join(pro.pdir(tc), "last_report.md")
+                return self._send(200, open(p).read() if os.path.exists(p) else "No session yet.", "text/plain; charset=utf-8")
+            if path.startswith("/charts/"):
+                name = os.path.basename(path)
+                p = os.path.join(pro.pdir(tc), "charts", name)
+                if name.endswith(".png") and os.path.exists(p):
+                    return self._send(200, open(p, "rb").read(), "image/png")
+                return self._send(404, {"error": "no such chart"})
+            return self._send(404, {"error": "not found"})
+
+        def do_POST(self):
+            if self.headers.get("X-Token") != TOKEN:
+                return self._send(403, {"error": "bad token"})
+            n = int(self.headers.get("Content-Length") or 0)
+            body = json.loads(self.rfile.read(n) or b"{}")
+            path = self.path.split("?")[0]
+            if path == "/api/permission":
+                account = body.get("account", pro.permission(tc)["account"])
+                if account == "live":
+                    if body.get("confirm") != "LIVE":
+                        return self._send(400, {"error": "type LIVE to confirm switching to the live account"})
+                    missing = live_requirements(tc)
+                    if missing:
+                        return self._send(400, {"error": "live is not ready", "missing": missing})
+                return self._send(200, pro.set_permission(tc, trading=body.get("trading"), account=account))
+            if path == "/api/session":
+                if engine.get().get("claude_busy"):
+                    return self._send(409, {"error": "Claude is already in a session"})
+                threading.Thread(target=engine.run_claude, args=("you asked from the dashboard",), daemon=True).start()
+                return self._send(200, {"started": True})
+            if path == "/api/emergency":
+                return self._send(200, {"results": engine.emergency_stop()})
+            return self._send(404, {"error": "not found"})
+
+    return H
+
+
+def _research_summary():
+    cards = os.path.join(ROOT, "autotrader", "knowledge", "cards.json")
+    findings = []
+    if os.path.exists(cards):
+        findings = json.load(open(cards)).get("findings", [])
+    reports = os.path.join(ROOT, "autotrader", "research", "sandbox", "reports")
+    sessions = sorted(f for f in os.listdir(reports) if f.endswith(".md")) if os.path.isdir(reports) else []
+    return {"findings": findings, "research_sessions": sessions[-5:]}
+
+
+def serve(port=8765, open_browser=True):
+    os.environ["TRADER_DIR"] = os.path.join(ROOT, "trader", "pro")
+    engine = Engine()
+    engine.start()
+    srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(engine))
+    url = f"http://127.0.0.1:{port}"
+    print(f"Dashboard: {url}   (Ctrl+C to stop; open positions keep their stops on Binance)")
+    pro.event(load_tc(), "start", "tool started")
+    if open_browser:
+        try:
+            import webbrowser
+            threading.Timer(1.0, lambda: webbrowser.open(url)).start()
+        except Exception:  # noqa: BLE001
+            pass
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        engine.stop.set()
+        pro.event(load_tc(), "stop", "tool stopped")
+        print("\nStopped.")
