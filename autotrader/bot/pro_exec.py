@@ -20,6 +20,25 @@ import time
 from .skills import skill, tc as load_tc
 
 _FILTERS = {}
+_CRYPTO = {"at": 0, "set": set()}
+
+
+def crypto_perps():
+    """USDT perpetuals whose underlying is a crypto coin. Binance also lists TradFi perps (stocks, gold, oil, FX:
+    contractType TRADIFI_PERPETUAL) which need a separate agreement and are not crypto. Refreshed every 6 hours."""
+    if time.time() - _CRYPTO["at"] > 6 * 3600 or not _CRYPTO["set"]:
+        info = load_tc().get(load_tc()._api("perp", "exchangeInfo"))
+        _CRYPTO["set"] = {s["symbol"] for s in info["symbols"] if s.get("status") == "TRADING"
+                          and s.get("contractType") == "PERPETUAL" and s.get("underlyingType") == "COIN"}
+        _CRYPTO["at"] = time.time()
+    return _CRYPTO["set"]
+
+
+def is_crypto_perp(sym):
+    try:
+        return sym in crypto_perps()
+    except Exception:  # noqa: BLE001
+        return True                       # cannot check right now: let Binance decide
 
 
 class ExecError(RuntimeError):
@@ -142,17 +161,32 @@ def _cancel_perp_protection(fu, broker, sym):
     return n
 
 
-def _place_perp_protection(fu, sym, side, stop, target, f):
+def _place_perp_protection(fu, sym, side, stop, target, f, qty=None):
+    """Stop and target as conditional (algo) orders at the mark price. Without qty they close the whole position
+    (closePosition; Binance allows only one such order per direction). With qty they are reduce-only orders for
+    that quantity, which can sit next to existing closePosition orders (used to replace a stop without a gap)."""
     exit_side = "SELL" if side == "long" else "BUY"
     done = []
     for kind, px in (("STOP_MARKET", stop), ("TAKE_PROFIT_MARKET", target)):
         if not px:
             continue
-        r = fu.call("POST", "/fapi/v1/algoOrder", {"algoType": "CONDITIONAL", "symbol": sym, "side": exit_side,
-                                                   "type": kind, "triggerPrice": fmt_px(px, f), "closePosition": "true",
-                                                   "workingType": "MARK_PRICE", "priceProtect": "true"})
+        p = {"algoType": "CONDITIONAL", "symbol": sym, "side": exit_side, "type": kind, "triggerPrice": fmt_px(px, f),
+             "workingType": "MARK_PRICE", "priceProtect": "true"}
+        if qty:
+            p.update(quantity=fmt_qty(qty, f), reduceOnly="true")
+        else:
+            p["closePosition"] = "true"
+        r = fu.call("POST", "/fapi/v1/algoOrder", p)
         done.append(f"{kind} at {fmt_px(px, f)} (algoId {r.get('algoId')})")
     return done
+
+
+def _cancel_algo(fu, broker, orders):
+    for o in orders:
+        try:
+            fu.call("DELETE", "/fapi/v1/algoOrder", {"algoId": o["algoId"]})
+        except broker.BinanceError:
+            pass
 
 
 def _cancel_spot_orders(sp, broker, sym):
@@ -229,6 +263,9 @@ def execute(action):
         price = tc.price(sym, market)
         if market == "perp":
             if kind == "open":
+                if not is_crypto_perp(sym):
+                    return {"ok": False, "why": f"{sym} is not a crypto perpetual (Binance TradFi contract: stocks, "
+                                                "gold, oil, FX): this account trades crypto only"}
                 side = action["side"]
                 lev = max(1, int(round(float(action.get("leverage") or 1))))
                 held = [p for p in fu.call("GET", "/fapi/v2/positionRisk", {"symbol": sym}) if float(p["positionAmt"]) != 0]
@@ -289,15 +326,33 @@ def execute(action):
                 if bad:
                     return {"ok": False, "why": "; ".join(bad) + " (nothing changed)"}
                 old = _perp_algo_orders(fu, sym)
-                try:
-                    prot = _place_perp_protection(fu, sym, side, action.get("stop"), action.get("target"), f)
-                except Exception as e:  # noqa: BLE001
-                    return {"ok": False, "why": f"new stop/target refused ({e}); the old ones are still in place"}
-                for o in old:                                     # the new orders exist: remove the old ones
+                qty = abs(float(pos[0]["positionAmt"]))
+                new_stop, new_tgt = action.get("stop"), action.get("target")
+                try:                                              # 1. new orders next to the old ones, no gap
+                    prot = _place_perp_protection(fu, sym, side, new_stop, new_tgt, f, qty=qty)
+                except Exception as e1:  # noqa: BLE001
+                    # 2. fallback: replace the old orders, and put them back if the new ones are refused
+                    _cancel_algo(fu, broker, [o for o in _perp_algo_orders(fu, sym)
+                                              if o["algoId"] not in {x["algoId"] for x in old}])
+                    _cancel_algo(fu, broker, old)
                     try:
-                        fu.call("DELETE", "/fapi/v1/algoOrder", {"algoId": o["algoId"]})
-                    except broker.BinanceError:
-                        pass
+                        prot = _place_perp_protection(fu, sym, side, new_stop, new_tgt, f)
+                        return {"ok": True, "did": f"new protection on {sym} perp (replaced)", "protection": prot}
+                    except Exception as e2:  # noqa: BLE001
+                        olds = {("STOP" if "TAKE" not in str(o.get("orderType", o.get("type"))) else "TP"):
+                                float(o.get("triggerPrice") or 0) for o in old}
+                        try:
+                            _place_perp_protection(fu, sym, side, olds.get("STOP") or None, olds.get("TP") or None, f)
+                            return {"ok": False, "why": f"new stop/target refused ({e1}; {e2}); the old ones were put back"}
+                        except Exception as e3:  # noqa: BLE001
+                            try:
+                                _flatten_perp(fu, broker, sym, f)
+                                return {"ok": False, "flattened": True,
+                                        "why": f"could not re-protect {sym} ({e3}); the position was closed"}
+                            except Exception as e4:  # noqa: BLE001
+                                return {"ok": False, "unprotected": True, "why": f"UNPROTECTED {sym}: {e4}"}
+                keep_tp = not new_tgt                             # no new target given: keep the old target
+                _cancel_algo(fu, broker, [o for o in old if not (keep_tp and "TAKE" in str(o.get("orderType", o.get("type"))))])
                 return {"ok": True, "did": f"new protection on {sym} perp", "protection": prot}
         else:
             base = tc.base_asset(sym)

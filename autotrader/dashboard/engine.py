@@ -17,7 +17,7 @@ import time
 from ..bot import exposure, ledger, pro, review
 from ..bot.chart import render
 from ..bot.patterns import detect
-from ..bot.pro_exec import execute, snapshot
+from ..bot.pro_exec import crypto_perps, execute, snapshot
 from ..bot.skills import skill, tc as load_tc
 from ..regime import regime_trim_target
 
@@ -48,7 +48,8 @@ class Engine:
     def refresh(self, key):
         tc = self.tc
         if key == "prices":
-            rows = tc.ticker_24h("perp")
+            ok = crypto_perps()
+            rows = [r for r in tc.ticker_24h("perp") if r["symbol"] in ok]
             rows = sorted(rows, key=lambda r: -float(r["quoteVolume"]))[:15]
             self.put("prices", [{"symbol": r["symbol"], "price": float(r["lastPrice"]),
                                  "change_pct": float(r["priceChangePercent"]),
@@ -85,7 +86,8 @@ class Engine:
         elif key == "scanner":
             sc = skill("scanner")
             rows = sorted(tc.ticker_24h("perp"), key=lambda r: -float(r["quoteVolume"]))
-            syms = [r["symbol"] for r in rows if r["symbol"].endswith("USDT")][:30]
+            ok = crypto_perps()
+            syms = [r["symbol"] for r in rows if r["symbol"].endswith("USDT") and r["symbol"] in ok][:30]
             hits = []
             for s in syms:
                 try:

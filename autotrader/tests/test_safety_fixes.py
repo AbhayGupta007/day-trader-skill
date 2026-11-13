@@ -24,9 +24,14 @@ class Broker:
 
 
 class FakeFutures:
-    def __init__(self, held=0.0, fail_algo=False, liq=0.0):
-        self.calls, self.held, self.fail_algo, self.liq = [], held, fail_algo, liq
-        self.algos = [{"algoId": 1, "orderType": "STOP_MARKET"}] if held else []
+    """fail_algo: every conditional order is refused. reject: optional fn(params) -> True to refuse one.
+    Like Binance, a second closePosition order in the same direction is refused (-4130)."""
+    def __init__(self, held=0.0, fail_algo=False, liq=0.0, reject=None):
+        self.calls, self.held, self.fail_algo, self.liq, self.reject = [], held, fail_algo, liq, reject
+        self.algos = [{"algoId": 1, "orderType": "STOP_MARKET", "triggerPrice": "95", "closePosition": True},
+                      {"algoId": 2, "orderType": "TAKE_PROFIT_MARKET", "triggerPrice": "110", "closePosition": True}] \
+            if held else []
+        self.next_id = 100
 
     def call(self, method, path, params):
         self.calls.append((method, path, dict(params)))
@@ -35,9 +40,18 @@ class FakeFutures:
         if path == "/fapi/v1/openAlgoOrders":
             return list(self.algos)
         if path == "/fapi/v1/algoOrder" and method == "POST":
-            if self.fail_algo:
-                raise BinanceError(-2021, "Order would immediately trigger.")
-            return {"algoId": 99}
+            if self.fail_algo or (self.reject and self.reject(params)):
+                raise BinanceError(-2021, "refused")
+            if params.get("closePosition") and any(a.get("closePosition") and a["orderType"] == params["type"]
+                                                   for a in self.algos):
+                raise BinanceError(-4130, "An open stop or take profit order with GTE and closePosition exists")
+            self.next_id += 1
+            self.algos.append({"algoId": self.next_id, "orderType": params["type"], "triggerPrice": params["triggerPrice"],
+                               "closePosition": bool(params.get("closePosition"))})
+            return {"algoId": self.next_id}
+        if path == "/fapi/v1/algoOrder" and method == "DELETE":
+            self.algos = [a for a in self.algos if a["algoId"] != params["algoId"]]
+            return {}
         if path == "/fapi/v1/order":
             if params.get("reduceOnly"):
                 self.held = 0.0
@@ -52,6 +66,7 @@ def fake(monkeypatch):
     tc = load_tc()
     monkeypatch.setattr(tc, "price", lambda s, m="spot": 100.0)
     monkeypatch.setattr(pro_exec, "flt", lambda s, m: {"step": 0.001, "tick": 0.01, "min_notional": 5})
+    monkeypatch.setattr(pro_exec, "crypto_perps", lambda: {"SOLUSDT", "BTCUSDT", "ETHUSDT"})
     box = {}
 
     def install(fu):
@@ -107,15 +122,51 @@ def test_modify_places_new_stop_before_removing_old(fake):
     fu = fake(FakeFutures(held=1.0))
     r = pro_exec.execute({"type": "modify", "symbol": "SOLUSDT", "market": "perp", "stop": 97, "target": 120})
     assert r["ok"]
-    seq = [(m, p) for m, p, _ in fu.calls if p == "/fapi/v1/algoOrder"]
-    assert seq[0] == ("POST", "/fapi/v1/algoOrder") and seq[-1] == ("DELETE", "/fapi/v1/algoOrder")
+    seq = [(m, p.get("reduceOnly"), p.get("algoId")) for m, path, p in fu.calls if path == "/fapi/v1/algoOrder"]
+    assert seq[0] == ("POST", "true", None) and seq[1][0] == "POST"            # new reduce-only orders first
+    assert {x[2] for x in seq if x[0] == "DELETE"} == {1, 2}                    # then the old ones go
+    assert sorted(a["triggerPrice"] for a in fu.algos) == ["120.00", "97.00"]
 
 
-def test_modify_failure_keeps_the_old_stop(fake):
+def test_modify_stop_only_keeps_the_old_target(fake):
+    fu = fake(FakeFutures(held=1.0))
+    r = pro_exec.execute({"type": "modify", "symbol": "SOLUSDT", "market": "perp", "stop": 98, "target": None})
+    assert r["ok"] and sorted(a["triggerPrice"] for a in fu.algos) == ["110", "98.00"]
+
+
+def test_modify_falls_back_to_replace_when_reduce_only_is_refused(fake):
+    fu = fake(FakeFutures(held=1.0, reject=lambda p: p.get("reduceOnly") == "true"))
+    r = pro_exec.execute({"type": "modify", "symbol": "SOLUSDT", "market": "perp", "stop": 97, "target": 120})
+    assert r["ok"] and "replaced" in r["did"]
+    assert sorted(a["triggerPrice"] for a in fu.algos) == ["120.00", "97.00"]
+
+
+def test_modify_puts_the_old_stop_back_when_the_new_one_is_refused(fake):
+    fu = fake(FakeFutures(held=1.0, reject=lambda p: p["triggerPrice"] in ("97.00", "120.00")))
+    r = pro_exec.execute({"type": "modify", "symbol": "SOLUSDT", "market": "perp", "stop": 97, "target": 120})
+    assert not r["ok"] and "put back" in r["why"]
+    assert sorted(a["triggerPrice"] for a in fu.algos) == ["110.00", "95.00"]      # protected as before
+
+
+def test_modify_closes_the_position_if_nothing_can_be_placed(fake):
     fu = fake(FakeFutures(held=1.0, fail_algo=True))
     r = pro_exec.execute({"type": "modify", "symbol": "SOLUSDT", "market": "perp", "stop": 97, "target": None})
-    assert not r["ok"] and "still in place" in r["why"]
-    assert not any(m == "DELETE" for m, p, _ in fu.calls)
+    assert not r["ok"] and r["flattened"] and fu.held == 0
+
+
+def test_tradfi_perps_are_refused(fake):
+    fu = fake(FakeFutures())
+    r = pro_exec.execute(dict(OPEN, symbol="XAUUSDT", stop=3935, target=3780, side="short"))
+    assert not r["ok"] and "not a crypto perpetual" in r["why"]
+    assert not any(p == "/fapi/v1/order" for _, p, _ in fu.calls)
+
+
+def test_fallback_skips_symbols_that_failed_this_session():
+    ideas = [{"symbol": "XAUUSDT", "market": "perp", "side": "short", "setup": "x", "entry": 3882, "stop": 3935,
+              "target": 3780, "probability": 0.42, "expected_r": 0.10, "taken": True, "why": ""}]
+    cfg = dict(pro.DEFAULTS)
+    assert pro.fallback_trade(ideas, {"XAUUSDT": 3882.0}, set(), 10_000, cfg)["symbol"] == "XAUUSDT"
+    assert pro.fallback_trade(ideas, {"XAUUSDT": 3882.0}, set(), 10_000, cfg, skip={"XAUUSDT"}) is None
 
 
 def test_modify_refuses_stop_beyond_liquidation(fake):

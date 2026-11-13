@@ -176,7 +176,9 @@ stop is hit, longs vs shorts). Before adding another position in the same direct
 want more of that same bet; prefer variety (other direction, other kind of setup) when the stack is already large.
 Your track record counts overlapping same-direction trades as one market call, so stacking does not add evidence.
 
-Order rules (the executor enforces them and refuses the order otherwise): one position per coin (to change a
+Order rules (the executor enforces them and refuses the order otherwise): CRYPTO ONLY: Binance also lists TradFi
+perpetuals (gold XAU, silver XAG, oil, stocks such as TSLA/NVDA, indices, FX); they are not crypto and cannot be
+traded here. One position per coin (to change a
 position, close or modify it); the stop must be on the losing side of the current price and the target on the
 winning side; on perps the stop must be reached well before liquidation (with leverage L, liquidation is roughly
 1/L away from the entry, so a 10% stop needs L <= 6). If a stop cannot be placed after a fill, the position is closed.
@@ -332,7 +334,7 @@ def explore_size(equity, price, stop, risk_pct=0.5, max_lev=5):
     return round(notional / lev, 2), lev
 
 
-def fallback_trade(ideas, prices, held, equity, cfg):
+def fallback_trade(ideas, prices, held, equity, cfg, skip=()):
     """The best idea that is still valid at the current price, as an explore action (or None)."""
     for i in sorted(ideas, key=lambda x: -float(x.get("expected_r", -9))):
         if float(i.get("expected_r", -9)) < cfg.get("explore_min_expected_r", -0.3):
@@ -340,7 +342,7 @@ def fallback_trade(ideas, prices, held, equity, cfg):
         sym = str(i["symbol"]).upper()
         sym = sym if sym.endswith("USDT") else sym + "USDT"
         px = prices.get(sym)
-        if not px or sym in held:
+        if not px or sym in held or sym in skip:
             continue
         stop, tgt = float(i["stop"]), float(i["target"])
         ok = (stop < px < tgt) if i["side"] == "long" else (tgt < px < stop)
@@ -743,7 +745,8 @@ def _run_session(tc, reason, runner):
                     prices[sym] = tc.price(sym, "perp")
                 except Exception:  # noqa: BLE001
                     pass
-            fb = fallback_trade(rec["ideas"], prices, held, cur["equity_usdt"], cfg)
+            failed = {tc.norm_symbol(a["symbol"]) for a, r in zip(ans["actions"], results) if not r.get("ok")}
+            fb = fallback_trade(rec["ideas"], prices, held, cur["equity_usdt"], cfg, skip=failed)
             if fb is None:
                 event(tc, "explore", "exploration: no idea was valid at the current price, no fallback trade")
             else:

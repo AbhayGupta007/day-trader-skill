@@ -30,8 +30,8 @@ def build_universe(market, quote, min_qv):
         sym = s["symbol"]
         if s.get("status") != "TRADING" or s.get("quoteAsset") != quote:
             continue
-        if market == "perp" and s.get("contractType") != "PERPETUAL":
-            continue
+        if market == "perp" and (s.get("contractType") != "PERPETUAL" or s.get("underlyingType", "COIN") != "COIN"):
+            continue                       # crypto coins only: no TradFi (stocks, gold, oil, FX) or index contracts
         base = s.get("baseAsset", "")
         if base in STABLE or (base.endswith(LEVERAGED) and len(base) > 4 and market == "spot"):
             continue
