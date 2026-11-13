@@ -11,7 +11,7 @@ import numpy as np
 
 
 def run_allocation(opens, closes, weights, start_equity=10_000.0, fee=0.001, slip=0.0005, band=0.05,
-                   hold=False, short_ok=None, funding=None, perp_fee=0.0005):
+                   hold=False, short_ok=None, funding=None, perp_fee=0.0005, cash_apy=0.0):
     """opens/closes: (T, K) prices on a common daily grid. weights: (T, K) target
     weights decided at each day's close; sum of |weights| <= 1, the rest is cash.
     Positive = spot long. Negative = 1x perp short (margin = |weight| x equity),
@@ -19,6 +19,7 @@ def run_allocation(opens, closes, weights, start_equity=10_000.0, fee=0.001, sli
     receiving (or paying) funding[d, k] (the day's summed rate) on its notional.
     A short that loses its whole margin is liquidated.
     hold=True: buy and hold (longs only): no rebalancing as prices drift.
+    cash_apy: yearly interest earned on idle cash (e.g. 0.04 = 4%), credited daily.
     Returns equity (T,), trades count, turnover, fees paid."""
     T, K = closes.shape
     weights = np.asarray(weights, float)
@@ -115,6 +116,8 @@ def run_allocation(opens, closes, weights, start_equity=10_000.0, fee=0.001, sli
             fees_paid += f
             turnover += q * px[k]
             n_trades += 1
+        if cash_apy and cash > 0:
+            cash *= (1 + cash_apy) ** (1 / 365)
         # funding through the day (shorts receive positive funding), then liquidation check at the close
         cash += float((s_qty * closes[d] * funding[d]).sum())
         for k in range(K):

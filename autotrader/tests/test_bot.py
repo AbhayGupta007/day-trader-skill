@@ -145,6 +145,23 @@ def test_decide():
     assert loop.decide(cfg, ctx(True), st(cash=500, qty=5.1))["kind"] == "hold"                # within the band
 
 
+def test_decide_uses_the_target_fraction():
+    cfg = dict(loop.DEFAULTS)
+    c = ctx(True)
+    c["regime"].update(target_fraction=0.5, trimmed=True)
+    a = loop.decide(cfg, c, st(cash=500, qty=5))                       # holding 500 of 1000: target is 250
+    assert a["kind"] == "sell" and abs(a["value"] - 250) < 1e-6 and "euphoria" in a["note"]
+
+
+def test_cash_yield_is_paper_only_and_off_by_default():
+    s = st()
+    s["last_tick"] = 0
+    assert loop.accrue_cash_yield(dict(loop.DEFAULTS), s, 365 * 86_400_000) == 0.0
+    cfg = dict(loop.DEFAULTS, cash_yield_mode="paper", cash_yield_apy_pct=4.0)
+    got = loop.accrue_cash_yield(cfg, s, 365 * 86_400_000)
+    assert abs(got - 40.0) < 1e-6 and abs(s["cash"] - 1040.0) < 1e-6
+
+
 def test_news_veto_is_strict():
     nw = skill("news")
     items = [

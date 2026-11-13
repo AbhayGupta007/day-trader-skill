@@ -67,3 +67,16 @@ def test_regime_is_causal_and_aligns_by_time():
     lab = np.arange(len(b)) % 3 - 1
     assert (align(b, lab, b.t) == lab).all()
     assert align(b, lab, np.array([b.t[0] - 1]))[0] == 0      # before the reference series: neutral
+
+
+def test_regime_trim_target_holds_full_half_and_none():
+    from autotrader.regime import regime_trim_target
+    c = np.concatenate([np.full(250, 100.0), np.linspace(100, 1000, 120), np.linspace(1000, 150, 200)])
+    frac, mayer = regime_trim_target(c)
+    assert frac[:250].max() == 0.0                                              # warm-up / flat: not on
+    on_idx = np.flatnonzero(frac > 0)
+    assert len(on_idx) and frac[on_idx[0]] == 1.0                               # first full allocation
+    assert (frac == 0.5).any() and mayer[frac == 0.5].max() > 2.0               # trimmed while euphoric
+    assert frac[-1] == 0.0                                                      # trend broke: back to cash
+    cut = regime_trim_target(c[:300])[0]
+    assert (cut == frac[:300]).all()                                            # causal

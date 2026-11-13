@@ -95,3 +95,12 @@ def test_short_receives_funding_and_is_liquidated_on_a_doubling():
     up = np.array([100, 100, 150, 210, 210.0])[:, None]
     res = run_allocation(up, up, w, fee=0.0, slip=0.0, perp_fee=0.0, short_ok=ok)
     assert res["liquidations"] == 1 and res["equity"][-1] >= 5_000 - 1e-6       # lost the margin, not more
+
+
+def test_cash_interest_only_on_idle_cash():
+    T = 366
+    px = np.full((T, 1), 100.0)
+    res = run_allocation(px, px, np.zeros((T, 1)), cash_apy=0.05)
+    assert abs(res["equity"][-1] / 10_000 - 1.05) < 0.001                      # a year in cash at 5%
+    res = run_allocation(px, px, np.ones((T, 1)), cash_apy=0.05, fee=0.0, slip=0.0)
+    assert abs(res["equity"][-1] - 10_000) < 1e-6                              # fully invested: no interest

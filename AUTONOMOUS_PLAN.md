@@ -58,6 +58,12 @@ contains no tax calculations: tax is handled by the owner and their CA):
     move goes is unpredictable (correlation ~0). Long/short loses; long-or-flat BTC daily
     about +24%/yr vs about +29% for holding.
 
+11. The bot now runs regime + euphoria trim through one shared function
+    (`autotrader.regime.regime_trim_target`), identical to the backtest. The strategy
+    is in cash ~47% of the time: interest on that cash adds about +2.0%/yr at 3% and
+    +3.3%/yr at 5% (backtest). Binance Demo has no Simple Earn, so the bot can simulate
+    it on paper; real Simple Earn deposits are part of the live phase.
+
 Implication: the data favours a **slow** bot (a few trades a month or less per idea),
 not a day-trader. The automatic loop is built around BTC regime allocation, while
 research and the Claude paper trader continue.

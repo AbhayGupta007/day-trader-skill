@@ -1,7 +1,8 @@
 # The bot
 
-One daily decision cycle that uses the 11 skills, the only strategy that has
-survived testing so far (hold BTC above its 200-day average, else USDT), the
+One daily decision cycle that uses the 11 skills, the strategy that has
+done best in testing (hold BTC above its 200-day average, else USDT; while
+holding, keep only half once BTC trades above 2.4x that average), the
 Claude brain (follow / reduce / veto entries only) and a locked guard.
 
 ```bash
@@ -47,6 +48,8 @@ $PY -m autotrader.bot trader      # run only the Claude trader
 | capital | 1000 | USDT the bot manages (its own ledger, separate from manual trades) |
 | alloc_fraction | 0.5 | share of its capital in BTC when the regime is on |
 | sma_n / band | 200 / 0.02 | the regime rule |
+| trim / trim_hi / trim_reset / trim_to | true / 2.4 / 1.6 / 0.5 | hold only half above 2.4x the average, full again below 1.6x |
+| cash_yield_mode / cash_yield_apy_pct | off / 0 | `paper` = simulated interest on idle USDT at your rate (Binance Demo has no Simple Earn; real deposits come with live trading) |
 | disaster_stop_pct | 15 | exchange-side stop under the position while the bot is off |
 | use_brain / brain_daily_calls | true / 3 | the Claude review and its daily budget |
 | notify | true | desktop notification when something happens |

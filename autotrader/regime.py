@@ -79,3 +79,27 @@ def sma_band_state(closes, n=200, band=0.02):
                 state = False
         on[d] = state
     return on, m
+
+
+def regime_trim_target(closes, n=200, band=0.02, trim_hi=2.4, trim_reset=1.6, trim_to=0.5):
+    """The bot's strategy, shared with the research so live and backtest match:
+    hold 100% while the regime is ON (close above its n-day average, +/-band),
+    0% while OFF; while ON, hold only `trim_to` once the Mayer multiple
+    (close / n-day average) has gone above `trim_hi`, until it falls back below
+    `trim_reset`. Returns (target fraction array, Mayer multiple array). Causal."""
+    c = np.asarray(closes, float)
+    on, sma = sma_band_state(c, n, band)
+    target = np.zeros(len(c))
+    mayer = np.full(len(c), np.nan)
+    trim = False
+    for d in range(len(c)):
+        if not np.isfinite(sma[d]):
+            continue
+        mayer[d] = c[d] / sma[d]
+        if mayer[d] > trim_hi:
+            trim = True
+        elif mayer[d] < trim_reset:
+            trim = False
+        if on[d]:
+            target[d] = trim_to if trim else 1.0
+    return target, mayer

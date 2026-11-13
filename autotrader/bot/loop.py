@@ -26,7 +26,7 @@ import time
 
 import numpy as np
 
-from ..regime import sma_band_state
+from ..regime import regime_trim_target, sma_band_state
 from . import brain, claude_trader, guard, safety
 from .skills import skill, tc as load_tc
 
@@ -37,6 +37,12 @@ DEFAULTS = {
     "sma_n": 200,
     "band": 0.02,
     "alloc_fraction": 0.5,           # share of its capital in BTC when the regime is on
+    "trim": True,                    # hold only half while BTC is euphoric (Mayer multiple > trim_hi)
+    "trim_hi": 2.4,
+    "trim_reset": 1.6,
+    "trim_to": 0.5,
+    "cash_yield_mode": "off",        # off | paper: simulated interest on the bot's idle USDT (demo has no Simple Earn)
+    "cash_yield_apy_pct": 0.0,       # the rate to simulate; set it to Binance's current USDT rate yourself
     "min_rebalance_pct": 5.0,        # ignore changes smaller than this share of its equity
     "disaster_stop_pct": 15.0,
     "use_brain": True,
@@ -89,9 +95,20 @@ def gather(cfg, tc, now=None):
     closes = np.array([b["c"] for b in daily])
     on, sma = sma_band_state(closes, cfg["sma_n"], cfg["band"])
     price = tc.price(sym, "spot") if now is None else closes[-1]
-    ctx["regime"] = {"rule": f"hold {base} while its close is above its {cfg['sma_n']}-day average "
-                             f"(enter > +{cfg['band']:.0%}, exit < -{cfg['band']:.0%})",
+    if cfg.get("trim", True):
+        frac, mayer = regime_trim_target(closes, cfg["sma_n"], cfg["band"], cfg["trim_hi"], cfg["trim_reset"],
+                                         cfg["trim_to"])
+    else:
+        frac, mayer = on.astype(float), closes / sma
+    rule = (f"hold {base} while its close is above its {cfg['sma_n']}-day average "
+            f"(enter > +{cfg['band']:.0%}, exit < -{cfg['band']:.0%})")
+    if cfg.get("trim", True):
+        rule += (f"; while on, hold only {cfg['trim_to']:.0%} once the price is over {cfg['trim_hi']}x the average, "
+                 f"back to full below {cfg['trim_reset']}x")
+    ctx["regime"] = {"rule": rule,
                      "on": bool(on[-1]), "last_close": float(closes[-1]), "sma": float(sma[-1]),
+                     "target_fraction": float(frac[-1]), "mayer": float(mayer[-1]),
+                     "trimmed": bool(on[-1] and frac[-1] < 1.0),
                      "distance_pct": float(100 * (closes[-1] / sma[-1] - 1)),
                      "flipped_today": bool(len(on) > 1 and on[-1] != on[-2]),
                      "bar": tc.fmt_ms(daily[-1]["t"])}
@@ -234,7 +251,8 @@ def news_veto(items, base, tags, nw, why=None):
 def decide(cfg, ctx, st):
     price = ctx["price"]
     equity = st["cash"] + st["qty"] * price
-    target = equity * cfg["alloc_fraction"] if ctx["regime"]["on"] else 0.0
+    frac = ctx["regime"].get("target_fraction", 1.0 if ctx["regime"]["on"] else 0.0)
+    target = equity * cfg["alloc_fraction"] * frac
     cur = st["qty"] * price
     delta = target - cur
     act = {"equity": equity, "position_value": cur, "target_value": target, "price": price}
@@ -249,7 +267,20 @@ def decide(cfg, ctx, st):
         return dict(act, kind="buy", value=min(delta, st["cash"] / (1 + FEE)), note="regime on: buy up to the target")
     if target == 0:
         return dict(act, kind="sell", value=cur, all=True, note="regime off: sell everything to USDT")
-    return dict(act, kind="sell", value=-delta, note="trim back to the target")
+    why = "euphoria trim: BTC far above its average" if ctx["regime"].get("trimmed") else "trim back to the target"
+    return dict(act, kind="sell", value=-delta, note=why)
+
+
+def accrue_cash_yield(cfg, st, now_ms):
+    """Simulated interest on the bot's idle USDT since the last tick (paper only;
+    Binance Demo has no Simple Earn). Returns the interest added."""
+    if cfg.get("cash_yield_mode") != "paper" or not cfg.get("cash_yield_apy_pct") or st.get("last_tick") is None:
+        return 0.0
+    days = max(0.0, (now_ms - st["last_tick"]) / 86_400_000)
+    interest = st["cash"] * ((1 + cfg["cash_yield_apy_pct"] / 100) ** (days / 365) - 1)
+    st["cash"] += interest
+    st["interest_earned"] = st.get("interest_earned", 0.0) + interest
+    return interest
 
 
 # ---------------------------------------------------------------- 11: execution
@@ -431,7 +462,8 @@ def _tick(mode, use_brain, now, brain_runner, exchange):
     except Exception as e:  # noqa: BLE001
         rec["errors"].append(f"shadow: {e}")
 
-    # 7. rules
+    # 7. rules (after crediting any simulated interest on idle cash)
+    rec["cash_interest"] = accrue_cash_yield(cfg, st, t0)
     act = decide(cfg, ctx, st)
     rec["rules"] = dict(act)
 
@@ -511,7 +543,7 @@ def _tick(mode, use_brain, now, brain_runner, exchange):
     st["regime_on"] = ctx["regime"]["on"]
     st["last_tick"] = t0
     rec["ledger"] = {"cash": st["cash"], "qty": st["qty"], "equity": equity, "peak_equity": st["peak_equity"],
-                     "realised_pnl": st["realised_pnl"],
+                     "realised_pnl": st["realised_pnl"], "interest_earned": st.get("interest_earned", 0.0),
                      "return_pct": 100 * (equity / cfg["capital"] - 1)}
 
     # 12. alerts
@@ -565,6 +597,9 @@ def render(rec, cfg, tc):
          f"- BTC closed at {g['last_close']:,.2f}; its {cfg['sma_n']}-day average is {g['sma']:,.2f} "
          f"({g['distance_pct']:+.1f}%). Regime is **{'ON (hold BTC)' if g['on'] else 'OFF (hold USDT)'}**"
          f"{' and flipped today' if g['flipped_today'] else ''}.",
+         f"- Mayer multiple (price / {cfg['sma_n']}-day average): {g.get('mayer', 0):.2f}. Target: "
+         f"{g.get('target_fraction', 0):.0%} of the bot's BTC allocation"
+         f"{' (euphoria trim active)' if g.get('trimmed') else ''}.",
          f"- Rules proposed: {rec['rules']['kind'].upper()} ({rec['rules'].get('note', '')}).", ""]
     rv = rec["brain"]["review"]
     L += ["## The brain", ""]
@@ -636,7 +671,9 @@ def render(rec, cfg, tc):
     L += ["", "## The bot's ledger", "",
           f"- Equity {led['equity']:,.2f} USDT ({led['return_pct']:+.2f}% since start), cash {led['cash']:,.2f}, "
           f"BTC {led['qty']:.6f}",
-          f"- Realised P&L {led['realised_pnl']:+.2f}", "",
+          f"- Realised P&L {led['realised_pnl']:+.2f}"
+          + (f"; simulated interest on idle USDT so far {led.get('interest_earned', 0):.2f} "
+             f"({cfg['cash_yield_apy_pct']:g}%/yr, paper only)" if cfg.get("cash_yield_mode") == "paper" else ""), "",
           f"Guard: {rec['guard']}. Skills used: {', '.join(rec['skills_used'])}."]
     if rec["errors"]:
         L += ["", "## Problems", ""] + [f"- {e}" for e in rec["errors"]]
