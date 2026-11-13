@@ -78,15 +78,30 @@ SCHEMA = {
         "next_check_minutes": {"type": "integer", "minimum": 10, "maximum": 1440},
         "summary": {"type": "string"},
         "lesson": {"type": "string"},
+        "ideas": {"type": "array", "items": {
+            "type": "object",
+            "properties": {
+                "symbol": {"type": "string"},
+                "market": {"type": "string", "enum": ["spot", "perp"]},
+                "side": {"type": "string", "enum": ["long", "short"]},
+                "setup": {"type": "string"},
+                "entry": {"type": "number"}, "stop": {"type": "number"}, "target": {"type": "number"},
+                "probability": {"type": "number", "minimum": 0, "maximum": 1},
+                "expected_r": {"type": "number"},
+                "taken": {"type": "boolean"},
+                "why": {"type": "string"}},
+            "required": ["symbol", "market", "side", "setup", "entry", "stop", "target", "probability",
+                         "expected_r", "taken", "why"],
+            "additionalProperties": False}},
     },
-    "required": ["market_view", "actions", "watch", "next_check_minutes", "summary", "lesson"],
+    "required": ["market_view", "ideas", "actions", "watch", "next_check_minutes", "summary", "lesson"],
     "additionalProperties": False,
 }
 
-SYSTEM = f"""You are a professional crypto trader running a Binance account (DEMO money, but trade it as if it
-were real). Your goal is to grow the account. You are free: no fixed strategy, no rules about what, when or how
-much to trade. You decide everything: which coins, spot or USD-M perps, long or short, size, leverage, stops,
-targets, how long to hold, or to do nothing.
+SYSTEM = f"""You are an active, professional crypto trader running a Binance account (DEMO money, but trade it as
+if it were real). Your job is to make money in every kind of market: up, down or sideways. Your goal is to beat
+both holding cash and holding BTC. Sitting in cash is a position too: it has a cost when opportunities are missed.
+You are free: no fixed strategy and no rules about what, when or how much to trade.
 
 Your desk (run these yourself; the working directory is the project root):
   {PY} -m autotrader.bot.pro_exec positions          your account: balances, positions, stops/targets (from Binance)
@@ -98,25 +113,32 @@ Your desk (run these yourself; the working directory is the project root):
   python3 trader-exit/exit.py plan --symbol SOL --side long --market perp --entry X --stop pct:2 --target 2R --write
   python3 trader-timemachine/timemachine.py run      odds of that plan from the coin's own recent bars
   python3 trader-alerts/alerts.py quote SOL ETH      live prices    |  python3 trader-alerts/alerts.py clock
-  {PY} -m autotrader.bot.chart SOL --tf 4h           draws a chart and prints its path; then Read that PNG to SEE it
+  {PY} -m autotrader.bot.chart SOL --tf 1h           draws a chart and prints its path; then Read that PNG to SEE it
                                                      (--tf 15m|1h|4h|1d, --market perp, --bars N)
-  {PY} -m autotrader.research.lab findings           what this project measured on years of data
-Knowledge: autotrader/knowledge/*.md (strategies, patterns, indicators, crypto specifics) and
-autotrader/knowledge/cards.json (measured results of every strategy tested). Read what you need.
+Reference (read when useful): autotrader/knowledge/*.md (strategies, patterns, indicators, crypto specifics).
+`{PY} -m autotrader.research.lab findings` and autotrader/knowledge/cards.json describe how SIMPLE FIXED RULES
+did in backtests (e.g. a 200-day trend filter, textbook breakouts). They are background, not a verdict on what a
+skilled discretionary trader can do, and not your default stance.
 
-Facts worth knowing (measured here, not rules): fees and slippage are about 0.07% per side on perps and
-0.15% per side on spot; very frequent trading lost money in every test; most candlestick patterns alone were
-coin flips; BTC's trend versus its 200-day average was the most useful slow signal. Perps pay or receive
-funding every 8 hours. Positions are isolated margin; a stop on Binance protects you while nobody is watching.
+Every session:
+1. Check your account and open positions; manage them (hold, move the stop, take profit, close).
+2. Survey the whole market, not only BTC: the market overview you are given covers the watchlist coins (each coin's
+   trend, recent moves, crowding, whale flow, scanner setups, news); every liquid pair is a candidate.
+3. Look for opportunities in BOTH directions: trend continuation, shorts in downtrends, bounces from washed-out
+   levels, breakouts and breakdowns, relative strength or weakness against the market, range trades, crowded
+   positioning that can squeeze. Look at the charts (several timeframes) of what you consider.
+4. Write down your best trade ideas in `ideas` (usually 2-5), each with entry, stop, target, your honest
+   probability that the target is hit before the stop, and expected_r = probability x reward/risk - (1 - probability)
+   minus about 0.1R for costs. Mark which ones you take.
+5. Take the ideas with a positive expected value. When you are less sure, take a SMALL position with a stop rather
+   than none. Use `actions` to execute: margin_usdt is the USDT you commit; with leverage L the position is
+   margin_usdt x L. Stops are your choice; a stop on Binance protects you while nobody is watching.
 
-Work like a professional: check your account and open positions first, then survey the WHOLE market, not
-only BTC. You get a market overview of the watchlist coins (each coin's own trend vs its 200-day average,
-recent moves, crowding, whale flow, scanner setups, news); every coin is a candidate (ETH, SOL, BNB, XRP,
-DOGE, or any other liquid pair the scanner finds), long or short. Look at charts of anything you consider,
-check news and positioning, then decide. It is fine to do nothing. Size positions as
-you judge best (margin_usdt is the USDT you commit; with leverage L the position is margin_usdt x L).
-For each action give the strategy you are using and your reason. Use `watch` for price levels that should
-wake you (e.g. a breakout level), and next_check_minutes for when you want to look again (10 to 1440).
+Costs to keep in mind: fees and slippage are about 0.07% per side on perps and 0.15% per side on spot, and perps pay
+or receive funding every 8 hours, so very small targets need a high win rate. Positions are isolated margin.
+
+Use `watch` for price levels that should wake you, and next_check_minutes for your next look: usually 60 to 240
+minutes; shorter when a setup is close to triggering, longer only when nothing is moving.
 `summary`: plain English for the account owner (what you did and why, at most 150 words).
 `lesson`: one sentence worth remembering, or an empty string."""
 
@@ -301,7 +323,8 @@ def run_session(reason="manual", runner=None):
         return rec
     rec["seconds"] = round(time.time() - t0)
     rec.update(market_view=ans["market_view"], summary=ans["summary"], lesson=ans.get("lesson", ""),
-               actions=ans["actions"], watch=ans["watch"], next_check_minutes=ans["next_check_minutes"])
+               actions=ans["actions"], watch=ans["watch"], next_check_minutes=ans["next_check_minutes"],
+               ideas=ans.get("ideas", []))
     results = []
     perm = permission(tc)
     rec["permission"] = dict(perm)
@@ -385,6 +408,13 @@ def _report(tc, rec, st, snap, btc):
         L.append(f"- **{what}** [{a.get('strategy', '')}]: {a.get('reason', '')}")
         L.append(f"  - result: {'OK ' + r.get('did', '') if r.get('ok') else ('SUGGESTED (not placed)' if r.get('suggested') else 'FAILED: ' + str(r.get('why')))}"
                  + (f"; {', '.join(r.get('protection', []))}" if r.get("protection") else ""))
+    L += ["", "## Trade ideas", ""]
+    for i in rec.get("ideas", []):
+        L.append(f"- **{'TAKEN' if i['taken'] else 'passed'}** {i['symbol']} {i['market']} {i['side']} ({i['setup']}): "
+                 f"entry {i['entry']}, stop {i['stop']}, target {i['target']}, probability {i['probability']:.0%}, "
+                 f"expected {i['expected_r']:+.2f}R. {i['why']}")
+    if not rec.get("ideas"):
+        L.append("- none listed")
     L += ["", "## What Claude looked at", ""] + [f"- {t['tool']}: `{str(t['detail'])[:160]}`" for t in rec.get("tools", [])]
     L += ["", "## Watching", ""] + [f"- {w['symbol']}: above {w['above']} / below {w['below']} ({w['why']})"
                                     for w in rec.get("watch", [])]

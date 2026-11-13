@@ -99,7 +99,7 @@ def make_handler(engine):
                             "start_equity": st.get("start_equity"), "start_btc": st.get("start_btc"),
                             "sessions": len(st.get("sessions", []))},
                     last_session=(read_jsonl(os.path.join(pdir, "journal.jsonl"), 1) or [None])[-1],
-                    sessions=[{k: s.get(k) for k in ("ts", "reason", "summary", "actions", "results", "tools",
+                    sessions=[{k: s.get(k) for k in ("ts", "reason", "summary", "actions", "results", "tools", "ideas",
                                                     "market_view", "seconds", "errors")}
                               for s in read_jsonl(os.path.join(pdir, "journal.jsonl"), 20)][::-1],
                     events=read_jsonl(os.path.join(pdir, "events.jsonl"), 150)[::-1],

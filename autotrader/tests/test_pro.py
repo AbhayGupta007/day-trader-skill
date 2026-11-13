@@ -50,6 +50,12 @@ def test_session_executes_claudes_actions_through_the_guard(tmp_path, monkeypatc
     monkeypatch.setattr(tc, "load_config", lambda path=None: {"mode": "demo"})
     pro.set_permission(tc, trading=True)
     ans = {"market_view": "v", "summary": "s", "lesson": "l", "next_check_minutes": 30,
+           "ideas": [{"symbol": "BTCUSDT", "market": "perp", "side": "short", "setup": "breakdown retest",
+                      "entry": 70000, "stop": 72000, "target": 65000, "probability": 0.45, "expected_r": 0.47,
+                      "taken": True, "why": "w"},
+                     {"symbol": "BNBUSDT", "market": "perp", "side": "long", "setup": "relative strength",
+                      "entry": 600, "stop": 580, "target": 640, "probability": 0.35, "expected_r": -0.05,
+                      "taken": False, "why": "not enough edge"}],
            "watch": [{"symbol": "BTC", "above": 75000, "below": None, "why": "breakout"}],
            "actions": [{"type": "open", "symbol": "BTCUSDT", "market": "perp", "side": "short", "margin_usdt": 500,
                         "leverage": 5, "stop": 72000, "target": 65000, "strategy": "trend", "reason": "r"},
@@ -61,6 +67,16 @@ def test_session_executes_claudes_actions_through_the_guard(tmp_path, monkeypatc
     st = pro.load_state(tc)
     assert st["watch"][0]["above"] == 75000 and st["next_check_at"] > tc.now_ms()
     assert (tmp_path / "last_report.md").exists() and (tmp_path / "journal.jsonl").exists()
+    report = (tmp_path / "last_report.md").read_text()
+    assert "## Trade ideas" in report and "TAKEN" in report and "passed" in report
+    assert len(json.loads((tmp_path / "journal.jsonl").read_text().splitlines()[-1])["ideas"]) == 2
+
+
+def test_prompt_is_active_and_findings_are_background():
+    assert "BOTH directions" in pro.SYSTEM and "expected value" in pro.SYSTEM
+    assert "not a verdict" in pro.SYSTEM and "SIMPLE FIXED RULES" in pro.SYSTEM
+    assert "Shorting in down regimes" not in pro.SYSTEM
+    assert "ideas" in pro.SCHEMA["required"]
 
 
 def test_permission_off_means_suggestions_only(tmp_path, monkeypatch):

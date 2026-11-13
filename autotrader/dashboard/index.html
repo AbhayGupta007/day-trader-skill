@@ -161,6 +161,12 @@ function renderMind(d) {
     <p class="mind">${esc(s.summary)}</p>
     <details><summary>Market view</summary><p class="mind small">${esc(s.market_view)}</p></details>
     <div class="small"><b>Looked at:</b> ${tools || "<span class='muted'>(not recorded)</span>"}</div>
+    ${(s.ideas || []).length ? `<div style="margin-top:8px"><b>Trade ideas</b><table><tr><th></th><th>Idea</th><th class="num">Entry</th><th class="num">Stop</th><th class="num">Target</th><th class="num">Chance</th><th class="num">Exp. R</th><th>Why</th></tr>` +
+      s.ideas.map(i => `<tr><td>${i.taken ? "<span class='tag' style='background:var(--up);color:#fff'>taken</span>" : "<span class='tag'>passed</span>"}</td>
+        <td><b>${esc(i.symbol)}</b> ${esc(i.market)} <span class="${i.side === "long" ? "up" : "down"}">${esc(i.side)}</span><div class="small muted">${esc(i.setup)}</div></td>
+        <td class="num">${fmt(i.entry, i.entry < 1 ? 5 : 2)}</td><td class="num">${fmt(i.stop, i.stop < 1 ? 5 : 2)}</td><td class="num">${fmt(i.target, i.target < 1 ? 5 : 2)}</td>
+        <td class="num">${fmt(100 * i.probability, 0)}%</td><td class="num ${i.expected_r >= 0 ? "up" : "down"}">${i.expected_r >= 0 ? "+" : ""}${fmt(i.expected_r)}</td>
+        <td class="small">${esc(i.why)}</td></tr>`).join("") + "</table></div>" : ""}
     ${acts ? `<table style="margin-top:8px"><tr><th>Action</th><th>Size</th><th>Levels</th><th>Why</th><th>Result</th></tr>${acts}</table>` : "<p class='muted'>No trade this session.</p>"}
     <div class="small" style="margin-top:8px"><b>Watching:</b> ${(c.watch || []).map(w => `${esc(w.symbol)} ${w.above ? "&gt; " + fmt(w.above) : ""}${w.below ? "&lt; " + fmt(w.below) : ""} <span class="muted">(${esc(w.why)})</span>`).join("; ") || "nothing"}</div>
     ${(s.errors || []).length ? `<div class="warnbox small">${s.errors.map(esc).join("<br>")}</div>` : ""}
@@ -229,7 +235,9 @@ function renderLearning(d) {
 function renderSessions(d) {
   $("sessions").innerHTML = `<table><tr><th>When</th><th>Why</th><th>Decision</th><th>Looked at</th></tr>` + (d.sessions || []).map(s => `<tr>
     <td class="small" style="white-space:nowrap">${when(s.ts)}</td><td class="small">${esc(s.reason)}</td>
-    <td class="small">${(s.actions || []).map(a => esc(a.type + " " + a.symbol + " " + (a.side || ""))).join(", ") || "no trade"}<div class="muted">${esc((s.summary || "").slice(0, 220))}</div></td>
+    <td class="small">${(s.actions || []).map(a => esc(a.type + " " + a.symbol + " " + (a.side || ""))).join(", ") || "no trade"}
+      ${(s.ideas || []).length ? `<div class="muted">ideas: ${s.ideas.map(i => esc(i.symbol.replace("USDT", "") + " " + i.side + " " + (i.expected_r >= 0 ? "+" : "") + i.expected_r.toFixed(2) + "R" + (i.taken ? " (taken)" : ""))).join(", ")}</div>` : ""}
+      <div class="muted">${esc((s.summary || "").slice(0, 220))}</div></td>
     <td class="small">${(s.tools || []).map(t => esc(t.tool)).join(", ")}</td></tr>`).join("") + "</table>";
 }
 
