@@ -5,23 +5,23 @@ from autotrader.bot import claude_trader as ct
 
 def fresh(cash=1000.0):
     return {"cash": cash, "capital": cash, "positions": [], "trades": [], "history": [], "lessons": [],
-            "start_ts": None, "start_btc": None, "last_ts": None, "tax_paid": 0.0, "fees_paid": 0.0}
+            "start_ts": None, "start_btc": None, "last_ts": None, "fees_paid": 0.0}
 
 
-def test_spot_round_trip_pays_fees_and_tax_on_the_gain():
+def test_spot_round_trip_pays_fees_on_both_sides():
     st = fresh()
     ct.open_pos(st, "BTCUSDT", "spot", "long", 0.5, 1, 10, 100.0, 1000.0, 0)
     assert abs(st["cash"] - (1000 - 500 * 1.001)) < 1e-6
     g = ct.close_pos(st, st["positions"][0], 120.0, 1, "test")
-    assert g > 0 and abs(st["tax_paid"] - 0.3 * g) < 1e-9
-    assert st["cash"] < 1000 + 100                                  # less than the gross 20% on 500
+    assert g > 0 and abs(st["cash"] - (1000 + g)) < 1e-9          # cash back = start + realised gain
+    assert st["cash"] < 1000 + 100                                  # less than the gross 20% on 500 (fees, slippage)
 
 
-def test_losing_trade_gets_no_tax_credit():
+def test_losing_trade_reduces_cash():
     st = fresh()
     ct.open_pos(st, "BTCUSDT", "spot", "long", 0.5, 1, 10, 100.0, 1000.0, 0)
     ct.close_pos(st, st["positions"][0], 80.0, 1, "test")
-    assert st["tax_paid"] == 0 and st["cash"] < 900
+    assert st["cash"] < 900 and st["trades"][-1]["gain"] < 0
 
 
 def test_perp_short_profits_when_price_falls_and_loss_is_capped_at_margin():
@@ -69,7 +69,7 @@ def test_limits_are_enforced_on_claudes_targets():
     assert sum(t["weight"] * t["leverage"] for t in clean) <= 2.0 + 1e-9
 
 
-def test_small_changes_are_ignored_to_save_tax_and_fees():
+def test_small_changes_are_ignored_to_save_fees():
     st = fresh()
     prices = {"BTCUSDT": 100.0}
     t = [{"symbol": "BTCUSDT", "market": "spot", "side": "long", "weight": 0.5, "leverage": 1, "stop_pct": 10}]
@@ -97,7 +97,7 @@ def test_unavailable_or_bad_answers_change_nothing():
     assert seen["cmd"][seen["cmd"].index("--tools") + 1] == ""          # no tools: it can only answer
 
 
-def test_trim_taxes_only_the_trimmed_part_and_add_blends_the_entry():
+def test_trim_realises_only_the_trimmed_part_and_add_blends_the_entry():
     st = fresh()
     ct.open_pos(st, "BTCUSDT", "spot", "long", 0.6, 1, 10, 100.0, 1000.0, 0)
     prices = {"BTCUSDT": 150.0}

@@ -1,5 +1,5 @@
 """Trend-following portfolio study: does any trend rule have an edge on a
-portfolio of coins, after costs and India's tax?
+portfolio of coins, after costs (fees, slippage, funding)?
 
   python -m autotrader.research.trend_study            # 24 variants + random nulls, 13 coins, 4h
 
@@ -34,7 +34,6 @@ OUT = os.path.join(HERE, "trend_study.json")
 SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "ADAUSDT", "DOGEUSDT", "AVAXUSDT",
            "LINKUSDT", "LTCUSDT", "TRXUSDT", "DOTUSDT", "BCHUSDT"]
 TF = "4h"
-TAX = 0.30
 STRATS = {
     "tsmom": {"lookback": 180},                  # 30 days of 4h bars
     "ema_cross": {"fast": 20, "slow": 100},
@@ -109,7 +108,6 @@ def summarise(res, cfg, btc, btc_lab, key):
     hold_eq = eq[t >= hold_from]
     pre = eq[np.searchsorted(t, hold_from) - 1] if np.searchsorted(t, hold_from) > 0 else start
     r = np.array([tr.r for _, tr in trades]) if trades else np.array([])
-    gains = sum(max(tr.pnl, 0.0) for _, tr in trades)
     reg_r = {}
     for _, tr in trades:
         k = int(np.searchsorted(btc.t, tr.entry_t, side="right") - 1)
@@ -127,7 +125,6 @@ def summarise(res, cfg, btc, btc_lab, key):
         "cagr_pct": 100 * ((eq[-1] / start) ** (1 / years) - 1) if eq[-1] > 0 else -100.0,
         "max_drawdown_pct": 100 * float(((eq - peak) / peak).min()),
         "sharpe": float(rets.mean() / rets.std() * np.sqrt(365 * 6)) if rets.std() > 0 else 0.0,
-        "after_tax_return_pct": 100 * (eq[-1] - start - TAX * gains) / start,
         "holdout_12m_pct": 100 * (hold_eq[-1] / pre - 1) if len(hold_eq) else 0.0,
         "by_year_pct": by_year,
         "by_regime_r": {k: {"trades": len(v), "avg_r": float(np.mean(v))} for k, v in reg_r.items()},
@@ -156,10 +153,10 @@ def main():
     for r in real:
         n = null[(r["exit"], r["regime"], r["market"])]
         r["null_expectancy_r"] = float(np.mean([x["expectancy_r"] for x in n]))
-        r["null_after_tax_pct"] = float(np.mean([x["after_tax_return_pct"] for x in n]))
+        r["null_return_pct"] = float(np.mean([x["return_pct"] for x in n]))
         r["expectancy_r_lower"] = (r["expectancy_r"] - z * r["r_std"] / np.sqrt(r["trades"])) if r["trades"] > 1 else -9
         r["passes"] = bool(r["trades"] >= 100 and r["expectancy_r_lower"] > 0 and r["expectancy_r"] > r["null_expectancy_r"]
-                           and r["after_tax_return_pct"] > 0 and r["holdout_12m_pct"] > 0)
+                           and r["return_pct"] > 0 and r["holdout_12m_pct"] > 0)
     real.sort(key=lambda r: r["expectancy_r_lower"], reverse=True)
     out = {"generated": time.time(), "tf": TF, "symbols": SYMBOLS, "alpha": alpha, "n_tests": len(real),
            "btc_buy_hold_pct": bh, "variants": real,
@@ -169,12 +166,12 @@ def main():
     print(f"{len(SYMBOLS)} coins, {TF}, {len(real)} variants (+{len(nulls)} random), alpha {alpha:.4f}, "
           f"BTC buy&hold {bh:+.1f}%, {time.time() - t0:.0f}s\n")
     print(f"{'strategy':18s} {'exit':5s} {'reg':4s} {'mkt':4s} {'trades':>6s} {'E[R]':>6s} {'lower':>6s} {'null':>6s} "
-          f"{'CAGR%':>6s} {'maxDD%':>7s} {'aftTax%':>8s} {'nullTax%':>8s} {'last12m%':>8s} pass")
+          f"{'CAGR%':>6s} {'maxDD%':>7s} {'return%':>8s} {'null%':>8s} {'last12m%':>8s} pass")
     for r in real:
         print(f"{r['strategy']:18s} {r['exit']:5s} {r['regime']:4s} {r['market']:4s} {r['trades']:6d} "
               f"{r['expectancy_r']:6.2f} {r['expectancy_r_lower']:6.2f} {r['null_expectancy_r']:6.2f} "
-              f"{r['cagr_pct']:6.1f} {r['max_drawdown_pct']:7.1f} {r['after_tax_return_pct']:8.1f} "
-              f"{r['null_after_tax_pct']:8.1f} {r['holdout_12m_pct']:8.1f} {'YES' if r['passes'] else '-'}")
+              f"{r['cagr_pct']:6.1f} {r['max_drawdown_pct']:7.1f} {r['return_pct']:8.1f} "
+              f"{r['null_return_pct']:8.1f} {r['holdout_12m_pct']:8.1f} {'YES' if r['passes'] else '-'}")
 
 
 if __name__ == "__main__":

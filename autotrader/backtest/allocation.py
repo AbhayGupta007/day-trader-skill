@@ -3,8 +3,6 @@
 For low-turnover strategies (regime switching, cross-sectional momentum).
   * Weights are decided on day d's close and traded at day d+1's open.
   * Every trade pays fees + slippage on the traded value.
-  * India-style tax: each sale that realises a gain over the average cost pays
-    `tax` on that gain immediately; losses give no credit.
   * Rebalances smaller than `band` (absolute weight change) are skipped, to
     avoid paying fees for noise.
 """
@@ -12,16 +10,16 @@ For low-turnover strategies (regime switching, cross-sectional momentum).
 import numpy as np
 
 
-def run_allocation(opens, closes, weights, start_equity=10_000.0, fee=0.001, slip=0.0005, tax=0.30, band=0.05,
+def run_allocation(opens, closes, weights, start_equity=10_000.0, fee=0.001, slip=0.0005, band=0.05,
                    hold=False, short_ok=None, funding=None, perp_fee=0.0005):
     """opens/closes: (T, K) prices on a common daily grid. weights: (T, K) target
     weights decided at each day's close; sum of |weights| <= 1, the rest is cash.
     Positive = spot long. Negative = 1x perp short (margin = |weight| x equity),
     allowed only where short_ok[d, k] is True (the perp existed), paying perp fees,
-    receiving (or paying) funding[d, k] (the day's summed rate) on its notional, and
-    taxed on each closing gain. A short that loses its whole margin is liquidated.
+    receiving (or paying) funding[d, k] (the day's summed rate) on its notional.
+    A short that loses its whole margin is liquidated.
     hold=True: buy and hold (longs only): no rebalancing as prices drift.
-    Returns equity (T,), trades count, turnover, tax paid, fees paid."""
+    Returns equity (T,), trades count, turnover, fees paid."""
     T, K = closes.shape
     weights = np.asarray(weights, float)
     if (weights < 0).any() and short_ok is None:
@@ -32,10 +30,9 @@ def run_allocation(opens, closes, weights, start_equity=10_000.0, fee=0.001, sli
     s_qty, s_entry, s_margin = np.zeros(K), np.zeros(K), np.zeros(K)
     liquidations = 0
     units = np.zeros(K)
-    cost = np.zeros(K)                 # average cost per unit
     cash = start_equity
     equity = np.empty(T)
-    n_trades, turnover, tax_paid, fees_paid = 0, 0.0, 0.0, 0.0
+    n_trades, turnover, fees_paid = 0, 0.0, 0.0
     equity[0] = cash
     for d in range(1, T):
         w_all = weights[d - 1]
@@ -65,13 +62,10 @@ def run_allocation(opens, closes, weights, start_equity=10_000.0, fee=0.001, sli
                     fill = px[k] * (1 - slip)
                     proceeds = q * fill
                     f = proceeds * fee
-                    gain = q * (fill - cost[k]) - f
-                    t = tax * gain if gain > 0 else 0.0
-                    cash += proceeds - f - t
+                    cash += proceeds - f
                     units[k] -= q
                     if units[k] <= 1e-12:
-                        units[k], cost[k] = 0.0, 0.0
-                    tax_paid += t
+                        units[k] = 0.0
                 else:
                     fill = px[k] * (1 + slip)
                     spend = delta * fill
@@ -81,7 +75,6 @@ def run_allocation(opens, closes, weights, start_equity=10_000.0, fee=0.001, sli
                         spend, f = delta * fill, delta * fill * fee
                     if delta <= 0:
                         continue
-                    cost[k] = (cost[k] * units[k] + spend + f) / (units[k] + delta)
                     units[k] += delta
                     cash -= spend + f
                 fees_paid += f
@@ -100,9 +93,7 @@ def run_allocation(opens, closes, weights, start_equity=10_000.0, fee=0.001, sli
                 f = q * fill * perp_fee
                 part = s_margin[k] * q / s_qty[k]
                 pnl = q * (s_entry[k] - fill) - f
-                t = tax * pnl if pnl > 0 else 0.0
-                cash += max(part + pnl, 0.0) - t
-                tax_paid += t
+                cash += max(part + pnl, 0.0)
                 s_qty[k] -= q
                 s_margin[k] -= part
                 if s_qty[k] <= 1e-12:
@@ -131,7 +122,7 @@ def run_allocation(opens, closes, weights, start_equity=10_000.0, fee=0.001, sli
                 s_qty[k], s_entry[k], s_margin[k] = 0.0, 0.0, 0.0             # margin gone
                 liquidations += 1
         equity[d] = cash + float(units @ closes[d]) + float((s_margin + s_qty * (s_entry - closes[d])).sum())
-    return {"equity": equity, "trades": n_trades, "turnover": turnover, "tax_paid": tax_paid, "fees_paid": fees_paid,
+    return {"equity": equity, "trades": n_trades, "turnover": turnover, "fees_paid": fees_paid,
             "liquidations": liquidations}
 
 

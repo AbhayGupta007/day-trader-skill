@@ -1,16 +1,8 @@
-"""Performance metrics, pre-tax and India-style after-tax."""
+"""Performance metrics (after fees, slippage and funding)."""
 
 import numpy as np
 
-INDIA_VDA_TAX = 0.30   # flat tax on each gain; losses cannot offset gains (verify with a CA)
-
-
-def after_tax_pnl(trades, tax=INDIA_VDA_TAX):
-    """Each winning trade is taxed; losing trades give no relief."""
-    return float(sum(t.pnl - tax * max(t.pnl, 0.0) for t in trades))
-
-
-def compute_metrics(res, bars, tax=INDIA_VDA_TAX):
+def compute_metrics(res, bars):
     eq = res["equity"][res["start_index"]:]
     trades = res["trades"]
     start = res["cfg"].start_equity
@@ -45,7 +37,4 @@ def compute_metrics(res, bars, tax=INDIA_VDA_TAX):
         out["funding_paid"] = float(sum(t.funding for t in trades))
         out["long_trades"] = int(sum(1 for t in trades if t.side > 0))
         out["short_trades"] = int(sum(1 for t in trades if t.side < 0))
-        at = after_tax_pnl(trades, tax)
-        out["after_tax_return_pct"] = 100 * at / start
-        out["tax_drag_pct"] = out["return_pct"] - out["after_tax_return_pct"]
     return out

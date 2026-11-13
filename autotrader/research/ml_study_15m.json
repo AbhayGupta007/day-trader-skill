@@ -2,257 +2,241 @@
  {
   "symbol": "BTCUSDT",
   "tf": "15m",
-  "bars": 175194,
+  "bars": 175190,
   "features": 42,
   "gbm": {
    "test_bars": 107549,
-   "accuracy_pct": 52.98050191075696,
-   "fit_seconds": 68,
+   "accuracy_pct": 53.053956801086024,
+   "fit_seconds": 65,
    "test_span": [
     "2023-10-20",
     "2026-11-13"
    ],
    "strategies": {
     "0.0": {
-     "trades": 35418,
-     "gross_cagr_pct": 203.43373351338957,
-     "after_costs_cagr_pct": -99.99997103088184,
-     "after_tax_cagr_pct": -99.99999958683881,
+     "trades": 35676,
+     "gross_cagr_pct": 286.3691631919452,
+     "after_costs_cagr_pct": -99.99996719923371,
      "max_drawdown_pct": -100.0,
-     "trades_per_day": 31.614981217688843,
+     "trades_per_day": 31.845278387324726,
      "threshold": 0.0,
      "in_market_pct": 100.0,
-     "accuracy_when_trading_pct": 52.98050191075696
+     "accuracy_when_trading_pct": 53.053956801086024
     },
     "0.02": {
-     "trades": 32762,
-     "gross_cagr_pct": 235.9336642216582,
-     "after_costs_cagr_pct": -99.99989185302296,
-     "after_tax_cagr_pct": -99.9999971703567,
+     "trades": 32924,
+     "gross_cagr_pct": 229.2888150228884,
+     "after_costs_cagr_pct": -99.99990163149225,
      "max_drawdown_pct": -100.0,
-     "trades_per_day": 29.24417004500316,
+     "trades_per_day": 29.38877524454197,
      "threshold": 0.02,
-     "in_market_pct": 70.8133037034282,
-     "accuracy_when_trading_pct": 54.04745335416694
+     "in_market_pct": 70.5947986499177,
+     "accuracy_when_trading_pct": 54.10937253042516
     },
     "0.05": {
-     "trades": 22551,
-     "gross_cagr_pct": 155.24994222501144,
-     "after_costs_cagr_pct": -99.99132049212311,
-     "after_tax_cagr_pct": -99.999169578106,
-     "max_drawdown_pct": -99.99999999999997,
-     "trades_per_day": 20.129579350615536,
+     "trades": 22494,
+     "gross_cagr_pct": 154.1762844288033,
+     "after_costs_cagr_pct": -99.99113659464858,
+     "max_drawdown_pct": -99.99999999996353,
+     "trades_per_day": 20.0786997433704,
      "threshold": 0.05,
-     "in_market_pct": 35.58656984258338,
-     "accuracy_when_trading_pct": 55.97941107308024
+     "in_market_pct": 35.308557029818964,
+     "accuracy_when_trading_pct": 56.035708642755566
     },
     "0.08": {
-     "trades": 12075,
-     "gross_cagr_pct": 57.21499138137751,
-     "after_costs_cagr_pct": -99.36251062370528,
-     "after_tax_cagr_pct": -99.80283505346954,
-     "max_drawdown_pct": -99.99999950299015,
-     "trades_per_day": 10.778443113772454,
+     "trades": 11617,
+     "gross_cagr_pct": 91.35000263559876,
+     "after_costs_cagr_pct": -99.04567851131092,
+     "max_drawdown_pct": -99.99993703595294,
+     "trades_per_day": 10.369621006434336,
      "threshold": 0.08,
-     "in_market_pct": 15.546402105086985,
-     "accuracy_when_trading_pct": 57.48803827751197
+     "in_market_pct": 14.857413829975174,
+     "accuracy_when_trading_pct": 58.339070029413605
     }
    }
   },
   "logit": {
    "test_bars": 107549,
-   "accuracy_pct": 52.86055658351078,
-   "fit_seconds": 55,
+   "accuracy_pct": 52.877293140800944,
+   "fit_seconds": 56,
    "test_span": [
     "2023-10-20",
     "2026-11-13"
    ],
    "strategies": {
     "0.0": {
-     "trades": 36850,
-     "gross_cagr_pct": 168.05746171767476,
-     "after_costs_cagr_pct": -99.99998668752099,
-     "after_tax_cagr_pct": -99.99999980238573,
+     "trades": 36872,
+     "gross_cagr_pct": 182.83925386252636,
+     "after_costs_cagr_pct": -99.99998609413339,
      "max_drawdown_pct": -100.0,
-     "trades_per_day": 32.89321977163685,
+     "trades_per_day": 32.91285751478409,
      "threshold": 0.0,
      "in_market_pct": 100.0,
-     "accuracy_when_trading_pct": 52.86055658351078
+     "accuracy_when_trading_pct": 52.877293140800944
     },
     "0.02": {
-     "trades": 34262,
-     "gross_cagr_pct": 176.26506375561522,
-     "after_costs_cagr_pct": -99.99995512690235,
-     "after_tax_cagr_pct": -99.99999880095397,
+     "trades": 34259,
+     "gross_cagr_pct": 176.16283043595388,
+     "after_costs_cagr_pct": -99.99995508548838,
      "max_drawdown_pct": -100.0,
-     "trades_per_day": 30.583107077769924,
+     "trades_per_day": 30.58042920370439,
      "threshold": 0.02,
-     "in_market_pct": 73.42699606690903,
-     "accuracy_when_trading_pct": 53.76978599468153
+     "in_market_pct": 73.41211912709555,
+     "accuracy_when_trading_pct": 53.77688274184968
     },
     "0.05": {
-     "trades": 23386,
-     "gross_cagr_pct": 102.30120380030345,
-     "after_costs_cagr_pct": -99.9952858799426,
-     "after_tax_cagr_pct": -99.9995491062696,
-     "max_drawdown_pct": -100.0,
-     "trades_per_day": 20.87492096552237,
+     "trades": 23392,
+     "gross_cagr_pct": 104.49145940121083,
+     "after_costs_cagr_pct": -99.9952471389986,
+     "max_drawdown_pct": -99.99999999999461,
+     "trades_per_day": 20.880276713653437,
      "threshold": 0.05,
-     "in_market_pct": 38.22164780704609,
-     "accuracy_when_trading_pct": 55.33120879655533
+     "in_market_pct": 38.2021218235409,
+     "accuracy_when_trading_pct": 55.3619237696539
     },
     "0.08": {
-     "trades": 10407,
-     "gross_cagr_pct": 27.684475462572934,
-     "after_costs_cagr_pct": -98.89132259086475,
-     "after_tax_cagr_pct": -99.61007791134966,
-     "max_drawdown_pct": -99.9999959634812,
-     "trades_per_day": 9.289545133335812,
+     "trades": 10401,
+     "gross_cagr_pct": 27.74382554921848,
+     "after_costs_cagr_pct": -98.8877615750267,
+     "max_drawdown_pct": -99.99989925804724,
+     "trades_per_day": 9.284189385204746,
      "threshold": 0.08,
-     "in_market_pct": 13.630066295363044,
-     "accuracy_when_trading_pct": 56.97523705573367
+     "in_market_pct": 13.635645147793099,
+     "accuracy_when_trading_pct": 56.95874531196728
     }
    }
   },
-  "buy_hold_after_tax_cagr_pct": 17.363231102789456,
-  "synthetic_accuracy_after_tax_cagr": {
-   "0.50": -99.9999999999921,
-   "0.52": -99.99999999995825,
-   "0.54": -99.99999999970495,
-   "0.56": -99.999999997964,
-   "0.58": -99.99999998838474,
-   "0.60": -99.99999990401346,
-   "0.62": -99.99999947279969,
-   "0.65": -99.99999060380404,
-   "0.70": -99.9989989650134
+  "buy_hold_cagr_pct": 23.383710503771017,
+  "synthetic_accuracy_after_costs_cagr": {
+   "0.50": -99.99999999775252,
+   "0.52": -99.99999998089834,
+   "0.54": -99.99999978068986,
+   "0.56": -99.99999797794214,
+   "0.58": -99.99997637429881,
+   "0.60": -99.99984213259815,
+   "0.62": -99.99802660740156,
+   "0.65": -99.94104461548383,
+   "0.70": -83.56763430432868
   }
  },
  {
   "symbol": "ETHUSDT",
   "tf": "15m",
-  "bars": 175194,
+  "bars": 175189,
   "features": 42,
   "gbm": {
    "test_bars": 107549,
-   "accuracy_pct": 53.32732057015872,
-   "fit_seconds": 63,
+   "accuracy_pct": 53.378460050767565,
+   "fit_seconds": 66,
    "test_span": [
     "2023-10-20",
     "2026-11-13"
    ],
    "strategies": {
     "0.0": {
-     "trades": 34133,
-     "gross_cagr_pct": 62.9480600742262,
-     "after_costs_cagr_pct": -99.9999721391343,
-     "after_tax_cagr_pct": -99.9999998822313,
+     "trades": 34243,
+     "gross_cagr_pct": 48.63968479785712,
+     "after_costs_cagr_pct": -99.99997592751428,
      "max_drawdown_pct": -100.0,
-     "trades_per_day": 30.467958492951983,
+     "trades_per_day": 30.56614720868821,
      "threshold": 0.0,
      "in_market_pct": 100.0,
-     "accuracy_when_trading_pct": 53.32732057015872
+     "accuracy_when_trading_pct": 53.378460050767565
     },
     "0.02": {
-     "trades": 31791,
-     "gross_cagr_pct": 47.82528882856043,
-     "after_costs_cagr_pct": -99.99992611764972,
-     "after_tax_cagr_pct": -99.99999932354716,
+     "trades": 31695,
+     "gross_cagr_pct": 103.41567303060013,
+     "after_costs_cagr_pct": -99.9998939658631,
      "max_drawdown_pct": -100.0,
-     "trades_per_day": 28.377431472458806,
+     "trades_per_day": 28.291739502361736,
      "threshold": 0.02,
-     "in_market_pct": 71.96998577392631,
-     "accuracy_when_trading_pct": 54.420371303437854
+     "in_market_pct": 71.46788905522135,
+     "accuracy_when_trading_pct": 54.577625125222795
     },
     "0.05": {
-     "trades": 22298,
-     "gross_cagr_pct": 71.96837860845977,
-     "after_costs_cagr_pct": -99.9934656867531,
-     "after_tax_cagr_pct": -99.99970532340015,
-     "max_drawdown_pct": -100.0,
-     "trades_per_day": 19.90374530442221,
+     "trades": 22367,
+     "gross_cagr_pct": 52.688653865391274,
+     "after_costs_cagr_pct": -99.99437345632334,
+     "max_drawdown_pct": -99.99999999999098,
+     "trades_per_day": 19.96533640792948,
      "threshold": 0.05,
-     "in_market_pct": 36.97570409766711,
-     "accuracy_when_trading_pct": 56.18477632207609
+     "in_market_pct": 36.75812885289496,
+     "accuracy_when_trading_pct": 56.1176738421066
     },
     "0.08": {
-     "trades": 9911,
-     "gross_cagr_pct": 42.9474131815365,
-     "after_costs_cagr_pct": -98.45142083483442,
-     "after_tax_cagr_pct": -99.56813496982375,
-     "max_drawdown_pct": -99.9999944776792,
-     "trades_per_day": 8.846803287834268,
+     "trades": 10392,
+     "gross_cagr_pct": 40.22966512300319,
+     "after_costs_cagr_pct": -98.77806574538435,
+     "max_drawdown_pct": -99.99986554071934,
+     "trades_per_day": 9.276155763008145,
      "threshold": 0.08,
-     "in_market_pct": 12.705836409450576,
-     "accuracy_when_trading_pct": 57.863154043176
+     "in_market_pct": 13.463630531199733,
+     "accuracy_when_trading_pct": 58.1353591160221
     }
    }
   },
   "logit": {
    "test_bars": 107549,
-   "accuracy_pct": 53.31058401286855,
-   "fit_seconds": 45,
+   "accuracy_pct": 53.31709267403695,
+   "fit_seconds": 46,
    "test_span": [
     "2023-10-20",
     "2026-11-13"
    ],
    "strategies": {
     "0.0": {
-     "trades": 33547,
-     "gross_cagr_pct": 8.56062998339544,
-     "after_costs_cagr_pct": -99.99997581237893,
-     "after_tax_cagr_pct": -99.99999987376623,
+     "trades": 33577,
+     "gross_cagr_pct": 10.721320437233972,
+     "after_costs_cagr_pct": -99.99997566403592,
      "max_drawdown_pct": -100.0,
-     "trades_per_day": 29.94488042548443,
+     "trades_per_day": 29.97165916613977,
      "threshold": 0.0,
      "in_market_pct": 100.0,
-     "accuracy_when_trading_pct": 53.31058401286855
+     "accuracy_when_trading_pct": 53.31709267403695
     },
     "0.02": {
      "trades": 31323,
-     "gross_cagr_pct": 22.43838665479356,
-     "after_costs_cagr_pct": -99.9999244723236,
-     "after_tax_cagr_pct": -99.9999991744088,
+     "gross_cagr_pct": 21.996188420145813,
+     "after_costs_cagr_pct": -99.9999247456272,
      "max_drawdown_pct": -100.0,
      "trades_per_day": 27.959683118235578,
      "threshold": 0.02,
-     "in_market_pct": 72.04623009047039,
-     "accuracy_when_trading_pct": 54.40278763631671
+     "in_market_pct": 72.03972142930199,
+     "accuracy_when_trading_pct": 54.39608663104365
     },
     "0.05": {
-     "trades": 21051,
-     "gross_cagr_pct": 59.47063029209938,
-     "after_costs_cagr_pct": -99.98927826926554,
-     "after_tax_cagr_pct": -99.99941152971272,
-     "max_drawdown_pct": -99.99999999999999,
-     "trades_per_day": 18.790642317848775,
+     "trades": 21031,
+     "gross_cagr_pct": 61.84959527965703,
+     "after_costs_cagr_pct": -99.98901575785895,
+     "max_drawdown_pct": -99.99999999992953,
+     "trades_per_day": 18.77278982407855,
      "threshold": 0.05,
-     "in_market_pct": 35.53914959692791,
-     "accuracy_when_trading_pct": 56.24771074250432
+     "in_market_pct": 35.52520246585277,
+     "accuracy_when_trading_pct": 56.264558850472426
     },
     "0.08": {
-     "trades": 8791,
-     "gross_cagr_pct": 3.9560180124079025,
-     "after_costs_cagr_pct": -98.11834237062342,
-     "after_tax_cagr_pct": -99.41869042914303,
-     "max_drawdown_pct": -99.99998624966713,
-     "trades_per_day": 7.847063636701751,
+     "trades": 8803,
+     "gross_cagr_pct": 5.332283096647772,
+     "after_costs_cagr_pct": -98.10387883009288,
+     "max_drawdown_pct": -99.99948207395705,
+     "trades_per_day": 7.857775132963885,
      "threshold": 0.08,
-     "in_market_pct": 11.41712149810784,
-     "accuracy_when_trading_pct": 57.52097076309146
+     "in_market_pct": 11.427349394229607,
+     "accuracy_when_trading_pct": 57.558991049633846
     }
    }
   },
-  "buy_hold_after_tax_cagr_pct": -1.9464398053369192,
-  "synthetic_accuracy_after_tax_cagr": {
-   "0.50": -99.99999999999916,
-   "0.52": -99.99999999998911,
-   "0.54": -99.99999999981502,
-   "0.56": -99.99999999807635,
-   "0.58": -99.99999997709111,
-   "0.60": -99.99999977617355,
-   "0.62": -99.99999532890821,
-   "0.65": -99.99984961007719,
-   "0.70": -99.90071911610026
+  "buy_hold_cagr_pct": -1.9171639400852536,
+  "synthetic_accuracy_after_costs_cagr": {
+   "0.50": -99.99999999825138,
+   "0.52": -99.99999995255571,
+   "0.54": -99.99999886134975,
+   "0.56": -99.9999798525033,
+   "0.58": -99.9994822139025,
+   "0.60": -99.9937652380782,
+   "0.62": -99.78079975151633,
+   "0.65": -78.47137175662537,
+   "0.70": 49949.337075316
   }
  }
 ]

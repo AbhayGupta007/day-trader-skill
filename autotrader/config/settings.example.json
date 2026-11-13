@@ -4,5 +4,5 @@
   "market_default": "spot",
   "symbols": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT"],
   "costs": {"spot_fee": 0.001, "perp_taker_fee": 0.0005, "slip_bps": 2.0, "vol_slip_k": 0.1},
-  "backtest": {"start_equity": 10000, "risk_pct": 0.01, "max_leverage": 3.0, "tax_rate_india_vda": 0.30}
+  "backtest": {"start_equity": 10000, "risk_pct": 0.01, "max_leverage": 3.0}
 }

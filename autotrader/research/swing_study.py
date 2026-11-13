@@ -22,7 +22,7 @@ Trading rule (the owner's idea):
   hold while the model still expects the move to continue; exit when it no
   longer does; reverse when the opposite entry condition holds.
 Variants: long/short on perps, and long-or-flat (spot, no shorts).
-Costs: 0.05% fee + 0.02% slippage per side, perp funding, 30% tax per winning trade.
+Costs: 0.05% fee + 0.02% slippage per side, perp funding.
 """
 
 import argparse
@@ -197,7 +197,7 @@ def run_symbol(sym, tf):
     tm = b.t[m]
     years = (tm[-1] - tm[0]) / (365 * 86_400_000)
     gross = float(np.nanprod(1 + r_next[m]))
-    out["buy_hold_after_tax_cagr_pct"] = 100 * ((gross - 0.30 * max(gross - 1, 0)) ** (1 / years) - 1)
+    out["buy_hold_cagr_pct"] = 100 * (gross ** (1 / years) - 1)
     res = {}
     for allow_short in (True, False):
         for th in (0.05, 0.10, 0.15):
@@ -223,11 +223,11 @@ def main(argv=None):
               f"(average {r['avg_swing_pct']:.1f}%), test {r['test_span'][0]}..{r['test_span'][1]}")
         print(f"  swing direction right {r['direction_accuracy_pct']:.1f}% of bars; predicted vs actual remaining move "
               f"correlation {r['remaining_move_corr']:+.2f}")
-        print(f"  buy and hold over the test span, after tax: {r['buy_hold_after_tax_cagr_pct']:+.1f}%/yr")
+        print(f"  buy and hold over the test span: {r['buy_hold_cagr_pct']:+.1f}%/yr")
         for name, s in r["strategies"].items():
             print(f"  {name:24s} in market {s['in_market_pct']:5.1f}%, {s['trades_per_week']:4.1f} trades/wk | yearly "
-                  f"before costs {s['gross_cagr_pct']:+7.1f}%, after costs {s['after_costs_cagr_pct']:+7.1f}%, "
-                  f"after tax {s['after_tax_cagr_pct']:+7.1f}% | max DD {s['max_drawdown_pct']:.0f}%")
+                  f"before costs {s['gross_cagr_pct']:+7.1f}%, after costs {s['after_costs_cagr_pct']:+7.1f}% | "
+                  f"max DD {s['max_drawdown_pct']:.0f}%")
 
 
 if __name__ == "__main__":

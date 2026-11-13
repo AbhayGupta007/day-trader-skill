@@ -118,7 +118,7 @@ def cmd_baseline(a):
     for name, factory in REGISTRY.items():
         res = run(bars, factory()(bars), cfg, funding)
         m = compute_metrics(res, bars)
-        print(f"{name:20s}", _fmt({k: m.get(k, 0) for k in ("trades", "return_pct", "after_tax_return_pct", "sharpe", "max_drawdown_pct", "profit_factor")}))
+        print(f"{name:20s}", _fmt({k: m.get(k, 0) for k in ("trades", "return_pct", "sharpe", "max_drawdown_pct", "profit_factor")}))
 
 
 def main(argv=None):

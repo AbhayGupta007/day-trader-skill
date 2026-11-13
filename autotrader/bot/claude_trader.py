@@ -4,7 +4,7 @@ Every day Claude sees everything the skills produce for a universe of coins,
 plus the knowledge findings, its own portfolio, track record and past lessons,
 and decides the portfolio it wants: coins, long or short, spot or perp, size,
 leverage, stops, or no change. It is paper-traded at live prices with fees,
-slippage, perp funding, India's 30% tax on each closing gain, and stops checked
+slippage, perp funding, and stops checked
 against real highs and lows. It is scored against the rule bot and against
 buying and holding BTC from the same day.
 
@@ -31,7 +31,6 @@ LIMITS = {"max_positions": 5, "max_leverage": 3.0, "stop_min_pct": 2.0, "stop_ma
           "max_spot_weight": 1.0, "max_gross_notional": 2.0, "min_change": 0.05}
 FEES = {"spot": 0.001, "perp": 0.0005}
 SLIP = 0.0005
-TAX = 0.30
 
 SCHEMA = {
     "type": "object",
@@ -58,7 +57,7 @@ SCHEMA = {
 
 SYSTEM = """You are the trader in a forward-tested experiment. You manage a PAPER portfolio (no real money)
 that is scored daily against (a) a simple rule bot that holds BTC only above its 200-day average and
-(b) buying and holding BTC. Your goal: grow the portfolio after costs and tax, with drawdowns you can justify.
+(b) buying and holding BTC. Your goal: grow the portfolio after costs, with drawdowns you can justify.
 
 You decide the whole target portfolio each day: coins from the universe given, spot (long only) or perp
 (long or short, leverage 1-3), a weight (share of equity used as margin), and a stop distance in percent.
@@ -67,8 +66,8 @@ Return action "keep" to change nothing (costs nothing), or "rebalance" with the 
 
 What this project measured on 5 years of Binance data (take it seriously):
 - Fees and slippage cost about 0.2-0.3R per short-term trade; most short-term ideas lost.
-- India taxes 30% of every closing gain with no credit for losses, so every round trip is expensive.
-  Turnover destroys returns: trade only with real conviction, prefer holding over frequent changes.
+- Every round trip pays fees and slippage: high turnover destroyed every fast strategy tested.
+  Trade only with real conviction; prefer holding over frequent changes.
 - Candlestick and chart patterns alone were coin flips. Trend signals did not beat random entries.
 - Holding BTC only above its 200-day average cut drawdowns but did not beat buy and hold on return.
 - High perp premium hinted at continuation; very negative funding hinted at bounces (not proven).
@@ -92,7 +91,7 @@ def load(tc, capital):
     st = tc.read_json(path(tc), None)
     if not st:
         st = {"cash": float(capital), "capital": float(capital), "positions": [], "trades": [], "history": [],
-              "lessons": [], "start_ts": None, "start_btc": None, "last_ts": None, "tax_paid": 0.0, "fees_paid": 0.0}
+              "lessons": [], "start_ts": None, "start_btc": None, "last_ts": None, "fees_paid": 0.0}
     return st
 
 
@@ -152,19 +151,17 @@ def close_pos(st, pos, price, ts, reason):
         pnl = max(pnl, -pos["margin"])                    # isolated margin: cannot lose more than the margin
         proceeds = pos["margin"] + pnl
         gain = pnl - pos["qty"] * pos["entry"] * FEES["perp"]   # include the entry fee in the trade's result
-    tax = TAX * gain if gain > 0 else 0.0
-    st["cash"] += proceeds - tax
-    st["tax_paid"] += tax
+    st["cash"] += proceeds
     st["fees_paid"] += fee
     st["positions"].remove(pos)
     st["trades"].append({"symbol": pos["symbol"], "market": pos["market"], "side": pos["side"], "opened": pos["opened"],
-                         "closed": ts, "entry": pos["entry"], "exit": fill, "gain": gain, "tax": tax, "reason": reason})
+                         "closed": ts, "entry": pos["entry"], "exit": fill, "gain": gain, "reason": reason})
     return gain
 
 
 def adjust_pos(st, pos, new_weight, price, eq, ts):
-    """Resize in place. Trimming sells only the difference (tax on that part's
-    gain only); adding buys more at a blended entry. Returns realised gain."""
+    """Resize in place. Trimming sells only the difference (only that part's
+    gain is realised); adding buys more at a blended entry. Returns realised gain."""
     cur = value(pos, price)
     target = new_weight * eq
     if target < cur:
@@ -392,7 +389,7 @@ def run(tc, capital=1000.0, bot_ledger=None, news=None, whales=None, now=None, m
     hist = st["history"][-30:]
     payload = {"date": tc.fmt_ms(ts), "universe": snap["coins"], "news": news or {}, "whales_btc": whales or {},
                "portfolio": {"equity": round(eq_before, 2), "cash": round(st["cash"], 2), "positions": port,
-                             "start_capital": st["capital"], "tax_paid": round(st["tax_paid"], 2),
+                             "start_capital": st["capital"],
                              "fees_paid": round(st["fees_paid"], 2), "closed_trades": len(st["trades"])},
                "benchmarks": scoreboard(st, prices, bot_ledger),
                "recent_equity": [round(h["equity"], 2) for h in hist], "your_lessons": st["lessons"][-10:],
@@ -421,7 +418,7 @@ def run(tc, capital=1000.0, bot_ledger=None, news=None, whales=None, now=None, m
 def scoreboard(st, prices, bot_ledger=None):
     eq = equity(st, prices)
     out = {"claude_equity": round(eq, 2), "claude_return_pct": round(100 * (eq / st["capital"] - 1), 2),
-           "claude_tax_paid": round(st["tax_paid"], 2), "claude_trades": len(st["trades"])}
+           "claude_fees_paid": round(st["fees_paid"], 2), "claude_trades": len(st["trades"])}
     if st.get("start_btc") and prices.get("BTCUSDT"):
         out["btc_hold_return_pct"] = round(100 * (prices["BTCUSDT"] / st["start_btc"] - 1), 2)
     if bot_ledger:

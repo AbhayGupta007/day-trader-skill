@@ -48,7 +48,7 @@ def main(argv=None):
     if a.cmd == "status":
         cfg = load_cfg(tc)
         st = load_state(tc, cfg)
-        print(json.dumps({k: st[k] for k in ("cash", "qty", "avg_cost", "peak_equity", "realised_pnl", "tax_estimate",
+        print(json.dumps({k: st[k] for k in ("cash", "qty", "avg_cost", "peak_equity", "realised_pnl",
                                              "regime_on", "stop_order_id") if k in st}, indent=2))
         rp = os.path.join(d, "last_report.md")
         if os.path.exists(rp):

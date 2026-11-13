@@ -10,7 +10,7 @@
    90-day return, only if it is above its own 200-day average; else USDT.
 4. Volatility-scaled regime: when the regime is on, hold BTC at a size that
    targets 50% annual volatility (capped at 100%), rebalanced only on 10%+ changes.
-All after fees, slippage and India's per-sale tax; buy and hold over the same span
+All after fees and slippage; buy and hold over the same span
 for comparison; 200 random-timing versions for the main variants.
 """
 
@@ -26,15 +26,14 @@ from .allocation_study import SYMBOLS, daily_panel, liquidate_last
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "regime_research.json")
-TAX = 0.30
 START = 300                      # every variant starts trading here (the longest SMA's warm-up)
 N_NULL = 200
 
 
-def run_w(o, c, w, tax=TAX, band=0.05, hold=False):
+def run_w(o, c, w, band=0.05, hold=False):
     w = w.copy()
     w[:START] = 0.0
-    return run_allocation(o, c, liquidate_last(w), tax=tax, band=band, hold=hold)
+    return run_allocation(o, c, liquidate_last(w), band=band, hold=hold)
 
 
 def summ(res):
@@ -128,10 +127,10 @@ def main():
     with open(OUT, "w") as fh:
         json.dump(res, fh, indent=1, default=float)
 
-    print(f"{T - START} days traded (same start for every variant), after fees, slippage and tax. {time.time() - t0:.0f}s\n")
+    print(f"{T - START} days traded (same start for every variant), after fees and slippage. {time.time() - t0:.0f}s\n")
     print(f"BTC buy and hold, same span: CAGR {res['btc_buy_hold']['cagr_pct']:+.1f}%, "
           f"max DD {res['btc_buy_hold']['max_drawdown_pct']:.0f}%\n")
-    print("1. Robustness grid: CAGR after tax (max drawdown) for SMA length x band")
+    print("1. Robustness grid: CAGR (max drawdown) for SMA length x band")
     bands = (0.0, 1.0, 2.0, 3.0, 5.0)
     print("   SMA  " + "".join(f"{f'band {b_:g}%':>16s}" for b_ in bands))
     for n in (50, 100, 150, 200, 250, 300):

@@ -72,14 +72,3 @@ them. The bot's stops use mark price too.
 - **Correlation**: most coins follow BTC. Five altcoin longs are one bet.
 - **Hacks and depegs**: a protocol hack or a stablecoin losing its peg can move
   prices 20-80% in hours.
-
-## India
-
-- Gains on crypto (virtual digital assets) are generally taxed at a **flat 30%**,
-  **losses cannot be set off** against gains or carried forward, and there is a
-  **1% TDS** on transfers above thresholds. Derivatives treatment is less clear.
-- Consequence for trading: every winning trade is taxed, every losing trade is
-  not credited. A strategy needs a much bigger edge than elsewhere, and fewer,
-  larger trades beat many small ones. The bot's tests report after-tax results
-  for exactly this reason.
-- Confirm all of this with a chartered accountant; rules change.

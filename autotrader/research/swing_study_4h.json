@@ -5,7 +5,7 @@
   "bars": 20196,
   "swings": 635,
   "threshold_pct": 5.0,
-  "fit_seconds": 224,
+  "fit_seconds": 222,
   "test_span": [
    "2019-08-12",
    "2026-11-13"
@@ -13,14 +13,13 @@
   "direction_accuracy_pct": 63.35376255765463,
   "remaining_move_corr": 0.006555518164602709,
   "avg_swing_pct": 13.40861159991589,
-  "buy_hold_after_tax_cagr_pct": 23.084431341679522,
+  "buy_hold_cagr_pct": 28.064343634152088,
   "strategies": {
    "longshort th=0.05 k=3": {
     "trades": 1735,
     "gross_cagr_pct": 3.8901138812599267,
     "after_costs_cagr_pct": -26.700884827919115,
-    "after_tax_cagr_pct": -64.0988536389279,
-    "max_drawdown_pct": -99.96172443374618,
+    "max_drawdown_pct": -97.21048273880123,
     "trades_per_day": 0.6547169811320754,
     "in_market_pct": 79.16351725875536,
     "trades_per_week": 4.583018867924528
@@ -29,8 +28,7 @@
     "trades": 1657,
     "gross_cagr_pct": 0.882727730837285,
     "after_costs_cagr_pct": -27.75665393557787,
-    "after_tax_cagr_pct": -63.73644323167947,
-    "max_drawdown_pct": -99.95697745612226,
+    "max_drawdown_pct": -97.11035411647619,
     "trades_per_day": 0.6252830188679245,
     "in_market_pct": 77.92265054169816,
     "trades_per_week": 4.376981132075471
@@ -39,8 +37,7 @@
     "trades": 1567,
     "gross_cagr_pct": 2.671899707995351,
     "after_costs_cagr_pct": -25.16564231109012,
-    "after_tax_cagr_pct": -62.03968543814404,
-    "max_drawdown_pct": -99.94149094333137,
+    "max_drawdown_pct": -96.96234767060369,
     "trades_per_day": 0.5913207547169811,
     "in_market_pct": 76.20937263794406,
     "trades_per_week": 4.139245283018868
@@ -49,8 +46,7 @@
     "trades": 1507,
     "gross_cagr_pct": -0.35190685340649175,
     "after_costs_cagr_pct": -26.544268963683535,
-    "after_tax_cagr_pct": -61.94989165124999,
-    "max_drawdown_pct": -99.93788385617049,
+    "max_drawdown_pct": -96.70524074180156,
     "trades_per_day": 0.5686792452830188,
     "in_market_pct": 75.16376921138826,
     "trades_per_week": 3.980754716981132
@@ -59,8 +55,7 @@
     "trades": 1399,
     "gross_cagr_pct": 2.797511743263259,
     "after_costs_cagr_pct": -22.558589346440506,
-    "after_tax_cagr_pct": -58.84082934629318,
-    "max_drawdown_pct": -99.88602042578117,
+    "max_drawdown_pct": -94.6937879707912,
     "trades_per_day": 0.5279245283018867,
     "in_market_pct": 73.14814814814815,
     "trades_per_week": 3.695471698113207
@@ -69,8 +64,7 @@
     "trades": 1358,
     "gross_cagr_pct": -0.3450295385917679,
     "after_costs_cagr_pct": -24.355767778580372,
-    "after_tax_cagr_pct": -59.13869696575696,
-    "max_drawdown_pct": -99.88722017800521,
+    "max_drawdown_pct": -94.89365070917836,
     "trades_per_day": 0.5124528301886793,
     "in_market_pct": 72.3670949861426,
     "trades_per_week": 3.587169811320755
@@ -79,8 +73,7 @@
     "trades": 868,
     "gross_cagr_pct": 31.20959154832239,
     "after_costs_cagr_pct": 10.981194408265571,
-    "after_tax_cagr_pct": -26.284892610795485,
-    "max_drawdown_pct": -94.79297512779272,
+    "max_drawdown_pct": -70.12935349813979,
     "trades_per_day": 0.32754716981132076,
     "in_market_pct": 43.36734693877551,
     "trades_per_week": 2.2928301886792455
@@ -89,8 +82,7 @@
     "trades": 830,
     "gross_cagr_pct": 27.81012663488798,
     "after_costs_cagr_pct": 8.901159473329967,
-    "after_tax_cagr_pct": -26.419905768566863,
-    "max_drawdown_pct": -94.50995320690396,
+    "max_drawdown_pct": -67.56769121094668,
     "trades_per_day": 0.3132075471698113,
     "in_market_pct": 42.73116654069035,
     "trades_per_week": 2.192452830188679
@@ -99,8 +91,7 @@
     "trades": 786,
     "gross_cagr_pct": 24.90989206408225,
     "after_costs_cagr_pct": 7.337171248710872,
-    "after_tax_cagr_pct": -27.0580781652199,
-    "max_drawdown_pct": -95.50039910104086,
+    "max_drawdown_pct": -74.26451853563614,
     "trades_per_day": 0.29660377358490564,
     "in_market_pct": 41.66666666666667,
     "trades_per_week": 2.0762264150943395
@@ -109,8 +100,7 @@
     "trades": 757,
     "gross_cagr_pct": 23.06778728330261,
     "after_costs_cagr_pct": 6.347470069781513,
-    "after_tax_cagr_pct": -26.793329908124687,
-    "max_drawdown_pct": -94.9057800633852,
+    "max_drawdown_pct": -70.98626995201718,
     "trades_per_day": 0.2856603773584906,
     "in_market_pct": 41.17535903250189,
     "trades_per_week": 1.999622641509434
@@ -119,8 +109,7 @@
     "trades": 687,
     "gross_cagr_pct": 22.885468536545204,
     "after_costs_cagr_pct": 7.633511476010013,
-    "after_tax_cagr_pct": -24.77725241568457,
-    "max_drawdown_pct": -93.72555920181645,
+    "max_drawdown_pct": -65.11975807791774,
     "trades_per_day": 0.2592452830188679,
     "in_market_pct": 39.921894683799444,
     "trades_per_week": 1.8147169811320754
@@ -129,8 +118,7 @@
     "trades": 667,
     "gross_cagr_pct": 21.395245703074185,
     "after_costs_cagr_pct": 6.7392497943559615,
-    "after_tax_cagr_pct": -24.73139102945091,
-    "max_drawdown_pct": -93.15182036026441,
+    "max_drawdown_pct": -63.62373932836846,
     "trades_per_day": 0.25169811320754715,
     "in_market_pct": 39.53136810279668,
     "trades_per_week": 1.76188679245283
@@ -143,7 +131,7 @@
   "bars": 20196,
   "swings": 947,
   "threshold_pct": 5.0,
-  "fit_seconds": 220,
+  "fit_seconds": 217,
   "test_span": [
    "2019-08-12",
    "2026-11-13"
@@ -151,14 +139,13 @@
   "direction_accuracy_pct": 63.98508594539939,
   "remaining_move_corr": 0.09510069137421055,
   "avg_swing_pct": 13.423710638099399,
-  "buy_hold_after_tax_cagr_pct": 29.754801434732236,
+  "buy_hold_cagr_pct": 35.42155612163571,
   "strategies": {
    "longshort th=0.05 k=3": {
     "trades": 2188,
     "gross_cagr_pct": 15.217356738292054,
     "after_costs_cagr_pct": -28.498452295232923,
-    "after_tax_cagr_pct": -75.60612028611008,
-    "max_drawdown_pct": -99.99660416263276,
+    "max_drawdown_pct": -94.99533020915129,
     "trades_per_day": 0.8256603773584905,
     "in_market_pct": 79.93827160493827,
     "trades_per_week": 5.779622641509434
@@ -167,8 +154,7 @@
     "trades": 2060,
     "gross_cagr_pct": 13.356147975218423,
     "after_costs_cagr_pct": -27.8926789768555,
-    "after_tax_cagr_pct": -74.30796854186868,
-    "max_drawdown_pct": -99.99511861299403,
+    "max_drawdown_pct": -95.47284001302893,
     "trades_per_day": 0.7773584905660378,
     "in_market_pct": 78.1305114638448,
     "trades_per_week": 5.441509433962264
@@ -177,8 +163,7 @@
     "trades": 2017,
     "gross_cagr_pct": 17.0630105471838,
     "after_costs_cagr_pct": -24.937704235267088,
-    "after_tax_cagr_pct": -73.0549969431266,
-    "max_drawdown_pct": -99.99300848094308,
+    "max_drawdown_pct": -94.03884678291627,
     "trades_per_day": 0.7611320754716981,
     "in_market_pct": 77.15419501133786,
     "trades_per_week": 5.327924528301887
@@ -187,8 +172,7 @@
     "trades": 1910,
     "gross_cagr_pct": 15.308799006276463,
     "after_costs_cagr_pct": -24.544942303002514,
-    "after_tax_cagr_pct": -71.97694769568686,
-    "max_drawdown_pct": -99.9907046384442,
+    "max_drawdown_pct": -95.16828560636384,
     "trades_per_day": 0.720754716981132,
     "in_market_pct": 75.58578987150416,
     "trades_per_week": 5.0452830188679245
@@ -197,8 +181,7 @@
     "trades": 1800,
     "gross_cagr_pct": 14.398548323362936,
     "after_costs_cagr_pct": -23.54464970528558,
-    "after_tax_cagr_pct": -70.75957457239087,
-    "max_drawdown_pct": -99.98728310059016,
+    "max_drawdown_pct": -93.1640330616834,
     "trades_per_day": 0.6792452830188679,
     "in_market_pct": 73.79692617787856,
     "trades_per_week": 4.754716981132075
@@ -207,8 +190,7 @@
     "trades": 1717,
     "gross_cagr_pct": 14.839489531905548,
     "after_costs_cagr_pct": -22.032909360172713,
-    "after_tax_cagr_pct": -69.37875378263065,
-    "max_drawdown_pct": -99.98222248173957,
+    "max_drawdown_pct": -94.23876708624213,
     "trades_per_day": 0.6479245283018867,
     "in_market_pct": 72.54346182917611,
     "trades_per_week": 4.5354716981132075
@@ -217,8 +199,7 @@
     "trades": 1138,
     "gross_cagr_pct": 43.49853775595216,
     "after_costs_cagr_pct": 15.215841341374215,
-    "after_tax_cagr_pct": -39.44232499068182,
-    "max_drawdown_pct": -97.82511013608494,
+    "max_drawdown_pct": -57.504515349651285,
     "trades_per_day": 0.4294339622641509,
     "in_market_pct": 48.72134038800706,
     "trades_per_week": 3.0060377358490564
@@ -227,8 +208,7 @@
     "trades": 1080,
     "gross_cagr_pct": 38.99726749866812,
     "after_costs_cagr_pct": 12.857362999967181,
-    "after_tax_cagr_pct": -39.45549453812104,
-    "max_drawdown_pct": -97.91675546317265,
+    "max_drawdown_pct": -56.654185036642865,
     "trades_per_day": 0.4075471698113208,
     "in_market_pct": 47.87729906777526,
     "trades_per_week": 2.8528301886792455
@@ -237,8 +217,7 @@
     "trades": 1048,
     "gross_cagr_pct": 36.83389211983159,
     "after_costs_cagr_pct": 11.788749273823829,
-    "after_tax_cagr_pct": -39.63131760462456,
-    "max_drawdown_pct": -97.83102817132891,
+    "max_drawdown_pct": -63.84090531691361,
     "trades_per_day": 0.39547169811320754,
     "in_market_pct": 47.17183169564122,
     "trades_per_week": 2.768301886792453
@@ -247,8 +226,7 @@
     "trades": 1002,
     "gross_cagr_pct": 34.32483131174635,
     "after_costs_cagr_pct": 10.717008689830942,
-    "after_tax_cagr_pct": -39.40902374980776,
-    "max_drawdown_pct": -97.79412099226073,
+    "max_drawdown_pct": -64.3708642787493,
     "trades_per_day": 0.3781132075471698,
     "in_market_pct": 46.47896195515243,
     "trades_per_week": 2.646792452830189
@@ -257,8 +235,7 @@
     "trades": 938,
     "gross_cagr_pct": 35.44846043443639,
     "after_costs_cagr_pct": 13.029986354081835,
-    "after_tax_cagr_pct": -36.937915729284896,
-    "max_drawdown_pct": -96.93375467367702,
+    "max_drawdown_pct": -57.59135630658437,
     "trades_per_day": 0.3539622641509434,
     "in_market_pct": 45.33887629125724,
     "trades_per_week": 2.4777358490566037
@@ -267,8 +244,7 @@
     "trades": 909,
     "gross_cagr_pct": 33.38419221951479,
     "after_costs_cagr_pct": 11.931783325071944,
-    "after_tax_cagr_pct": -37.05610584931345,
-    "max_drawdown_pct": -97.06469840186928,
+    "max_drawdown_pct": -59.759739527310884,
     "trades_per_day": 0.3430188679245283,
     "in_market_pct": 44.83497102544722,
     "trades_per_week": 2.401132075471698

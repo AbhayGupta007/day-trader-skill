@@ -21,7 +21,7 @@ An allocation file defines: weights(t, opens, closes, symbols, **params) -> (T, 
     all13  13 coins, daily, late 2021 onward, long only (weights clipped to 0..1, rows sum <= 1)
     long   BTC and ETH, daily, from August 2017 (includes the 2018 and 2022 bears). Negative weights =
            1x perp shorts, allowed only from the day Binance listed the perp (Sept 2019 for BTC), with
-           real funding and the 30% tax on each closing gain. Sum of |weights| <= 1.
+           real funding. Sum of |weights| <= 1.
 Signal tests take --symbols (comma list, default all 13 coins).
 """
 
@@ -195,12 +195,12 @@ def test_signal(path, params, symbols=None):
                                                np.roll(g.leverage, k), np.roll(g.max_hold, k), np.roll(g.trail, k)),
                          d[s]["funding"] if market == "perp" else None)
             nulls.append(summarise(run_portfolio(sh, cfg), cfg, btc, btc_lab, ("n", "-", "-", market, None))
-                         ["after_tax_return_pct"])
+                         ["return_pct"])
         nulls = np.array(nulls)
-        p = float(((nulls >= real["after_tax_return_pct"]).sum() + 1) / (len(nulls) + 1))
+        p = float(((nulls >= real["return_pct"]).sum() + 1) / (len(nulls) + 1))
         out[market] = {k: real[k] for k in ("trades", "expectancy_r", "cagr_pct", "max_drawdown_pct",
-                                             "after_tax_return_pct", "holdout_12m_pct", "by_year_pct")}
-        out[market].update(p_value_vs_shifted=p, null_median_after_tax=float(np.median(nulls)))
+                                             "return_pct", "holdout_12m_pct", "by_year_pct")}
+        out[market].update(p_value_vs_shifted=p, null_median_return=float(np.median(nulls)))
     return out
 
 
@@ -236,18 +236,18 @@ def test_allocation(path, params, universe="all13"):
             raise LabError(f"look-ahead detected: the weights for day {cut - 1} change when later data is removed")
     kw = {"short_ok": short_ok, "funding": fund} if short_ok is not None else {}
     W = WARMUP_DAYS
-    res = run_allocation(o, c, liquidate_last(w), tax=0.30, **kw)
+    res = run_allocation(o, c, liquidate_last(w), **kw)
     s = stats(res["equity"][W:])                        # same span as the benchmark: after the warm-up
     bh = np.zeros_like(w)
     bh[W:, 0] = 1.0                                     # buy and hold BTC from the same day
-    b = stats(run_allocation(o, c, liquidate_last(bh), tax=0.30, hold=True)["equity"][W:])
+    b = stats(run_allocation(o, c, liquidate_last(bh), hold=True)["equity"][W:])
     rng = np.random.default_rng(17)
     nulls = []
     for _ in range(N_NULL):
         sh = np.roll(w, int(rng.integers(1, len(w))), axis=0)
         if short_ok is not None:
             sh = np.where((sh < 0) & ~short_ok, 0.0, sh)
-        nulls.append(stats(run_allocation(o, c, liquidate_last(sh), tax=0.30, **kw)["equity"][W:])["cagr_pct"])
+        nulls.append(stats(run_allocation(o, c, liquidate_last(sh), **kw)["equity"][W:])["cagr_pct"])
     nulls = np.array(nulls)
     p = float(((nulls >= s["cagr_pct"]).sum() + 1) / (len(nulls) + 1))
     year = 365
@@ -267,7 +267,7 @@ def test_allocation(path, params, universe="all13"):
     return {"universe": universe, "span": span, "symbols": syms, "trades": res["trades"], **s,
             "btc_buy_hold_calmar": b["calmar"], "btc_buy_hold_sharpe": b["sharpe"],
             "btc_buy_hold_cagr_pct": b["cagr_pct"], "btc_buy_hold_max_dd_pct": b["max_drawdown_pct"],
-            "tax_paid": res["tax_paid"], "liquidations": res.get("liquidations", 0), "by_year_pct": by_year,
+            "fees_paid": res["fees_paid"], "liquidations": res.get("liquidations", 0), "by_year_pct": by_year,
             "short_days_pct": float(100 * (w < 0).any(axis=1).mean()),
             "last_12m_pct": float(100 * (res["equity"][-1] / res["equity"][-1 - year] - 1)),
             "p_value_vs_shifted": p, "null_median_cagr": float(np.median(nulls))}
@@ -317,10 +317,10 @@ def main(argv=None):
         n = len(log_entries()) + 1
         if a.cmd == "test-signal":
             best = min(res["spot"]["p_value_vs_shifted"], res["perp"]["p_value_vs_shifted"])
-            ok = any(res[m]["after_tax_return_pct"] > 0 and res[m]["expectancy_r"] > 0 and res[m]["holdout_12m_pct"] > 0
+            ok = any(res[m]["return_pct"] > 0 and res[m]["expectancy_r"] > 0 and res[m]["holdout_12m_pct"] > 0
                      for m in ("spot", "perp"))
             g = gate(min(1.0, 2 * best), ok, n)              # two markets tried: count both
-            summary = {m: {k: res[m][k] for k in ("trades", "expectancy_r", "after_tax_return_pct", "max_drawdown_pct",
+            summary = {m: {k: res[m][k] for k in ("trades", "expectancy_r", "return_pct", "max_drawdown_pct",
                                                   "p_value_vs_shifted")} for m in ("spot", "perp")}
         else:
             ok = res["cagr_pct"] > res["btc_buy_hold_cagr_pct"] and res["last_12m_pct"] > 0

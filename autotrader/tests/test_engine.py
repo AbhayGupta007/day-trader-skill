@@ -137,7 +137,7 @@ def test_start_index_blocks_warmup_entries():
     assert not res["trades"]
 
 
-def test_metrics_after_tax_has_no_loss_offset():
+def test_metrics_report_trades_and_profit_factor():
     b = make_bars([100] * 12, [100] * 4 + [110] + [100] * 7, [100] * 12, [100] * 12)
     s = Signals.empty(12)
     for i in (0, 6):
@@ -145,7 +145,8 @@ def test_metrics_after_tax_has_no_loss_offset():
     s.target_dist[0] = 10.0
     res = run(b, s, cfg(risk_pct=0.5))
     m = compute_metrics(res, b)
-    assert m["after_tax_return_pct"] < m["return_pct"]
+    assert m["trades"] == 2 and m["long_trades"] == 2 and "after_tax_return_pct" not in m
+    assert m["profit_factor"] > 0
 
 
 def test_trailing_stop_ratchets_and_locks_in_profit():

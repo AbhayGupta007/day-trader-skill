@@ -27,7 +27,7 @@ funding, whales, news), the knowledge findings, its paper portfolio, its track
 record and its own past lessons, and decides the whole target portfolio:
 coins, long or short, spot or perp, size, leverage up to 3x, stops, or no
 change. It is paper-traded at live prices with fees, slippage, funding, India's
-30% tax on each closing gain, and stops checked against real highs and lows,
+and stops checked against real highs and lows,
 and scored against the rule bot and holding BTC from the same day. It never
 places orders. State: `trader/bot/claude_trader.json`.
 

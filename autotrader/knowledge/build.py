@@ -198,7 +198,7 @@ def write_patterns(stats):
             L.append(f"| {name.replace('_', ' ')} | {r['n']:,} | {100 * r['target'] / r['n']:.0f}% | "
                      f"{100 * r['stop'] / r['n']:.0f}% | {100 * r['neither'] / r['n']:.0f}% | {np.mean(r['R']):+.2f} |")
     L += ["", "**How to read this:** the targets here are often 2-3R away, so a pattern can win fewer than half",
-          "its trades and still average positive R. Fees, slippage and tax then take roughly 0.1-0.3R a trade.",
+          "its trades and still average positive R. Fees and slippage then take roughly 0.1-0.3R a trade.",
           "", "In the example charts: dark triangles mark the swing points the detector used, the dotted line is",
           "the breakout bar, red dashes the stop, green dashes the target. The title says what happened next.", ""]
     for name, (what, why, how) in PATTERN_TEXT.items():
@@ -220,12 +220,12 @@ def write_strategies():
     L = ["# 6. Strategies and their measured results", "",
          "Every strategy in the library, its idea in one line, and the best result it got in walk-forward",
          "testing (out-of-sample only: parameters chosen on 1.5 years, then traded blind on the next 6 months,",
-         "repeated across 5 years, 5 coins, spot and perps, 1h and 4h). Costs and funding included; after-tax",
+         "repeated across 5 years, 5 coins, spot and perps, 1h and 4h). Fees, slippage and funding included.",
          "uses India's 30% on each gain with no loss offset.", "",
          f"Tests run: {lb.get('n_tests', 0)}. To pass, a strategy's average R must stay above zero even at a",
          f"{100 * (1 - lb.get('alpha', 0.05)):.2f}% confidence lower bound (strict, because trying many strategies",
-         "makes some look good by luck), beat random entries, and be positive after tax on most coins.", "",
-         "| strategy | family | best market/tf | trades | avg R | lower bound | random-entry avg R | after tax | passed |",
+         "makes some look good by luck), beat random entries, and be positive on most coins.", "",
+         "| strategy | family | best market/tf | trades | avg R | lower bound | random-entry avg R | avg return | passed |",
          "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for name, m in META.items():
         r = best.get(name)
@@ -234,55 +234,64 @@ def write_strategies():
             continue
         L.append(f"| {name} | {m['family']} | {r['market']} {r['tf']} | {r['trades']:,} | {r['expectancy_r']:+.2f} | "
                  f"{r['expectancy_r_lower_bound']:+.2f} | {r['null_expectancy_r']:+.2f} | "
-                 f"{r['avg_oos_after_tax_pct']:+.1f}% | {'yes' if r['passes'] else 'no'} |")
+                 f"{r['avg_oos_return_pct']:+.1f}% | {'yes' if r['passes'] else 'no'} |")
     ts = json.load(open(TREND_STUDY)) if os.path.exists(TREND_STUDY) else None
     if ts:
         L += ["", "## Portfolio study: trend following on 13 coins", "",
               f"All {len(ts['symbols'])} coins traded together as one account (max 6 positions, max 4 in one direction),",
               "4h bars, textbook parameters fixed in advance (nothing tuned), each variant compared with random",
-              "entries that use the same exits. After-tax uses 30% on every winning trade with no loss offset.", "",
-              "| strategy | exit | BTC filter | market | trades | avg R | random avg R | CAGR | max drawdown | after tax | last 12 months |",
+              "entries that use the same exits. Fees, slippage and funding included.", "",
+              "| strategy | exit | BTC filter | market | trades | avg R | random avg R | CAGR | max drawdown | random total return | last 12 months |",
               "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
         for r in sorted(ts["variants"], key=lambda r: -r["expectancy_r"])[:12]:
             L.append(f"| {r['strategy']} | {r['exit']} | {r['regime']} | {r['market']} | {r['trades']:,} | "
                      f"{r['expectancy_r']:+.2f} | {r['null_expectancy_r']:+.2f} | {r['cagr_pct']:+.1f}% | "
-                     f"{r['max_drawdown_pct']:.0f}% | {r['after_tax_return_pct']:+.0f}% | {r['holdout_12m_pct']:+.1f}% |")
+                     f"{r['max_drawdown_pct']:.0f}% | {r['null_return_pct']:+.0f}% | {r['holdout_12m_pct']:+.1f}% |")
+        top = max(ts["variants"], key=lambda r: r["expectancy_r"] - r["null_expectancy_r"])
         L += ["", f"(Top 12 of {len(ts['variants'])} by average R. BTC buy and hold over the same period: "
               f"{ts['btc_buy_hold_pct']:+.1f}%.)", "",
-              "**What it shows:** the best-looking variants all use the long hold (`hold28d`), and random entries",
-              "with the same hold did just as well. The positive R came from the exit (a wide stop and a month-long",
-              "hold that rides crypto's big moves), not from the trend signal. And with India's tax applied trade",
-              "by trade, high-turnover strategies can owe more tax than they made.", ""]
+              "**What it shows:** the textbook exits (fixed 2R target, or a trailing stop) lost on every rule. The",
+              "best variants all use the long hold (`hold28d`: wide stop, no target, out after 28 days). Without a",
+              "BTC filter, random entries with that hold did about as well, so the exit, not the signal, made the",
+              f"money. With the BTC filter the clearest case is **{top['strategy']} ({top['exit']}, {top['regime']}, "
+              f"{top['market']})**: {top['expectancy_r']:+.2f}R a trade vs {top['null_expectancy_r']:+.2f}R for random "
+              f"entries, {top['return_pct']:+.0f}% total, {top['max_drawdown_pct']:.0f}% max drawdown, last 12 months "
+              f"{top['holdout_12m_pct']:+.1f}%. It still fails the multiple-testing bar, and `hold28d` was chosen after",
+              "an earlier look at the data, so treat it as a lead to forward-test, not a proven edge.", ""]
     al = json.load(open(ALLOC)) if os.path.exists(ALLOC) else None
     if al:
         L += ["", "## Low-turnover study: regime allocation, momentum, funding carry", "",
-              "Daily bars, 13 coins, about 5 years. India's 30% tax charged on every sale with a gain, no loss",
-              "offset; everything sold on the last day so all tax is counted. 'Beats random' = share of 300",
+              "Daily bars, 13 coins, about 5 years, after fees and slippage. 'Beats random' = share of 300",
               "random versions (same number of switches or picks, random timing) that the strategy beat.", "",
-              f"BTC buy and hold over the whole period: {al['btc_buy_hold']['cagr_pct']:+.1f}% a year after tax, "
+              f"BTC buy and hold over the whole period: {al['btc_buy_hold']['cagr_pct']:+.1f}% a year, "
               f"max drawdown {al['btc_buy_hold']['max_drawdown_pct']:.0f}%.", "",
-              "| strategy | trades | a year after tax | before tax | max drawdown | last 12 months | beats random |",
-              "| --- | --- | --- | --- | --- | --- | --- |"]
+              "| strategy | trades | a year | max drawdown | last 12 months | beats random |",
+              "| --- | --- | --- | --- | --- | --- |"]
         for r in al["regime"] + al["momentum"]:
             flag = " (exploratory)" if r.get("exploratory") else ""
-            L.append(f"| {r['name']}{flag} | {r['trades']} | {r['cagr_pct']:+.1f}% | {r['pre_tax_cagr_pct']:+.1f}% | "
+            L.append(f"| {r['name']}{flag} | {r['trades']} | {r['cagr_pct']:+.1f}% | "
                      f"{r['max_drawdown_pct']:.0f}% | {r['last_12m_pct']:+.1f}% | {r['beats_random_pct']:.0f}% |")
         for r in al["carry"]:
             L.append(f"| {r['name']} | {r['trades']} | {r['cagr_pct']:+.2f}% | | {r['worst_sleeve_drawdown_pct']:.1f}% | "
                      f"{r['last_12m_pct']:+.2f}% | |")
+        rg = max(al["regime"], key=lambda r: r["cagr_pct"])
+        wk = max((r for r in al["momentum"] if not r.get("exploratory")), key=lambda r: r["cagr_pct"])
+        cy = max(al["carry"], key=lambda r: r["cagr_pct"])
         L += ["", "**What it shows:**", "",
-              "- **BTC regime allocation** (hold BTC above its 100- or 200-day average, else USDT) is the best result",
-              "  so far: about +16-17% a year after tax with roughly half of buy-and-hold's drawdown, from only",
-              "  16-24 trades in five years. It beat about 89% of random timings: encouraging, not proof.",
-              "- **Weekly momentum has a real signal** (it beat every random pick before tax) **but India's tax",
-              "  destroys it**: hundreds of trades, each winning one taxed, no credit for losers.",
-              "- **Funding carry** is very safe and very small: under 1% a year after tax.", ""]
+              f"- **BTC regime allocation** is the best risk-adjusted result: {rg['name']} made {rg['cagr_pct']:+.1f}% a year",
+              f"  with a {rg['max_drawdown_pct']:.0f}% worst drawdown (BTC buy and hold over the same span "
+              f"{rg['buy_hold']['cagr_pct']:+.1f}%), from {rg['trades']} trades. It beat {rg['beats_random_pct']:.0f}% of random",
+              "  timings: encouraging, not proof.",
+              f"- **Weekly momentum has a real signal**: {wk['name']} made {wk['cagr_pct']:+.1f}% a year and beat "
+              f"{wk['beats_random_pct']:.0f}% of random picks,",
+              f"  but with a {wk['max_drawdown_pct']:.0f}% drawdown and {wk['last_12m_pct']:+.1f}% in the last 12 months.",
+              f"- **Funding carry** is very safe and very small: about {cy['cagr_pct']:+.1f}% a year on total capital.", ""]
     rb = json.load(open(ROBUST)) if os.path.exists(ROBUST) else None
     if rb:
         bh = rb["btc_buy_hold"]
         g = rb["grid"]
         L += ["", "## Is the regime rule robust? (same start date for every variant)", "",
-              f"BTC buy and hold over the same {rb['days_traded']} days: {bh['cagr_pct']:+.1f}% a year after tax, "
+              f"BTC buy and hold over the same {rb['days_traded']} days: {bh['cagr_pct']:+.1f}% a year, "
               f"max drawdown {bh['max_drawdown_pct']:.0f}%.", "",
               "| 200-day average... | result |", "| --- | --- |",
               f"| 30 settings (average 50-300 days, band 0-5%) | {sum(1 for x in g if x['cagr_pct'] > bh['cagr_pct'])} "
@@ -296,10 +305,9 @@ def write_strategies():
         v = rb["vol_scaled"]
         L += [f"| volatility-scaled version on BTC | {v['cagr_pct']:+.1f}% a year, drawdown {v['max_drawdown_pct']:.0f}%, "
               f"Sharpe {v['sharpe']:.2f} |", "",
-              "**What it shows:** the rule is a robust **risk reducer** for BTC (every setting cut the worst",
-              "drawdown) but not a return booster (it usually gave up some return in strong rallies), and it does",
-              "not carry over to choppier coins. Nothing tested so far beats simply holding BTC on return after",
-              "India's tax.", ""]
+              "**What it shows:** the rule is a robust **risk reducer** for BTC: every setting cut the worst",
+              "drawdown, at about the same return as holding (a few settings beat it, most were a little below).",
+              "It does not carry over to choppier coins (BNB, XRP).", ""]
     sg = json.load(open(SIGNALS)) if os.path.exists(SIGNALS) else None
     if sg:
         L += ["", "## New data: funding, basis, taker flow, capitulation (event studies)", "",
@@ -320,28 +328,31 @@ def write_strategies():
         L += ["", "## Machine learning: predict the next candle, flip long and short", "",
               "A model trained on 40+ features (indicators, patterns, regime, funding, premium) predicted whether the",
               "next candle closes up, retrained monthly and tested only on months it never saw. The strategy went long",
-              "on 'up', short on 'down' (or only when confident), paying 0.05% fee + 0.02% slippage per side, funding,",
-              "and 30% tax on each winning trade.", "",
-              "| coin | candles | accuracy | trades a day | a year before costs | a year after costs and tax | buy and hold after tax |",
+              "on 'up', short on 'down' (or only when confident), paying 0.05% fee + 0.02% slippage per side and funding.", "",
+              "| coin | candles | accuracy | trades a day | a year before costs | a year after costs | buy and hold |",
               "| --- | --- | --- | --- | --- | --- | --- |"]
         for tf, rows in ml.items():
             for r in rows:
                 s0 = r["gbm"]["strategies"]["0.0"]
                 L.append(f"| {r['symbol']} | {tf} | {r['gbm']['accuracy_pct']:.1f}% | {s0['trades_per_day']:.0f} | "
-                         f"{s0['gross_cagr_pct']:+.0f}% | {s0['after_tax_cagr_pct']:+.0f}% | {r['buy_hold_after_tax_cagr_pct']:+.0f}% |")
+                         f"{s0['gross_cagr_pct']:+.0f}% | {s0['after_costs_cagr_pct']:+.0f}% | {r['buy_hold_cagr_pct']:+.0f}% |")
+        be = []
+        for tf, rows in ml.items():
+            for r in rows:
+                q = next((k for k, v in r["synthetic_accuracy_after_costs_cagr"].items() if v > 0), None)
+                be.append(f"{r['symbol']} {tf}: {float(q) * 100:.0f}%" if q else f"{r['symbol']} {tf}: over 70%")
         L += ["", "**What it shows:** the model predicts direction better than a coin flip (53-55%, up to 58-59% when",
               "it is most confident), and that is worth a lot before costs. But every flip pays fees and slippage on",
               "both sides: at 9-31 trades a day the costs exceed the edge many times over and the account is wiped out.",
-              "A synthetic predictor needs about 64-65% accuracy on 1h candles to break even after costs and tax; on",
-              "15m candles even 70% loses everything. Small, frequent trades cannot work at retail costs.", ""]
+              "Accuracy a synthetic predictor needs to break even after costs: " + "; ".join(be) + ".", ""]
     L += ["", "## What the results say", "",
           "- **Nothing passed yet.** That is a normal, useful result: it stops the bot from trading noise.",
           "- **Costs decide most short-timeframe strategies.** On 1h bars the random-entry baseline loses about",
           "  0.2-0.3R a trade purely from fees and slippage, and most strategies land near it.",
-          "- **Trend following looked closest on single coins**, but on a 13-coin portfolio with fixed textbook",
-          "  settings it did not beat random entries that used the same exits (see the portfolio study above).",
-          "- **The exit mattered more than the entry**: wide stops and month-long holds turned random entries",
-          "  positive before tax; India's per-trade tax then erased it.",
+          "- **The exit mattered more than the entry**: wide stops and month-long holds made even random entries",
+          "  positive; textbook targets and trailing stops lost.",
+          "- **Slow beats fast**: the best results (BTC regime, the BTC-filtered long-hold trend portfolio, slow",
+          "  momentum) trade a few times a month or less. Everything fast was eaten by costs.",
           "", "## The strategies", ""]
     for name, m in META.items():
         L += [f"### {name}", "", f"- **Family:** {m['family']}", f"- **Idea:** {m['hypothesis']}", ""]
@@ -366,33 +377,55 @@ def write_cards():
             "best_edge_over_random_r": best_vs_null,
             "per_coin_walkforward": [{k: r[k] for k in ("market", "tf", "trades", "expectancy_r",
                                                          "expectancy_r_lower_bound", "null_expectancy_r",
-                                                         "avg_oos_after_tax_pct", "passes")} for r in per],
+                                                         "avg_oos_return_pct", "passes")} for r in per],
             "portfolio": [{k: r[k] for k in ("exit", "regime", "market", "trades", "expectancy_r", "null_expectancy_r",
-                                              "cagr_pct", "max_drawdown_pct", "after_tax_return_pct",
+                                              "cagr_pct", "max_drawdown_pct", "return_pct",
                                               "holdout_12m_pct", "by_regime_r", "passes")} for r in port],
         }
-    doc = {"note": "Measured on Binance history. status=no_edge means: do not trade it on its own; it may still be "
-                   "used as context. Re-generated by python -m autotrader.knowledge.build.",
+    doc = {"note": "Measured on Binance history after fees, slippage and funding. status=no_edge means: do not "
+                   "trade it on its own; it may still be used as context. Re-generated by python -m autotrader.knowledge.build.",
            "findings": [
                "Costs: on 1h bars random entries lose about 0.2-0.3R a trade from fees and slippage alone.",
                "Candlestick patterns alone moved the expected way about as often as no pattern (about 49-51%).",
-               "Trend signals did not beat random entries with the same exits on a 13-coin portfolio (4h).",
-               "Long holds with wide stops had positive average R, but random entries with the same exit did too.",
-               "India tax (30% per winning trade, no loss offset) can exceed the profit of high-turnover strategies.",
+               "Textbook trend exits (fixed targets, trailing stops) lost on a 13-coin portfolio; wide stops with a "
+               "month-long hold did better, but without a BTC filter random entries with that hold did about as well.",
            ],
            "cards": cards}
+    ts_ = json.load(open(TREND_STUDY)) if os.path.exists(TREND_STUDY) else None
+    if ts_:
+        top = max(ts_["variants"], key=lambda r: r["expectancy_r"] - r["null_expectancy_r"])
+        doc["findings"].append(
+            f"Best trend-portfolio lead (exploratory, not past the multiple-testing bar): {top['strategy']} with "
+            f"{top['exit']} exit and the BTC filter on {top['market']}: {top['expectancy_r']:+.2f}R/trade vs "
+            f"{top['null_expectancy_r']:+.2f}R random, {top['return_pct']:+.0f}% total, {top['max_drawdown_pct']:.0f}% max DD.")
     al = json.load(open(ALLOC)) if os.path.exists(ALLOC) else None
     if al:
+        rg = max(al["regime"], key=lambda r: r["cagr_pct"])
+        wk = max((r for r in al["momentum"] if not r.get("exploratory")), key=lambda r: r["cagr_pct"])
         doc["allocation_strategies"] = {
-            "status_note": "regime_btc is the only candidate so far: best after-tax result, lowest turnover, about half "
-                           "the drawdown of buy and hold, but not statistically proven (beats ~89% of random timings).",
-            "results": [{k: r[k] for k in ("name", "trades", "cagr_pct", "pre_tax_cagr_pct", "max_drawdown_pct",
+            "status_note": "BTC regime allocation is the leading candidate: low turnover, a much smaller drawdown than "
+                           "buy and hold and a similar or better return, but not statistically proven.",
+            "results": [{k: r[k] for k in ("name", "trades", "cagr_pct", "max_drawdown_pct",
                                             "last_12m_pct", "beats_random_pct") if k in r}
                         for r in al["regime"] + al["momentum"]],
             "carry": al["carry"]}
-        doc["findings"].append("BTC regime allocation (hold BTC above its 200-day average) is the only candidate: "
-                               "+17% a year after tax, -41% max drawdown vs -75% buy and hold, 16 trades in 5 years.")
-        doc["findings"].append("Cross-sectional momentum has a real pre-tax signal, but per-trade tax makes it lose.")
+        doc["findings"].append(
+            f"BTC regime allocation ({rg['name']}): {rg['cagr_pct']:+.1f}%/yr, {rg['max_drawdown_pct']:.0f}% max DD, "
+            f"{rg['trades']} trades (late 2021 onward; BTC held over the same span {rg['buy_hold']['cagr_pct']:+.1f}%/yr).")
+        doc["findings"].append(
+            f"Weekly cross-sectional momentum ({wk['name']}) beat {wk['beats_random_pct']:.0f}% of random picks and made "
+            f"{wk['cagr_pct']:+.1f}%/yr, but with a {wk['max_drawdown_pct']:.0f}% drawdown and {wk['last_12m_pct']:+.1f}% "
+            "in the last 12 months.")
+    va = os.path.join(os.path.dirname(HERE), "research", "valuation_study.json")
+    if os.path.exists(va):
+        v = json.load(open(va))
+        r0, rc = v["example_regime_short"], v["val_regime_trim"]
+        doc["valuation_study"] = v
+        doc["findings"].append(
+            f"On BTC {r0['span'][0]} to {r0['span'][1]}: the 200-day regime rule made {r0['cagr_pct']:+.1f}%/yr with a "
+            f"{r0['max_drawdown_pct']:.0f}% worst drawdown vs buy and hold {r0['btc_buy_hold_cagr_pct']:+.1f}%/yr and "
+            f"{r0['btc_buy_hold_max_dd_pct']:.0f}%; adding a 50% trim above Mayer multiple 2.4 gave {rc['cagr_pct']:+.1f}%/yr "
+            f"and {rc['max_drawdown_pct']:.0f}%. Valuation-only rules (trim when expensive) did worse than holding.")
     sg = json.load(open(SIGNALS)) if os.path.exists(SIGNALS) else None
     if sg:
         doc["signal_study"] = sg
@@ -402,25 +435,29 @@ def write_cards():
     if any(os.path.exists(p) for p in ML.values()):
         doc["findings"].append("Machine learning on 1h/15m candles (40+ features, monthly walk-forward) predicts the next "
                                "candle 53-55% right (58-59% when confident), but flipping long/short on it is wiped out "
-                               "by fees and slippage; breakeven needs ~64-65% on 1h, and even 70% loses on 15m.")
+                               "by fees and slippage; breakeven needs about 58-60% on 1h and over 65-70% on 15m.")
     sw = [os.path.join(os.path.dirname(HERE), "research", f"swing_study_{tf}.json") for tf in ("4h", "1d")]
     if any(os.path.exists(p) for p in sw):
-        doc["findings"].append("Turning-point model (swings of 5%/10% on 4h/1d, monthly walk-forward): knows the current "
-                               "swing's direction 59-66% of the time but cannot predict how far a move goes (correlation "
-                               "~0). Long/short loses everywhere; long-or-flat on BTC daily matches buy and hold before "
-                               "tax but ~26 taxed trades a year bring it to about zero.")
-        doc["findings"].append("Valuation (Mayer multiple) alone hurts; the 200-day regime rule plus a 50% trim above "
-                               "Mayer 2.4 matched buy and hold on return (+22.4% vs +23.6%/yr, 2018-2026, after tax) with "
-                               "a -54% instead of -77% worst drawdown.")
+        doc["findings"].append("Turning-point model (swings of 5%/10% on 4h/1d): knows the current swing's direction "
+                               "59-66% of the time but cannot predict how far a move goes (correlation ~0). Long/short "
+                               "loses everywhere; long-or-flat on BTC daily made about +24%/yr vs about +29% for holding.")
+    if os.path.exists(va):
+        v = json.load(open(va))
+        if "btc_regime_bear_short" in v:
+            fs, bs, r0 = v["btc_regime_flip_short_hold"], v["btc_regime_bear_short"], v["example_regime_short"]
+            doc["findings"].append(
+                f"Shorting BTC (1x perp, from Sept 2019) while the regime is off made it worse: short whenever off "
+                f"{fs['cagr_pct']:+.1f}%/yr ({fs['max_drawdown_pct']:.0f}% DD), short only in a confirmed bear "
+                f"{bs['cagr_pct']:+.1f}%/yr ({bs['max_drawdown_pct']:.0f}% DD), vs long-or-cash {r0['cagr_pct']:+.1f}%/yr "
+                f"({r0['max_drawdown_pct']:.0f}% DD). Bull-market squeezes (2021) outweighed the 2022 bear profits.")
     rb = json.load(open(ROBUST)) if os.path.exists(ROBUST) else None
     if rb:
         g, bh = rb["grid"], rb["btc_buy_hold"]
         doc["regime_robustness"] = rb
         doc["findings"].append(
-            f"On a fair common start date, BTC buy and hold made {bh['cagr_pct']:+.1f}%/yr after tax; the regime rule beat "
-            f"it on return in {sum(1 for x in g if x['cagr_pct'] > bh['cagr_pct'])} of {len(g)} settings but had a "
-            f"smaller drawdown in {sum(1 for x in g if x['max_drawdown_pct'] > bh['max_drawdown_pct'])} of {len(g)}: "
-            "it is a risk reducer, not a return booster, and it does not carry over to choppy coins (BNB, XRP).")
+            f"Robustness (late 2022 onward, 30 settings of the regime rule): {sum(1 for x in g if x['cagr_pct'] > bh['cagr_pct'])} "
+            f"beat holding BTC ({bh['cagr_pct']:+.1f}%/yr) on return, all {sum(1 for x in g if x['max_drawdown_pct'] > bh['max_drawdown_pct'])} "
+            "had a smaller drawdown. The rule does not carry over to choppy coins (BNB, XRP).")
     with open(CARDS, "w") as fh:
         json.dump(doc, fh, indent=1, default=float)
 

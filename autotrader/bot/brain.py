@@ -46,7 +46,7 @@ Hard limits (the code enforces them; do not argue with them):
 
 How to judge:
 - The strategy (hold BTC above its 200-day average) is the only one that survived 5 years of honest
-  backtesting after costs and India's 30% per-trade tax. Most textbook patterns tested as coin flips.
+  backtesting after costs (fees, slippage, funding). Most textbook patterns tested as coin flips.
   Do not veto because of a candlestick or chart pattern alone.
 - Good reasons to reduce or veto an entry: a hack, exchange outage, stablecoin depeg, a delisting
   or regulatory shock in the news; extreme crowding (very high funding, retail very long) right at entry;

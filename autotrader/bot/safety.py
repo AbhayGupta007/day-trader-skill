@@ -88,7 +88,6 @@ def reconcile(st, bx, broker, symbol, base, min_notional, price, tol=0.02):
             st["cash"] += proceeds
             st["qty"] = max(0.0, st["qty"] - sold)
             st["realised_pnl"] = st.get("realised_pnl", 0.0) + gain
-            st["tax_estimate"] = st.get("tax_estimate", 0.0) + (0.30 * gain if gain > 0 else 0.0)
             if st["qty"] * price < min_notional:
                 st["qty"], st["avg_cost"] = 0.0, 0.0
             st["stop_order_id"] = None

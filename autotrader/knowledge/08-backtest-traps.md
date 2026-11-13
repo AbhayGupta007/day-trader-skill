@@ -31,7 +31,7 @@ anything changes.
 
 ## 3. Ignoring costs
 
-Fees, the bid-ask spread, slippage, funding and tax. Small per trade, decisive
+Fees, the bid-ask spread, slippage and funding. Small per trade, decisive
 over hundreds of trades.
 
 *Seen in this project:* random entries with ordinary stops lose about 0.2-0.3R
@@ -39,7 +39,7 @@ a trade on 1h bars from costs alone. Most short-timeframe strategies landed
 right next to that number.
 
 **Defence:** every fill pays fees and slippage (more on wide-range bars), perps
-pay real historical funding, results are shown after India's tax.
+pay real historical funding.
 
 ## 4. Pessimism about what you cannot see
 
@@ -89,7 +89,7 @@ backtest's assumptions before any real size.
 ## The checklist before trusting any result
 
 1. Out-of-sample, walk-forward?
-2. Costs, slippage, funding and tax included?
+2. Costs, slippage and funding included?
 3. Beat random entries with the same exits?
 4. Enough trades, with a confidence bound above zero after correcting for how many things were tried?
 5. Works on more than one coin and more than one period?

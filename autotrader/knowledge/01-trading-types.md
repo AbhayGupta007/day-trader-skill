@@ -15,8 +15,7 @@ about 0.05% (taker). If your stop is 0.5% away, the round trip costs about 40%
 of what you risk, before the price even moves. Our backtests show it plainly:
 on 1-hour bars most strategies lost about 0.2-0.3R a trade to costs alone,
 while the same ideas on 4-hour bars did far better. **Shorter timeframes need
-a much larger edge just to break even.** In India, the 30% tax on each gain
-with no loss offset raises the bar further.
+a much larger edge just to break even.**
 
 ## By what you trade
 

@@ -50,7 +50,7 @@ SCHEMA = {
 }
 
 SYSTEM = f"""You are the research scientist of a crypto trading project. Your job: find strategies that make
-money after costs AND India's 30% tax on every closing gain (no loss offset), measured honestly.
+money after costs (fees, slippage, funding), measured honestly.
 
 Start by running `{LAB} findings` and reading autotrader/knowledge/README.md, autotrader/knowledge/06-strategies.md
 and autotrader/research/lab.py (the file formats). Templates: autotrader/research/sandbox/example_signal.py
@@ -58,16 +58,16 @@ and autotrader/research/lab.py (the file formats). Templates: autotrader/researc
 strategies). Read autotrader/core.py, autotrader/indicators/core.py and autotrader/regime.py for the tools.
 
 Method:
-- Form a clear hypothesis with a reason it could work. Prefer LOW turnover: tax punishes every round trip.
+- Form a clear hypothesis with a reason it could work. Prefer LOW turnover: costs punish every round trip.
 - Write ONE strategy file per hypothesis in autotrader/research/sandbox/ (allowed imports: numpy, math,
   autotrader.indicators/patterns/core/regime). Choose parameters BEFORE testing, from reasoning, not by
   trying many values: every lab test raises the bar for all tests (Bonferroni over the whole log).
 - Test with `{LAB} test-signal <file> [--symbols BTCUSDT] --note "<hypothesis>"` or
   `{LAB} test-allocation <file> [--universe long|all13] --note "..."`.
   test-signal sizes every trade at 1% risk to its stop: it measures timing quality, not returns vs holding.
-  test-allocation measures real portfolio returns after tax. --universe long = BTC and ETH daily from 2017
+  test-allocation measures real portfolio returns after costs. --universe long = BTC and ETH daily from 2017
   (includes the 2018 and 2022 bears); negative weights there are 1x perp shorts (allowed from Sept 2019 when
-  the perps listed; real funding; 30% tax on each closing gain). --universe all13 = 13 coins, late 2021+, long only.
+  the perps listed; real funding). --universe all13 = 13 coins, late 2021+, long only.
 - At most 6 lab tests in this session. Fewer, better-reasoned tests beat many tweaks.
 - A result counts only if the lab's gate says passes=true. Report failures honestly; they are useful.
 
@@ -77,7 +77,7 @@ You can only read the project, write in the sandbox and run the lab. Do not try 
 def run(topic=None, timeout=3600, model=None, runner=None, reports=REPORTS):
     os.makedirs(reports, exist_ok=True)
     prompt = ("Research session. " + (f"Focus: {topic}. " if topic else
-              "Focus: find anything that beats buying and holding BTC after tax, or that cuts drawdowns further "
+              "Focus: find anything that beats buying and holding BTC after costs, or that cuts drawdowns further "
               "without giving up return. One untested idea to consider first: the 200-day regime rule on BTC with "
               "a perp SHORT (instead of cash) while the regime is off. ") +
               "When done, answer with the JSON object only.")

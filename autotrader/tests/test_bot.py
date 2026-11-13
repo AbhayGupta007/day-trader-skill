@@ -130,7 +130,7 @@ def ctx(on, price=100.0, veto=()):
 
 
 def st(cash=1000.0, qty=0.0):
-    return {"cash": cash, "qty": qty, "avg_cost": 0.0, "realised_pnl": 0.0, "tax_estimate": 0.0}
+    return {"cash": cash, "qty": qty, "avg_cost": 0.0, "realised_pnl": 0.0}
 
 
 def test_decide():
@@ -159,13 +159,13 @@ def test_news_veto_is_strict():
     assert len(why) == 2 and not any("DeFi" in w for w in why)
 
 
-def test_shadow_fill_books_fees_gains_and_tax():
+def test_shadow_fill_books_fees_and_gains():
     s = st()
     loop.shadow_fill(s, {"kind": "buy", "value": 500.0}, 100.0)
     assert abs(s["qty"] - 5.0) < 1e-9 and abs(s["cash"] - (1000 - 500 * 1.001)) < 1e-9
     r = loop.shadow_fill(s, {"kind": "sell", "value": 600.0, "all": True}, 120.0)
     assert s["qty"] == 0 and r["gain"] > 0
-    assert abs(s["tax_estimate"] - 0.3 * r["gain"]) < 1e-9
+    assert abs(s["realised_pnl"] - r["gain"]) < 1e-9 and "tax_estimate" not in s
 
 
 # ---------------------------------------------------------------- one full tick, offline

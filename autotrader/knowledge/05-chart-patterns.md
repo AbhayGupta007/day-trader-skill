@@ -15,7 +15,7 @@ measured-move target, and what came first within 60 bars (10 days). Before fees.
 | flag | 28 | 50% | 32% | 18% | +0.79 |
 
 **How to read this:** the targets here are often 2-3R away, so a pattern can win fewer than half
-its trades and still average positive R. Fees, slippage and tax then take roughly 0.1-0.3R a trade.
+its trades and still average positive R. Fees and slippage then take roughly 0.1-0.3R a trade.
 
 In the example charts: dark triangles mark the swing points the detector used, the dotted line is
 the breakout bar, red dashes the stop, green dashes the target. The title says what happened next.

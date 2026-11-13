@@ -27,7 +27,7 @@ The knowledge base for humans is in [knowledge/](knowledge/README.md).
 | Binance public data + cache + quality checks | `data/` |
 | Causal indicators | `indicators/` |
 | Engine (next-bar fills, fees, slippage, stop-first ties, gaps, funding, liquidation guard) | `backtest/engine.py` |
-| Metrics incl. India 30% no-loss-offset after-tax | `backtest/metrics.py` |
+| Metrics (after fees, slippage, funding) | `backtest/metrics.py` |
 | Look-ahead detector, walk-forward | `backtest/validate.py` |
 | Baseline strategies (reference points only) | `strategies/` |
 | Run log (for the multiple-testing penalty) | `results.py` -> `results.db` |

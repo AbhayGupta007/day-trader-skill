@@ -64,7 +64,7 @@ def load_state(tc, cfg):
     if not st:
         st = {"cash": float(cfg["capital"]), "qty": 0.0, "avg_cost": 0.0, "peak_equity": float(cfg["capital"]),
               "orders": {}, "brain_calls": {}, "regime_on": None, "stop_order_id": None,
-              "realised_pnl": 0.0, "tax_estimate": 0.0, "created": tc.now_ms()}
+              "realised_pnl": 0.0, "created": tc.now_ms()}
     return st
 
 
@@ -269,7 +269,6 @@ def shadow_fill(st, act, price):
     st["cash"] += proceeds
     st["qty"] -= qty
     st["realised_pnl"] += gain
-    st["tax_estimate"] += 0.30 * gain if gain > 0 else 0.0
     if st["qty"] <= 1e-12:
         st["qty"], st["avg_cost"] = 0.0, 0.0
     return {"filled_qty": qty, "fill_price": price, "fee": qty * price * FEE, "gain": gain}
@@ -357,7 +356,6 @@ def book_sale(st, res, fills, cfg):
     st["cash"] += proceeds
     st["qty"] -= sold
     st["realised_pnl"] += gain
-    st["tax_estimate"] += 0.30 * gain if gain > 0 else 0.0
     if st["qty"] <= 1e-12:
         st["qty"], st["avg_cost"] = 0.0, 0.0
     return {"filled_qty": sold, "fill_price": proceeds / max(sold, 1e-12), "order_id": res.get("orderId"), "gain": gain}
@@ -513,7 +511,7 @@ def _tick(mode, use_brain, now, brain_runner, exchange):
     st["regime_on"] = ctx["regime"]["on"]
     st["last_tick"] = t0
     rec["ledger"] = {"cash": st["cash"], "qty": st["qty"], "equity": equity, "peak_equity": st["peak_equity"],
-                     "realised_pnl": st["realised_pnl"], "tax_estimate": st["tax_estimate"],
+                     "realised_pnl": st["realised_pnl"],
                      "return_pct": 100 * (equity / cfg["capital"] - 1)}
 
     # 12. alerts
@@ -621,7 +619,7 @@ def render(rec, cfg, tc):
         if sb:
             L.append(f"- Scoreboard since its start: Claude {sb.get('claude_return_pct', 0):+.2f}% "
                      f"(max drawdown {sb.get('claude_max_drawdown_pct', 0):.1f}%, {sb.get('claude_trades', 0)} trades, "
-                     f"tax {sb.get('claude_tax_paid', 0):.2f}) | rule bot {sb.get('rule_bot_return_pct', 0):+.2f}% | "
+                     f"fees {sb.get('claude_fees_paid', 0):.2f}) | rule bot {sb.get('rule_bot_return_pct', 0):+.2f}% | "
                      f"BTC held {sb.get('btc_hold_return_pct', 0):+.2f}%")
     sh = rec.get("shadow")
     if sh:
@@ -638,7 +636,7 @@ def render(rec, cfg, tc):
     L += ["", "## The bot's ledger", "",
           f"- Equity {led['equity']:,.2f} USDT ({led['return_pct']:+.2f}% since start), cash {led['cash']:,.2f}, "
           f"BTC {led['qty']:.6f}",
-          f"- Realised P&L {led['realised_pnl']:+.2f}, estimated tax (30% of gains) {led['tax_estimate']:.2f}", "",
+          f"- Realised P&L {led['realised_pnl']:+.2f}", "",
           f"Guard: {rec['guard']}. Skills used: {', '.join(rec['skills_used'])}."]
     if rec["errors"]:
         L += ["", "## Problems", ""] + [f"- {e}" for e in rec["errors"]]

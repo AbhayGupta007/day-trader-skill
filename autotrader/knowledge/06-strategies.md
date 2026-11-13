@@ -2,123 +2,122 @@
 
 Every strategy in the library, its idea in one line, and the best result it got in walk-forward
 testing (out-of-sample only: parameters chosen on 1.5 years, then traded blind on the next 6 months,
-repeated across 5 years, 5 coins, spot and perps, 1h and 4h). Costs and funding included; after-tax
+repeated across 5 years, 5 coins, spot and perps, 1h and 4h). Fees, slippage and funding included.
 uses India's 30% on each gain with no loss offset.
 
 Tests run: 72. To pass, a strategy's average R must stay above zero even at a
 99.93% confidence lower bound (strict, because trying many strategies
-makes some look good by luck), beat random entries, and be positive after tax on most coins.
+makes some look good by luck), beat random entries, and be positive on most coins.
 
-| strategy | family | best market/tf | trades | avg R | lower bound | random-entry avg R | after tax | passed |
+| strategy | family | best market/tf | trades | avg R | lower bound | random-entry avg R | avg return | passed |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ema_cross | trend | spot 4h | 179 | +0.72 | -1.00 | -0.11 | +5.0% | no |
-| macd_cross | trend | spot 4h | 263 | +0.30 | -0.73 | -0.11 | -3.8% | no |
-| adx_pullback | trend | perp 4h | 673 | -0.09 | -0.26 | -0.14 | -30.0% | no |
-| tsmom | momentum | spot 4h | 208 | +0.53 | -0.42 | -0.11 | +3.4% | no |
-| donchian_breakout | breakout | spot 4h | 216 | +0.30 | -0.92 | -0.11 | -7.8% | no |
-| daily_orb | breakout | perp 4h | 2,497 | -0.13 | -0.21 | -0.14 | -79.7% | no |
-| squeeze_breakout | volatility | perp 1h | 1,446 | -0.09 | -0.22 | -0.20 | -56.4% | no |
-| volume_breakout | breakout | spot 4h | 277 | -0.05 | -0.33 | -0.11 | -12.3% | no |
-| nr7_breakout | volatility | perp 4h | 3,238 | -0.21 | -0.29 | -0.14 | -92.4% | no |
-| rsi2_reversion | mean_reversion | perp 4h | 1,151 | -0.12 | -0.20 | -0.14 | -39.0% | no |
-| bb_reversion | mean_reversion | spot 4h | 341 | -0.22 | -0.46 | -0.11 | -23.5% | no |
-| vwap_reversion | mean_reversion | perp 4h | 375 | -0.28 | -0.49 | -0.14 | -27.6% | no |
-| stoch_reversion | mean_reversion | perp 1h | 1,409 | -0.16 | -0.26 | -0.20 | -55.4% | no |
-| candle_at_level | price_action | spot 4h | 620 | -0.24 | -0.43 | -0.11 | -39.3% | no |
-| double_top_bottom | chart_pattern | spot 4h | 123 | +0.04 | -0.19 | -0.11 | -1.7% | no |
-| head_and_shoulders | chart_pattern | perp 4h | 216 | -0.06 | -0.29 | -0.14 | -8.1% | no |
-| triangle_breakout | chart_pattern | spot 4h | 256 | -0.07 | -0.31 | -0.11 | -10.9% | no |
-| flag_breakout | chart_pattern | perp 4h | 73 | +0.29 | -0.31 | -0.14 | +0.2% | no |
-| random_entry | null | spot 4h | 66 | -0.11 | -0.57 | -0.11 | -3.4% | no |
+| ema_cross | trend | spot 4h | 164 | +0.47 | -1.10 | +0.08 | +15.9% | no |
+| macd_cross | trend | spot 4h | 264 | +0.32 | -0.74 | +0.08 | +17.9% | no |
+| adx_pullback | trend | spot 4h | 312 | -0.08 | -0.35 | +0.08 | -5.2% | no |
+| tsmom | momentum | spot 4h | 203 | +0.51 | -0.44 | +0.08 | +19.6% | no |
+| donchian_breakout | breakout | spot 4h | 216 | +0.33 | -0.92 | +0.08 | +8.8% | no |
+| daily_orb | breakout | perp 4h | 2,504 | -0.13 | -0.21 | -0.16 | -49.7% | no |
+| squeeze_breakout | volatility | perp 1h | 1,450 | -0.08 | -0.21 | -0.18 | -22.4% | no |
+| volume_breakout | breakout | spot 4h | 284 | -0.03 | -0.31 | +0.08 | -1.9% | no |
+| nr7_breakout | volatility | perp 4h | 3,237 | -0.20 | -0.28 | -0.16 | -73.8% | no |
+| rsi2_reversion | mean_reversion | perp 4h | 1,151 | -0.12 | -0.20 | -0.16 | -25.1% | no |
+| bb_reversion | mean_reversion | spot 4h | 341 | -0.22 | -0.46 | +0.08 | -14.1% | no |
+| vwap_reversion | mean_reversion | perp 4h | 376 | -0.28 | -0.49 | -0.16 | -19.5% | no |
+| stoch_reversion | mean_reversion | perp 1h | 1,409 | -0.17 | -0.26 | -0.18 | -35.9% | no |
+| candle_at_level | price_action | perp 4h | 561 | -0.28 | -0.46 | -0.16 | -26.8% | no |
+| double_top_bottom | chart_pattern | spot 4h | 123 | +0.05 | -0.19 | +0.08 | +1.2% | no |
+| head_and_shoulders | chart_pattern | perp 4h | 227 | -0.05 | -0.29 | -0.16 | -2.3% | no |
+| triangle_breakout | chart_pattern | spot 4h | 259 | -0.07 | -0.32 | +0.08 | -3.7% | no |
+| flag_breakout | chart_pattern | perp 4h | 73 | +0.28 | -0.31 | -0.16 | +4.1% | no |
+| random_entry | null | spot 4h | 63 | +0.08 | -0.37 | +0.08 | +1.0% | no |
 
 ## Portfolio study: trend following on 13 coins
 
 All 13 coins traded together as one account (max 6 positions, max 4 in one direction),
 4h bars, textbook parameters fixed in advance (nothing tuned), each variant compared with random
-entries that use the same exits. After-tax uses 30% on every winning trade with no loss offset.
+entries that use the same exits. Fees, slippage and funding included.
 
-| strategy | exit | BTC filter | market | trades | avg R | random avg R | CAGR | max drawdown | after tax | last 12 months |
+| strategy | exit | BTC filter | market | trades | avg R | random avg R | CAGR | max drawdown | random total return | last 12 months |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| donchian_breakout | hold28d | btc | spot | 252 | +0.57 | +0.55 | +17.2% | -37% | -14% | +7.6% |
-| ema_cross | hold28d | btc | spot | 221 | +0.37 | +0.55 | +9.3% | -35% | -37% | -8.2% |
-| ema_cross | hold28d | none | spot | 354 | +0.34 | +0.42 | +11.9% | -44% | -55% | -4.2% |
-| tsmom | hold28d | btc | spot | 227 | +0.26 | +0.55 | +5.8% | -35% | -49% | -6.8% |
-| donchian_breakout | hold28d | btc | perp | 478 | +0.23 | +0.49 | +7.4% | -46% | -85% | +26.4% |
-| tsmom | hold28d | none | perp | 571 | +0.21 | +0.21 | +13.5% | -31% | -110% | -5.0% |
-| ema_cross | hold28d | none | perp | 557 | +0.17 | +0.21 | +7.8% | -35% | -121% | -14.5% |
-| donchian_breakout | hold28d | none | perp | 678 | +0.17 | +0.21 | +2.6% | -38% | -139% | -11.9% |
-| donchian_breakout | hold28d | none | spot | 406 | +0.08 | +0.42 | -3.3% | -53% | -103% | -23.1% |
-| ema_cross | fixed | btc | spot | 314 | +0.06 | -0.07 | +1.9% | -28% | -60% | +5.3% |
-| ema_cross | fixed | btc | perp | 555 | +0.03 | -0.07 | +1.7% | -44% | -132% | -11.5% |
-| ema_cross | hold28d | btc | perp | 407 | +0.02 | +0.49 | -3.8% | -46% | -100% | -6.8% |
+| donchian_breakout | hold28d | btc | spot | 252 | +0.57 | -0.11 | +17.2% | -37% | -1% | +7.6% |
+| ema_cross | hold28d | btc | spot | 221 | +0.37 | -0.11 | +9.3% | -35% | -1% | -8.2% |
+| ema_cross | hold28d | none | spot | 354 | +0.34 | +0.33 | +11.9% | -44% | +23% | -4.2% |
+| tsmom | hold28d | btc | spot | 227 | +0.26 | -0.11 | +5.8% | -35% | -1% | -6.8% |
+| donchian_breakout | hold28d | btc | perp | 477 | +0.23 | +0.52 | +7.5% | -46% | +18% | +27.0% |
+| tsmom | hold28d | none | perp | 569 | +0.22 | +0.06 | +14.4% | -31% | -4% | -4.2% |
+| ema_cross | hold28d | none | perp | 557 | +0.17 | +0.06 | +8.0% | -35% | -4% | -13.7% |
+| donchian_breakout | hold28d | none | perp | 677 | +0.17 | +0.06 | +2.8% | -38% | -4% | -11.0% |
+| donchian_breakout | hold28d | none | spot | 406 | +0.08 | +0.33 | -3.3% | -53% | +23% | -23.1% |
+| ema_cross | fixed | btc | spot | 314 | +0.06 | -0.30 | +1.9% | -28% | -4% | +5.3% |
+| ema_cross | fixed | btc | perp | 555 | +0.03 | -0.11 | +1.7% | -44% | -8% | -11.5% |
+| ema_cross | hold28d | btc | perp | 407 | +0.02 | +0.52 | -3.8% | -46% | +18% | -6.8% |
 
-(Top 12 of 36 by average R. BTC buy and hold over the same period: +11.2%.)
+(Top 12 of 36 by average R. BTC buy and hold over the same period: +7.6%.)
 
-**What it shows:** the best-looking variants all use the long hold (`hold28d`), and random entries
-with the same hold did just as well. The positive R came from the exit (a wide stop and a month-long
-hold that rides crypto's big moves), not from the trend signal. And with India's tax applied trade
-by trade, high-turnover strategies can owe more tax than they made.
+**What it shows:** the textbook exits (fixed 2R target, or a trailing stop) lost on every rule. The
+best variants all use the long hold (`hold28d`: wide stop, no target, out after 28 days). Without a
+BTC filter, random entries with that hold did about as well, so the exit, not the signal, made the
+money. With the BTC filter the clearest case is **donchian_breakout (hold28d, btc, spot)**: +0.57R a trade vs -0.11R for random entries, +121% total, -37% max drawdown, last 12 months +7.6%. It still fails the multiple-testing bar, and `hold28d` was chosen after
+an earlier look at the data, so treat it as a lead to forward-test, not a proven edge.
 
 
 ## Low-turnover study: regime allocation, momentum, funding carry
 
-Daily bars, 13 coins, about 5 years. India's 30% tax charged on every sale with a gain, no loss
-offset; everything sold on the last day so all tax is counted. 'Beats random' = share of 300
+Daily bars, 13 coins, about 5 years, after fees and slippage. 'Beats random' = share of 300
 random versions (same number of switches or picks, random timing) that the strategy beat.
 
-BTC buy and hold over the whole period: +2.1% a year after tax, max drawdown -75%.
+BTC buy and hold over the whole period: +3.0% a year, max drawdown -75%.
 
-| strategy | trades | a year after tax | before tax | max drawdown | last 12 months | beats random |
-| --- | --- | --- | --- | --- | --- | --- |
-| regime BTC SMA100 | 24 | +16.1% | +26.7% | -35% | -2.7% | 89% |
-| regime BTC SMA200 | 16 | +17.4% | +25.4% | -41% | +0.5% | 89% |
-| regime BTC+ETH SMA100 | 58 | +14.1% | +25.5% | -42% | -12.7% | 91% |
-| regime BTC+ETH SMA200 | 42 | +12.9% | +22.0% | -53% | -5.7% | 90% |
-| momentum top2 30d weekly | 412 | -11.8% | +23.5% | -83% | -48.9% | 100% |
-| momentum top3 30d weekly | 518 | -17.6% | +10.2% | -81% | -37.1% | 100% |
-| momentum top2 90d weekly | 292 | -20.2% | -2.9% | -74% | -40.9% | 100% |
-| momentum top3 90d weekly | 335 | -13.8% | +3.3% | -75% | -38.0% | 100% |
-| slow mom top2/keep5 30d (exploratory) | 177 | -10.3% | +5.7% | -78% | -35.8% | 63% |
-| slow mom top2/keep5 30d +BTCfilter (exploratory) | 136 | -13.7% | -4.0% | -83% | -16.4% | 10% |
-| slow mom top3/keep6 30d (exploratory) | 219 | -13.1% | +2.0% | -81% | -41.4% | 51% |
-| slow mom top3/keep6 30d +BTCfilter (exploratory) | 174 | -9.5% | +0.7% | -75% | -14.6% | 17% |
-| slow mom top2/keep5 90d (exploratory) | 123 | +2.6% | +16.5% | -74% | -39.2% | 98% |
-| slow mom top2/keep5 90d +BTCfilter (exploratory) | 108 | +4.7% | +15.2% | -60% | -6.7% | 90% |
-| slow mom top3/keep6 90d (exploratory) | 146 | +8.0% | +23.4% | -66% | -41.1% | 99% |
-| slow mom top3/keep6 90d +BTCfilter (exploratory) | 132 | +8.1% | +20.0% | -47% | -6.8% | 95% |
-| funding carry enter 0.02% | 76 | +0.48% | | -6.7% | -0.09% | |
-| funding carry enter 0.03% | 50 | +0.56% | | -3.5% | -0.04% | |
-| funding carry enter 0.05% | 21 | +0.55% | | -1.3% | +0.00% | |
-| funding carry always on | 5 | +0.86% | | -7.7% | +0.90% | |
+| strategy | trades | a year | max drawdown | last 12 months | beats random |
+| --- | --- | --- | --- | --- | --- |
+| regime BTC SMA100 | 24 | +26.7% | -28% | -0.6% | 90% |
+| regime BTC SMA200 | 16 | +25.4% | -31% | +0.8% | 88% |
+| regime BTC+ETH SMA100 | 60 | +25.5% | -35% | -11.7% | 91% |
+| regime BTC+ETH SMA200 | 46 | +22.0% | -42% | -5.6% | 90% |
+| momentum top2 30d weekly | 409 | +23.5% | -76% | -40.4% | 100% |
+| momentum top3 30d weekly | 508 | +10.2% | -72% | -28.3% | 99% |
+| momentum top2 90d weekly | 276 | -2.9% | -70% | -34.6% | 83% |
+| momentum top3 90d weekly | 327 | +3.3% | -67% | -33.4% | 91% |
+| slow mom top2/keep5 30d (exploratory) | 167 | +5.7% | -70% | -32.2% | 56% |
+| slow mom top2/keep5 30d +BTCfilter (exploratory) | 131 | -4.0% | -78% | -15.1% | 6% |
+| slow mom top3/keep6 30d (exploratory) | 216 | +2.0% | -75% | -38.2% | 44% |
+| slow mom top3/keep6 30d +BTCfilter (exploratory) | 169 | +0.7% | -69% | -13.3% | 8% |
+| slow mom top2/keep5 90d (exploratory) | 123 | +16.5% | -69% | -37.2% | 85% |
+| slow mom top2/keep5 90d +BTCfilter (exploratory) | 103 | +15.2% | -53% | -5.9% | 68% |
+| slow mom top3/keep6 90d (exploratory) | 144 | +23.4% | -59% | -38.0% | 93% |
+| slow mom top3/keep6 90d +BTCfilter (exploratory) | 127 | +20.0% | -44% | -6.5% | 77% |
+| funding carry enter 0.02% | 76 | +0.84% | | -6.5% | -0.09% | |
+| funding carry enter 0.03% | 50 | +0.88% | | -3.4% | -0.04% | |
+| funding carry enter 0.05% | 21 | +0.81% | | -0.6% | +0.00% | |
+| funding carry always on | 5 | +1.33% | | -7.5% | +0.90% | |
 
 **What it shows:**
 
-- **BTC regime allocation** (hold BTC above its 100- or 200-day average, else USDT) is the best result
-  so far: about +16-17% a year after tax with roughly half of buy-and-hold's drawdown, from only
-  16-24 trades in five years. It beat about 89% of random timings: encouraging, not proof.
-- **Weekly momentum has a real signal** (it beat every random pick before tax) **but India's tax
-  destroys it**: hundreds of trades, each winning one taxed, no credit for losers.
-- **Funding carry** is very safe and very small: under 1% a year after tax.
+- **BTC regime allocation** is the best risk-adjusted result: regime BTC SMA100 made +26.7% a year
+  with a -28% worst drawdown (BTC buy and hold over the same span +14.6%), from 24 trades. It beat 90% of random
+  timings: encouraging, not proof.
+- **Weekly momentum has a real signal**: momentum top2 30d weekly made +23.5% a year and beat 100% of random picks,
+  but with a -76% drawdown and -40.4% in the last 12 months.
+- **Funding carry** is very safe and very small: about +1.3% a year on total capital.
 
 
 ## Is the regime rule robust? (same start date for every variant)
 
-BTC buy and hold over the same 1522 days: +26.5% a year after tax, max drawdown -53%.
+BTC buy and hold over the same 1522 days: +33.9% a year, max drawdown -53%.
 
 | 200-day average... | result |
 | --- | --- |
-| 30 settings (average 50-300 days, band 0-5%) | 1 beat buy and hold on return; 30 had a smaller drawdown (range -48% to -33%) |
-| same rule on BTCUSDT | +21.1% a year vs buy and hold +26.5%; drawdown -41% vs -53% |
-| same rule on ETHUSDT | +4.0% a year vs buy and hold +2.6%; drawdown -52% vs -68% |
-| same rule on SOLUSDT | +12.7% a year vs buy and hold +17.6%; drawdown -72% vs -76% |
-| same rule on BNBUSDT | -6.2% a year vs buy and hold +16.8%; drawdown -59% vs -58% |
-| same rule on XRPUSDT | -12.8% a year vs buy and hold +23.1%; drawdown -71% vs -76% |
-| volatility-scaled version on BTC | +20.5% a year, drawdown -38%, Sharpe 0.71 |
+| 30 settings (average 50-300 days, band 0-5%) | 4 beat buy and hold on return; 30 had a smaller drawdown (range -40% to -26%) |
+| same rule on BTCUSDT | +31.2% a year vs buy and hold +33.9%; drawdown -31% vs -53% |
+| same rule on ETHUSDT | +9.8% a year vs buy and hold +3.6%; drawdown -46% vs -68% |
+| same rule on SOLUSDT | +21.6% a year vs buy and hold +23.1%; drawdown -63% vs -76% |
+| same rule on BNBUSDT | -0.6% a year vs buy and hold +22.1%; drawdown -53% vs -58% |
+| same rule on XRPUSDT | -7.2% a year vs buy and hold +29.8%; drawdown -70% vs -72% |
+| volatility-scaled version on BTC | +29.9% a year, drawdown -28%, Sharpe 0.94 |
 
-**What it shows:** the rule is a robust **risk reducer** for BTC (every setting cut the worst
-drawdown) but not a return booster (it usually gave up some return in strong rallies), and it does
-not carry over to choppier coins. Nothing tested so far beats simply holding BTC on return after
-India's tax.
+**What it shows:** the rule is a robust **risk reducer** for BTC: every setting cut the worst
+drawdown, at about the same return as holding (a few settings beat it, most were a little below).
+It does not carry over to choppier coins (BNB, XRP).
 
 
 ## New data: funding, basis, taker flow, capitulation (event studies)
@@ -159,21 +158,19 @@ now tracked live by the bot as a shadow signal (logged, never traded) for an hon
 
 A model trained on 40+ features (indicators, patterns, regime, funding, premium) predicted whether the
 next candle closes up, retrained monthly and tested only on months it never saw. The strategy went long
-on 'up', short on 'down' (or only when confident), paying 0.05% fee + 0.02% slippage per side, funding,
-and 30% tax on each winning trade.
+on 'up', short on 'down' (or only when confident), paying 0.05% fee + 0.02% slippage per side and funding.
 
-| coin | candles | accuracy | trades a day | a year before costs | a year after costs and tax | buy and hold after tax |
+| coin | candles | accuracy | trades a day | a year before costs | a year after costs | buy and hold |
 | --- | --- | --- | --- | --- | --- | --- |
-| BTCUSDT | 1h | 54.8% | 9 | +209% | -100% | +25% |
-| ETHUSDT | 1h | 54.2% | 9 | +89% | -100% | +32% |
-| BTCUSDT | 15m | 53.0% | 32 | +203% | -100% | +17% |
-| ETHUSDT | 15m | 53.3% | 30 | +63% | -100% | -2% |
+| BTCUSDT | 1h | 54.8% | 9 | +209% | -98% | +30% |
+| ETHUSDT | 1h | 54.2% | 9 | +89% | -98% | +38% |
+| BTCUSDT | 15m | 53.1% | 32 | +286% | -100% | +23% |
+| ETHUSDT | 15m | 53.4% | 31 | +49% | -100% | -2% |
 
 **What it shows:** the model predicts direction better than a coin flip (53-55%, up to 58-59% when
 it is most confident), and that is worth a lot before costs. But every flip pays fees and slippage on
 both sides: at 9-31 trades a day the costs exceed the edge many times over and the account is wiped out.
-A synthetic predictor needs about 64-65% accuracy on 1h candles to break even after costs and tax; on
-15m candles even 70% loses everything. Small, frequent trades cannot work at retail costs.
+Accuracy a synthetic predictor needs to break even after costs: BTCUSDT 1h: 60%; ETHUSDT 1h: 58%; BTCUSDT 15m: over 70%; ETHUSDT 15m: 70%.
 
 
 ## What the results say
@@ -181,10 +178,10 @@ A synthetic predictor needs about 64-65% accuracy on 1h candles to break even af
 - **Nothing passed yet.** That is a normal, useful result: it stops the bot from trading noise.
 - **Costs decide most short-timeframe strategies.** On 1h bars the random-entry baseline loses about
   0.2-0.3R a trade purely from fees and slippage, and most strategies land near it.
-- **Trend following looked closest on single coins**, but on a 13-coin portfolio with fixed textbook
-  settings it did not beat random entries that used the same exits (see the portfolio study above).
-- **The exit mattered more than the entry**: wide stops and month-long holds turned random entries
-  positive before tax; India's per-trade tax then erased it.
+- **The exit mattered more than the entry**: wide stops and month-long holds made even random entries
+  positive; textbook targets and trailing stops lost.
+- **Slow beats fast**: the best results (BTC regime, the BTC-filtered long-hold trend portfolio, slow
+  momentum) trade a few times a month or less. Everything fast was eaten by costs.
 
 ## The strategies
 

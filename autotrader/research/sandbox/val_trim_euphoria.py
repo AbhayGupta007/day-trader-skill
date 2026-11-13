@@ -2,8 +2,8 @@
 Hold BTC fully, but trim when it is euphoric by the Mayer multiple (price / 200-day average).
   MM > 2.4  -> 0% BTC (historic euphoria zone)
   MM > 2.0  -> 50% BTC
-  back to 100% only once MM < 1.6 (hysteresis: avoids flip-flopping and taxed churn)
-Idea: keep the tax-efficient holding, sell only into blow-off tops."""
+  back to 100% only once MM < 1.6 (hysteresis: avoids flip-flopping and churn)
+Idea: keep holding, sell only into blow-off tops."""
 import numpy as np
 
 

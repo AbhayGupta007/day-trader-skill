@@ -1,6 +1,6 @@
 """Machine-learning experiment: can a trained model predict the next candle well
 enough to trade both directions (long when it says up, flip short when it says
-down) profitably after fees, funding and India's per-trade tax?
+down) profitably after fees, slippage and funding?
 
   python -m autotrader.research.ml_study --tf 1h
   python -m autotrader.research.ml_study --tf 15m
@@ -17,7 +17,7 @@ For BTC and ETH:
   * strategy: position +1 / -1 from the prediction (always in, flipping), or
     only when the model is confident (|p - 0.5| > threshold), else flat.
     Costs: 0.05% taker fee + 0.02% slippage per side (a flip pays both sides),
-    real funding while in a position, 30% tax on each winning trade.
+    real funding while in a position.
   * breakeven: a synthetic predictor that is right q% of the time, traded the
     same way: how accurate must a model be to make money here?
 """
@@ -37,7 +37,7 @@ from ..patterns import CANDLES, CHART_PATTERNS
 from ..regime import trend_label
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FEE, SLIP, TAX = 0.0005, 0.0002, 0.30
+FEE, SLIP = 0.0005, 0.0002
 TRAIN_MIN_DAYS = 730
 
 
@@ -142,39 +142,28 @@ def walk_forward(X, y, t, model_name):
 
 def simulate(pos, r_next, fund_next, t):
     """pos[i] in {-1, 0, 1} is held from bar i's close to bar i+1's close.
-    Returns equity curves before costs, after costs, after costs and tax, and trade count."""
+    Returns yearly growth before and after costs (fees, slippage, funding), drawdown and trade count."""
     n = len(pos)
-    eq_g = eq_c = eq_t = 1.0
+    eq_g = eq_c = 1.0
     curve = np.empty(n)
     cur, trades = 0, 0
-    trade_start_eq = None
     for i in range(n):
         new = int(pos[i])
         if new != cur:
-            if cur != 0:                                                # closing a trade: tax on its gain
-                gain = eq_t - trade_start_eq
-                if gain > 0:
-                    eq_t -= TAX * gain
+            if cur != 0:
                 trades += 1
-            cost = abs(new - cur) * (FEE + SLIP)
-            eq_c *= 1 - cost
-            eq_t *= 1 - cost
-            trade_start_eq = eq_t if new != 0 else None
+            eq_c *= 1 - abs(new - cur) * (FEE + SLIP)
             cur = new
         if cur != 0 and np.isfinite(r_next[i]):
             g = cur * r_next[i]
-            fcost = cur * fund_next[i]                                  # longs pay positive funding
             eq_g *= 1 + g
-            eq_c *= 1 + g - fcost
-            eq_t *= 1 + g - fcost
-        curve[i] = eq_t
-    if cur != 0 and trade_start_eq is not None and eq_t > trade_start_eq:
-        eq_t -= TAX * (eq_t - trade_start_eq)
+            eq_c *= 1 + g - cur * fund_next[i]                         # longs pay positive funding
+        curve[i] = eq_c
     years = (t[-1] - t[0]) / (365 * 86_400_000)
     cagr = lambda e: 100 * (e ** (1 / years) - 1) if e > 0 else -100.0  # noqa: E731
     peak = np.maximum.accumulate(curve)
     return {"trades": trades, "gross_cagr_pct": cagr(eq_g), "after_costs_cagr_pct": cagr(eq_c),
-            "after_tax_cagr_pct": cagr(eq_t), "max_drawdown_pct": float(100 * ((curve - peak) / peak).min()),
+            "max_drawdown_pct": float(100 * ((curve - peak) / peak).min()),
             "trades_per_day": trades / max(years * 365, 1e-9)}
 
 
@@ -217,13 +206,12 @@ def run_symbol(sym, tf, btc_trend_full=None):
             strategies[str(th)] = s
         res["strategies"] = strategies
         out[model] = res
-    # buy and hold over the same test span, after tax at the end
+    # buy and hold over the same test span
     m = np.isfinite(r_next) & (b.t >= b.t[0] + TRAIN_MIN_DAYS * 86_400_000)
     tm = b.t[m]
     years = (tm[-1] - tm[0]) / (365 * 86_400_000)
     gross = float(np.prod(1 + r_next[m]))
-    after = gross - TAX * max(gross - 1, 0)
-    out["buy_hold_after_tax_cagr_pct"] = 100 * (after ** (1 / years) - 1)
+    out["buy_hold_cagr_pct"] = 100 * (gross ** (1 / years) - 1)
     # breakeven: a synthetic predictor right q% of the time, always in, flipping
     rng = np.random.default_rng(1)
     be = {}
@@ -234,9 +222,9 @@ def run_symbol(sym, tf, btc_trend_full=None):
         for _ in range(3):
             right = rng.random(len(rr)) < q
             pos = np.where(right, truth, -truth)
-            vals.append(simulate(pos, rr, fnext[m], tm)["after_tax_cagr_pct"])
+            vals.append(simulate(pos, rr, fnext[m], tm)["after_costs_cagr_pct"])
         be[f"{q:.2f}"] = float(np.median(vals))
-    out["synthetic_accuracy_after_tax_cagr"] = be
+    out["synthetic_accuracy_after_costs_cagr"] = be
     return out
 
 
@@ -253,7 +241,7 @@ def main(argv=None):
     for r in rows:
         print(f"\n=== {r['symbol']} {r['tf']}: {r['bars']:,} bars, {r['features']} features "
               f"(test {r['gbm']['test_span'][0]} to {r['gbm']['test_span'][1]}), {time.time() - t0:.0f}s")
-        print(f"buy and hold over the test span, after tax: {r['buy_hold_after_tax_cagr_pct']:+.1f}%/yr")
+        print(f"buy and hold over the test span: {r['buy_hold_cagr_pct']:+.1f}%/yr")
         for model in ("gbm", "logit"):
             m = r[model]
             print(f"  {model}: out-of-sample accuracy {m['accuracy_pct']:.2f}% on {m['test_bars']:,} bars")
@@ -261,10 +249,10 @@ def main(argv=None):
                 acc = f"{s['accuracy_when_trading_pct']:.2f}%" if s["accuracy_when_trading_pct"] is not None else "n/a"
                 print(f"    threshold {th:4s}: in market {s['in_market_pct']:5.1f}%, right {acc}, "
                       f"{s['trades_per_day']:5.1f} trades/day | yearly: before costs {s['gross_cagr_pct']:+8.1f}%, "
-                      f"after costs {s['after_costs_cagr_pct']:+8.1f}%, after tax {s['after_tax_cagr_pct']:+8.1f}%, "
+                      f"after costs {s['after_costs_cagr_pct']:+8.1f}%, "
                       f"max DD {s['max_drawdown_pct']:.0f}%")
-        print("  a predictor that is right q% of the time (always in, flipping), yearly after costs and tax:")
-        print("    " + "  ".join(f"{q}: {v:+.0f}%" for q, v in r["synthetic_accuracy_after_tax_cagr"].items()))
+        print("  a predictor that is right q% of the time (always in, flipping), yearly after costs:")
+        print("    " + "  ".join(f"{q}: {v:+.0f}%" for q, v in r["synthetic_accuracy_after_costs_cagr"].items()))
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 """Valuation B (pre-registered 2026-11-13): BTC weight scaled by valuation, in steps of 25%.
   weight = clip(1.6 - 0.5 * MM, 0.25, 1.0), rounded down to 0.25 steps
   MM <= 1.2 -> 100%, 1.6 -> 75%(0.8->0.75), 2.0 -> 50%(0.6), 2.4 -> 25%(0.4->0.25)
-Idea: own more when cheap relative to the trend, less when stretched. Steps limit taxed trades."""
+Idea: own more when cheap relative to the trend, less when stretched. Steps limit the number of trades."""
 import numpy as np
 
 

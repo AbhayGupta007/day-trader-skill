@@ -31,51 +31,36 @@ Status (2026-11-13, branch `crypto`):
   honestly). Can earn real authority only by beating both over months.
 - Phases 5-8 not started.
 
-Research findings so far (all on Binance history, costs included):
-1. No strategy has passed the gate. Every card is `no_edge`.
+Research findings so far (Binance history, after fees, slippage and funding; the tool
+contains no tax calculations: tax is handled by the owner and their CA):
+1. No signal strategy has passed the statistical gate; per-strategy cards are `no_edge`.
 2. On 1h bars costs alone cost random entries ~0.2-0.3R a trade; most short-term
    strategies land there.
 3. Candlestick patterns alone are coin flips (49-51% vs a 49.6% baseline).
-4. Trend signals on a 13-coin portfolio (4h, textbook settings) did not beat random
-   entries with the same exits. The positive R seen earlier came from the exit
-   (wide stop, ~28-day hold), which random entries also capture.
-5. India's tax (30% per winning trade, no loss offset) can exceed the profit of
-   high-turnover strategies. **Turnover must be low.**
+4. Trend portfolio (13 coins, 4h, textbook settings): textbook exits lost; wide stops
+   with a 28-day hold did better. Best lead (exploratory): 55-bar Donchian breakout,
+   28-day hold, BTC filter, spot: +0.57R/trade vs -0.11R random, +121% total, -37% max DD.
+5. **BTC regime allocation** (hold BTC above its 200-day average, else USDT), BTC
+   2018-2026: +33.2%/yr, -56% max DD vs buy and hold +28.1%/yr, -77%. With a 50% trim
+   above Mayer multiple 2.4: +32.6%/yr, -52%. Leading candidate (beats ~90% of random
+   timings: encouraging, not proof). Robustness (late 2022 on): all 30 settings had a
+   smaller drawdown than holding; it does not carry over to choppy coins (BNB, XRP).
+6. Weekly cross-sectional momentum: +23.5%/yr, beat 100% of random picks, but -76% max
+   DD and -40% over the last 12 months. Funding carry: about +1%/yr, very low risk.
+7. New data (funding, perp basis, taker flow, capitulation; 21 tests): nothing passes.
+   A high perp premium hinted at continuation; forward-tested live as a shadow signal.
+8. Shorting while the regime is off (1x perps from 2019): worse than long-or-cash
+   (+20% to +30%/yr with -72% to -73% max DD vs +33.2%, -56%); 2021 squeezes outweigh 2022.
+9. Machine learning, long/short flipping on 1h and 15m: 53-55% direction accuracy
+   (58-59% when confident), wiped out by costs in every variant; breakeven about
+   58-60% on 1h, over 65-70% on 15m.
+10. Turning-point model (the owner's idea): swing direction 59-66% right, but how far a
+    move goes is unpredictable (correlation ~0). Long/short loses; long-or-flat BTC daily
+    about +24%/yr vs about +29% for holding.
 
-6. Low-turnover study (daily, after tax): **BTC regime allocation** (hold BTC above its
-   200-day average, else USDT) made about +17% a year after tax with -41% max drawdown
-   vs -75% for buy and hold, from 16 trades in 5 years, beating ~89% of random timings.
-   **The only candidate so far.** Weekly momentum has a real pre-tax signal but loses
-   after tax; slower momentum is borderline; funding carry is under 1% a year.
-
-7. Robustness check (same start date for all variants): the regime rule cut BTC's
-   worst drawdown in all 30 settings tested (-33% to -48% vs -53%) but beat buy and
-   hold on return in only 1 of 30; it does not carry over to choppy coins (BNB, XRP).
-   **It is a risk reducer, not a return booster.** Nothing tested beats holding BTC
-   on return after India's tax.
-
-8. New data (event studies on funding, perp basis, taker flow, capitulation; 21 tests):
-   nothing passes the corrected bar. A high perp premium hinted at continuation
-   (p~0.015, stable in both halves); it is forward-tested live as a shadow signal.
-
-9. Shorting in down-trends (Claude research session, 2017+ data, full-size 1x perp
-   shorts): makes the regime rule worse (+7 to +16%/yr vs +20% long-or-cash); bull-market
-   squeezes (2021, 2025) outweigh the 2022 bear after tax.
-10. Machine learning, long/short flipping on 1h and 15m candles: the model predicts
-    direction 53-55% out of sample (58-59% when confident) but every variant is wiped
-    out by costs; breakeven needs ~64-65% on 1h; on 15m even 70% loses.
-
-11. Valuation (Mayer multiple, 2018-2026, fair span): regime rule + 50% trim above
-    Mayer 2.4 = +22.4%/yr after tax with -54% max DD vs buy and hold +23.6%, -77%.
-    Best risk-adjusted result so far (not statistically proven).
-12. Turning-point model (the owner's idea: predict swing direction and extent, trade
-    whole swings): direction 59-66% right, but the remaining move is unpredictable
-    (correlation ~0). Long/short loses everywhere; long-or-flat BTC daily matches buy and
-    hold before tax but ~26 taxed trades/yr bring it to ~0.
-
-Implication: the data favours a **slow** bot (a few trades a year per idea), not a
-day-trader. The automatic loop (Phases 3-4) will be built around regime allocation
-first, in watch-only mode, while research continues.
+Implication: the data favours a **slow** bot (a few trades a month or less per idea),
+not a day-trader. The automatic loop is built around BTC regime allocation, while
+research and the Claude paper trader continue.
 
 ## 0. Honest ground rules
 
@@ -111,7 +96,7 @@ first, in watch-only mode, while research continues.
 | item | assumption | affects |
 |---|---|---|
 | Market | **Crypto only** (decided). **Spot (long-only) plus USDⓈ-M perpetual futures (long and short)**, both built from the start. Leverage starts at a hard cap of 2x in the locked limits (you can raise it manually later; the AI never can). Each product is promoted to live separately, so perps only go live after their own paper results pass the gates | data, execution, risk |
-| User location | **India** (see 1.2c) | legality, tax, exchange choice |
+| User location | **India** (see 1.2c) | legality, exchange choice |
 | Exchange | **Binance** (decided), behind a `ccxt` adapter so another exchange can be added later. Live = Binance; **paper = Binance Demo Trading account** (separate demo API keys and endpoint, selected by a config flag, never by code edits). Verify the current demo endpoint and key setup in Binance's docs at build time, since these change | execution layer |
 | Historical data | Free: Binance public data dump (data.binance.vision, 1m bars for years) or exchange API via ccxt. Paid feeds (Kaiko, CoinAPI) not needed for v1 | Phase 1 |
 | Trading hours | **24/7/365.** No market clock, no holidays, no PDT rule. Daily boundary = 00:00 UTC | runtime, risk |
@@ -131,7 +116,7 @@ opportunity, decides *what kind of trade this is*:
    perp, long and short) emits signals. Each carries its own historical
    performance *in the current regime*.
 3. **Selection**: the controller ranks candidates by expected value after fees,
-   funding and tax drag, and picks the strategy, timeframe, product (spot or
+   funding, and picks the strategy, timeframe, product (spot or
    perp), direction, stop/target style and leverage. Claude reviews the top
    candidate and can approve, shrink or veto it with written reasoning.
 4. **Leverage is chosen per trade by the AI within the locked range 1x to the
@@ -201,9 +186,8 @@ You want to understand strategies and chart patterns yourself. Deliverables:
 - **API key hygiene**: Spot trading permission only, withdrawals disabled, IP
   whitelist set to the machine/VPS running the bot, separate keys for demo/live.
 
-### 1.2c India: legal, tax and exchange checks (do these BEFORE Phase 8, ideally before Phase 4)
-I am not a lawyer or tax adviser, and these rules change. Verify each point with
-a current source or a CA (chartered accountant).
+### 1.2c India: legal and exchange checks (do these BEFORE Phase 8, ideally before Phase 4)
+I am not a lawyer, and these rules change. Verify with a current source.
 - **Exchange access**: Binance has had a troubled history in India (app store
   ban in 2024, later registration with the Financial Intelligence Unit). Whether
   *you* can open an account, deposit INR/USDT, and **access Futures** from India
@@ -212,17 +196,6 @@ a current source or a CA (chartered accountant).
   plan's fallback is a second `ExchangeAdapter` for an India-friendly derivatives
   venue (for example Delta Exchange India, which ccxt supports). The adapter
   design makes this a contained change, not a rewrite.
-- **Tax (as generally understood)**: gains on virtual digital assets are taxed
-  at a flat 30%, losses cannot be set off against other gains or carried
-  forward, and there is a 1% TDS on transfers above thresholds. Derivatives
-  treatment is less clear. Consequence for the bot: **fees, taxes and the
-  no-loss-offset rule make the profit bar much higher.** The backtest reports
-  results both pre-tax and after-30%-tax-with-no-loss-offset, and the promotion
-  gates use the after-tax number. A high-turnover scalping strategy that looks
-  fine pre-tax can be net negative after this treatment.
-- **Ledger**: the journal exports every trade (time, pair, side, qty, price,
-  fee, realised P&L, INR value at the time) for your CA.
-- **Funding INR to USDT**: via a compliant on-ramp; keep the records.
 
 ### 1.2d Perpetual futures specifics (long and short)
 - **Strategy interface** carries `side = long | short` everywhere: signals,
@@ -263,7 +236,7 @@ a current source or a CA (chartered accountant).
 - **Fewer survivorship-safe datasets**: dead coins disappear. The universe is
   restricted to long-lived, high-volume pairs (e.g. BTC, ETH, SOL, BNB, XRP and
   similar top-liquidity names) and snapshotted by date.
-- **Taxes** apply on every trade (India specifics in 1.2c); the journal exports
+- The journal exports
   a full trade ledger for accounting.
 
 ## 2. Target architecture
@@ -664,9 +637,8 @@ Rules:
 - Any breaker trip drops the system back one stage until reviewed.
 - Weekly human review of the report; monthly re-validation on fresh data.
 - Withdraw profits on a schedule so capital at risk does not grow unchecked.
-- Understand tax and regulatory implications in your country (crypto gains tax, any
-  per-trade taxes, exchange legality) before going live. The plan does not
-  constitute financial or tax advice.
+- Confirm exchange legality where you live before going live. The plan is not
+  financial advice.
 - Keep only the trading allocation on the exchange; the rest in cold storage.
 
 ---
@@ -702,7 +674,6 @@ costs. Every result stored with the data version used.
 | Broker/data outage | fail-safe flatten/halt, alerts |
 | API cost runaway | hard monthly cap, fallback to deterministic rules |
 | Binance unavailable/restricted for Indian users | verify before building live; fallback adapter (1.2c) |
-| 30% tax with no loss offset erases thin edges | gates use after-tax returns; favour lower-turnover strategies |
 | Exchange hack/outage/delisting | small on-exchange balance, exchange-side stops, alerts |
 | Leverage liquidation | spot-only first, 1x cap, liquidation-distance check |
 | Correlated alts all dropping with BTC | correlated-exposure cap in the guard |
@@ -728,7 +699,7 @@ Realistic path to first tiny live money: about 3-4 months, and only if the gates
 Answered:
 1. Market/exchange: crypto, India, Binance spot + perps (long/short). Binance
    Futures access from India: user says yes (still verify before live).
-2. Tax: user will confirm with a CA.
+2. Tax: handled by the owner and their CA; the tool contains no tax calculations.
 3. Leverage: AI decides per trade, **inside a locked hard ceiling** (see 1.4).
 4. Capital and loss limit: undecided; set when going live. Until then demo only.
    The locked limits are percentages of equity, so they work at any size.

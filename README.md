@@ -138,10 +138,8 @@ that works on demo has proven its plumbing, not its profits.
 **The data is Binance's.** Other exchanges can differ. The news feeds and the
 announcement endpoint are public but unofficial and can change.
 
-**Access and taxes.** Check that you may use Binance and Binance Futures where
-you live. In India, gains on crypto are generally taxed at a flat 30% with no
-loss set-off and 1% TDS on transfers; confirm with a chartered accountant.
-Nothing here is tax advice.
+**Access.** Check that you may use Binance and Binance Futures where you live.
+The tool does not calculate taxes.
 
 ## Files
 

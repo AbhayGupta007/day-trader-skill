@@ -24,7 +24,6 @@ from ..strategies import GRIDS, META, REGISTRY
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "leaderboard.json")
 SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT"]
-TAX = 0.30
 
 
 def _job(strategy, symbol, market, tf):
@@ -38,14 +37,9 @@ def _job(strategy, symbol, market, tf):
                       train_bars=int(1.5 * per_year), test_bars=int(0.5 * per_year),
                       funding=funding, min_trades=5)
     rs = [t.r for w in wf["windows"] for t in w["trades"]]
-    # after tax, per window (each gain taxed, no loss offset), compounded
-    at = 1.0
-    for w in wf["windows"]:
-        pnl = sum(t.pnl - TAX * max(t.pnl, 0.0) for t in w["trades"])
-        at *= 1 + pnl / cfg.start_equity
     return {
         "strategy": strategy, "symbol": symbol, "market": market, "tf": tf,
-        "oos_return_pct": wf["oos_return_pct"], "oos_after_tax_pct": 100 * (at - 1),
+        "oos_return_pct": wf["oos_return_pct"],
         "windows_positive_pct": wf["windows_positive_pct"], "trades": wf["oos_trades"],
         "expectancy_r": wf["oos_expectancy_r"], "r": rs,
         "params_chosen": [w["params"] for w in wf["windows"]],
@@ -77,14 +71,13 @@ def summarise(rows):
         rs = [r for x in xs for r in x["r"]]
         mean_r = float(np.mean(rs)) if rs else 0.0
         lo = lower_bound(rs, alpha)
-        pos_sym = sum(1 for x in xs if x["oos_after_tax_pct"] > 0)
+        pos_sym = sum(1 for x in xs if x["oos_return_pct"] > 0)
         row = {
             "strategy": s, "family": META[s]["family"], "market": m, "tf": tf,
             "symbols": len(xs), "trades": len(rs), "expectancy_r": mean_r,
             "expectancy_r_lower_bound": lo, "null_expectancy_r": null.get((m, tf), 0.0),
-            "symbols_positive_after_tax": pos_sym,
+            "symbols_positive": pos_sym,
             "avg_oos_return_pct": float(np.mean([x["oos_return_pct"] for x in xs])),
-            "avg_oos_after_tax_pct": float(np.mean([x["oos_after_tax_pct"] for x in xs])),
         }
         row["mc"] = monte_carlo(rs, runs=1000) if len(rs) >= 30 else None
         row["passes"] = bool(s != "random_entry" and len(rs) >= 100 and lo > 0
@@ -134,12 +127,12 @@ def main(argv=None):
         if r["passes"] and registry.get_state(r["strategy"], scope) == "idea":
             registry.transition(r["strategy"], "candidate", r, scope)
     print(f"\nalpha per test = {summ['alpha']:.5f} ({summ['n_tests']} tests)\n")
-    hdr = f"{'strategy':20s} {'mkt':4s} {'tf':3s} {'trades':>6s} {'E[R]':>6s} {'E[R] lo':>8s} {'null':>6s} {'+sym':>4s} {'OOS%':>7s} {'afterTax%':>9s} pass"
+    hdr = f"{'strategy':20s} {'mkt':4s} {'tf':3s} {'trades':>6s} {'E[R]':>6s} {'E[R] lo':>8s} {'null':>6s} {'+sym':>4s} {'OOS%':>7s} pass"
     print(hdr)
     for r in summ["table"]:
         print(f"{r['strategy']:20s} {r['market']:4s} {r['tf']:3s} {r['trades']:6d} {r['expectancy_r']:6.2f} "
-              f"{r['expectancy_r_lower_bound']:8.2f} {r['null_expectancy_r']:6.2f} {r['symbols_positive_after_tax']:4d} "
-              f"{r['avg_oos_return_pct']:7.1f} {r['avg_oos_after_tax_pct']:9.1f} {'YES' if r['passes'] else '-'}")
+              f"{r['expectancy_r_lower_bound']:8.2f} {r['null_expectancy_r']:6.2f} {r['symbols_positive']:4d} "
+              f"{r['avg_oos_return_pct']:7.1f} {'YES' if r['passes'] else '-'}")
 
 
 if __name__ == "__main__":

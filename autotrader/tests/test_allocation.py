@@ -12,21 +12,20 @@ def test_buy_and_hold_tracks_price_minus_one_entry_cost():
     T = 10
     px = np.linspace(100, 200, T)[:, None]
     w = np.ones((T, 1))
-    res = run_allocation(px, px, w, fee=0.0, slip=0.0, tax=0.0)
+    res = run_allocation(px, px, w, fee=0.0, slip=0.0)
     assert res["trades"] == 1
     assert abs(res["equity"][-1] - 10_000 * 200 / px[1, 0]) < 1e-6      # bought at day 1's open
 
 
-def test_tax_on_gains_only_and_no_loss_credit():
+def test_gains_and_losses_are_booked_exactly():
     T = 6
     up = np.array([100, 100, 150, 150, 150, 150.0])[:, None]
     w = np.array([1, 1, 0, 0, 0, 0.0])[:, None]                         # buy day 1, sell day 3
-    res = run_allocation(up, up, w, fee=0.0, slip=0.0, tax=0.30)
-    assert abs(res["tax_paid"] - 0.30 * 5_000) < 1e-6
-    assert abs(res["equity"][-1] - (15_000 - 1_500)) < 1e-6
+    res = run_allocation(up, up, w, fee=0.0, slip=0.0)
+    assert abs(res["equity"][-1] - 15_000) < 1e-6
     down = np.array([100, 100, 50, 50, 50, 50.0])[:, None]
-    res = run_allocation(down, down, w, fee=0.0, slip=0.0, tax=0.30)
-    assert res["tax_paid"] == 0 and abs(res["equity"][-1] - 5_000) < 1e-6
+    res = run_allocation(down, down, w, fee=0.0, slip=0.0)
+    assert abs(res["equity"][-1] - 5_000) < 1e-6
 
 
 def test_band_skips_small_rebalances_and_cash_never_negative():
@@ -60,15 +59,14 @@ def test_hold_mode_buys_once_and_never_rebalances():
     assert rebal["trades"] > 6
 
 
-def test_short_profits_in_a_fall_and_pays_tax_on_the_gain():
+def test_short_profits_in_a_fall():
     T = 8
     px = np.array([100, 100, 90, 80, 80, 80, 80, 80.0])[:, None]
     w = np.array([-1, -1, -1, -1, 0, 0, 0, 0.0])[:, None]
     ok = np.ones((T, 1), bool)
-    res = run_allocation(px, px, w, fee=0.0, slip=0.0, tax=0.30, short_ok=ok, perp_fee=0.0)
-    # shorted 100 units at 100 on day 1, covered at 80 on day 5: +2000 gain, 600 tax
-    assert abs(res["tax_paid"] - 600) < 1e-6
-    assert abs(res["equity"][-1] - (10_000 + 2_000 - 600)) < 1e-6
+    res = run_allocation(px, px, w, fee=0.0, slip=0.0, short_ok=ok, perp_fee=0.0)
+    # shorted 100 units at 100 on day 1, covered at 80 on day 5: +2000
+    assert abs(res["equity"][-1] - 12_000) < 1e-6
 
 
 def test_short_needs_the_perp_to_exist_and_long_only_is_unchanged():

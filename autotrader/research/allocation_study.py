@@ -1,4 +1,4 @@
-"""Low-turnover strategies, judged after costs and India's per-trade tax.
+"""Low-turnover strategies, judged after costs (fees, slippage, funding).
 
   python -m autotrader.research.allocation_study
 
@@ -11,9 +11,9 @@
    Null: K random coins each week, invested in the same weeks.
 3. Funding carry: when the perp's funding rate is high, hold spot long + perp
    short in equal size and collect funding; exit when it falls. Real funding
-   history, both legs' prices, fees on all four fills, tax on each closed carry.
+   history, both legs' prices, fees on all four fills.
 
-Every run sells everything on the last day, so all tax is counted.
+Every run sells everything on the last day.
 """
 
 import json
@@ -33,7 +33,6 @@ SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "ADAUSDT", "DO
            "LINKUSDT", "LTCUSDT", "TRXUSDT", "DOTUSDT", "BCHUSDT"]
 CARRY = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT"]
 N_NULL = 300
-TAX = 0.30
 
 
 def daily_panel():
@@ -62,7 +61,7 @@ def summary(res, t, c_btc=None):
     eq = res["equity"]
     s = stats(eq)
     year = 365
-    s.update(trades=res["trades"], tax_paid=res["tax_paid"], fees_paid=res["fees_paid"],
+    s.update(trades=res["trades"], fees_paid=res["fees_paid"],
              last_12m_pct=100 * (eq[-1] / eq[-1 - year] - 1) if len(eq) > year else None)
     return s
 
@@ -83,8 +82,7 @@ def study_regime(t, o, c, rng):
             w = np.zeros((len(t), K))
             for k in assets:
                 w[on, k] = 1.0 / len(assets)
-            res = run_allocation(o, c, liquidate_last(w), tax=TAX)
-            pre = run_allocation(o, c, liquidate_last(w), tax=0.0)
+            res = run_allocation(o, c, liquidate_last(w))
             warm = n                                           # random shifts only inside the tradable span
             nulls = []
             for _ in range(N_NULL):
@@ -92,15 +90,14 @@ def study_regime(t, o, c, rng):
                 wn = np.zeros_like(w)
                 for k in assets:
                     wn[warm:, k] = sh / len(assets)
-                nulls.append(stats(run_allocation(o, c, liquidate_last(wn), tax=TAX)["equity"])["cagr_pct"])
+                nulls.append(stats(run_allocation(o, c, liquidate_last(wn))["equity"])["cagr_pct"])
             bh = np.zeros_like(w)
             bh[n:, assets] = 1.0 / len(assets)                 # buy and hold over the same span
             s = summary(res, t)
-            s.update(name=f"regime {label} SMA{n}", pre_tax_cagr_pct=stats(pre["equity"])["cagr_pct"],
-                     time_invested_pct=100 * on.mean(),
+            s.update(name=f"regime {label} SMA{n}", time_invested_pct=100 * on.mean(),
                      null_cagr_median=float(np.median(nulls)),
                      beats_random_pct=100 * float((np.array(nulls) < s["cagr_pct"]).mean()),
-                     buy_hold=summary(run_allocation(o, c, liquidate_last(bh), tax=TAX, hold=True), t))
+                     buy_hold=summary(run_allocation(o, c, liquidate_last(bh), hold=True), t))
             out.append(s)
     return out
 
@@ -124,8 +121,7 @@ def study_momentum(t, o, c, rng):
                         cur[k] = 1.0 / top
                 w[d] = cur
                 held[d] = int((cur > 0).sum())
-            res = run_allocation(o, c, liquidate_last(w), tax=TAX)
-            pre = run_allocation(o, c, liquidate_last(w), tax=0.0)
+            res = run_allocation(o, c, liquidate_last(w))
             nulls = []
             for _ in range(N_NULL):
                 wn = np.zeros((T, K))
@@ -136,15 +132,14 @@ def study_momentum(t, o, c, rng):
                         for k in rng.choice(K, size=held[d], replace=False):
                             cur[k] = 1.0 / top
                     wn[d] = cur
-                nulls.append(stats(run_allocation(o, c, liquidate_last(wn), tax=TAX)["equity"])["cagr_pct"])
+                nulls.append(stats(run_allocation(o, c, liquidate_last(wn))["equity"])["cagr_pct"])
             ew = np.zeros((T, K))
             ew[look:] = 1.0 / K                                # equal-weight buy and hold of all 13
             s = summary(res, t)
-            s.update(name=f"momentum top{top} {look}d weekly", pre_tax_cagr_pct=stats(pre["equity"])["cagr_pct"],
-                     time_invested_pct=100 * float((held > 0).mean()),
+            s.update(name=f"momentum top{top} {look}d weekly", time_invested_pct=100 * float((held > 0).mean()),
                      null_cagr_median=float(np.median(nulls)),
                      beats_random_pct=100 * float((np.array(nulls) < s["cagr_pct"]).mean()),
-                     buy_hold=summary(run_allocation(o, c, liquidate_last(ew), tax=TAX, hold=True), t))
+                     buy_hold=summary(run_allocation(o, c, liquidate_last(ew), hold=True), t))
             out.append(s)
     return out
 
@@ -175,8 +170,7 @@ def study_momentum_slow(t, o, c, rng):
                             cur[k] = 1.0 / top
                     w[d] = cur
                     held[d] = int((cur > 0).sum())
-                res = run_allocation(o, c, liquidate_last(w), tax=TAX)
-                pre = run_allocation(o, c, liquidate_last(w), tax=0.0)
+                res = run_allocation(o, c, liquidate_last(w))
                 nulls = []
                 for _ in range(N_NULL):
                     wn = np.zeros((T, K))
@@ -187,10 +181,10 @@ def study_momentum_slow(t, o, c, rng):
                             for k in rng.choice(K, size=held[d], replace=False):
                                 cur[k] = 1.0 / top
                         wn[d] = cur
-                    nulls.append(stats(run_allocation(o, c, liquidate_last(wn), tax=TAX)["equity"])["cagr_pct"])
+                    nulls.append(stats(run_allocation(o, c, liquidate_last(wn))["equity"])["cagr_pct"])
                 s = summary(res, t)
                 s.update(name=f"slow mom top{top}/keep{keep} {look}d{' +BTCfilter' if use_regime else ''}",
-                         pre_tax_cagr_pct=stats(pre["equity"])["cagr_pct"], exploratory=True,
+                         exploratory=True,
                          time_invested_pct=100 * float((held > 0).mean()),
                          null_cagr_median=float(np.median(nulls)),
                          beats_random_pct=100 * float((np.array(nulls) < s["cagr_pct"]).mean()),
@@ -208,7 +202,7 @@ def carry_sleeve(sym, enter, exit_, always=False, fee_spot=0.001, fee_perp=0.000
     sp = {int(t): p for t, p in zip(spot.t, spot.o)}
     pp = {int(t): p for t, p in zip(perp.t, perp.o)}
     eq, peak, mdd = 1.0, 1.0, 0.0
-    pos, n_trades, tax_paid = None, 0, 0.0
+    pos, n_trades = None, 0
     curve = []
     cost_rt = 2 * (fee_spot + fee_perp) + 4 * slip            # four fills per round trip, as a share of notional
     for t, rate in zip(ft.tolist(), fr.tolist()):
@@ -220,9 +214,7 @@ def carry_sleeve(sym, enter, exit_, always=False, fee_spot=0.001, fee_perp=0.000
             if not always and rate < exit_:
                 basis = (s / pos["s0"] - 1) - (p / pos["p0"] - 1)
                 pnl = 0.5 * (pos["funding"] + basis - cost_rt)  # half the capital per leg: return on total capital
-                tx = TAX * pnl if pnl > 0 else 0.0
-                eq *= 1 + pnl - tx
-                tax_paid += tx
+                eq *= 1 + pnl
                 pos = None
                 n_trades += 1
         elif always or rate >= enter:
@@ -235,14 +227,12 @@ def carry_sleeve(sym, enter, exit_, always=False, fee_spot=0.001, fee_perp=0.000
         s, p = spot.c[-1], perp.c[-1]
         basis = (s / pos["s0"] - 1) - (p / pos["p0"] - 1)
         pnl = 0.5 * (pos["funding"] + basis - cost_rt)
-        tx = TAX * pnl if pnl > 0 else 0.0
-        eq *= 1 + pnl - tx
-        tax_paid += tx
+        eq *= 1 + pnl
         n_trades += 1
     years = (ft[-1] - ft[0]) / (365 * 86_400_000)
     last_year = [v for tt, v in curve if tt >= ft[-1] - 365 * 86_400_000]
     return {"cagr_pct": 100 * (eq ** (1 / years) - 1), "trades": n_trades, "max_drawdown_pct": 100 * mdd,
-            "tax_paid_frac": tax_paid, "last_12m_pct": 100 * (last_year[-1] / last_year[0] - 1) if last_year else None}
+            "last_12m_pct": 100 * (last_year[-1] / last_year[0] - 1) if last_year else None}
 
 
 def study_carry():
@@ -264,23 +254,23 @@ def main():
     regime = study_regime(t, o, c, rng)
     mom = study_momentum(t, o, c, rng) + study_momentum_slow(t, o, c, rng)
     carry = study_carry()
-    btc_bh = summary(run_allocation(o, c, liquidate_last(np.tile(np.eye(len(SYMBOLS))[0], (len(t), 1))), tax=TAX,
+    btc_bh = summary(run_allocation(o, c, liquidate_last(np.tile(np.eye(len(SYMBOLS))[0], (len(t), 1))),
                                     hold=True), t)
     out = {"generated": time.time(), "days": len(t), "btc_buy_hold": btc_bh, "regime": regime, "momentum": mom,
            "carry": carry, "n_null": N_NULL}
     with open(OUT, "w") as fh:
         json.dump(out, fh, indent=1, default=float)
     print(f"{len(t)} days, {len(SYMBOLS)} coins, {N_NULL} random runs per variant, {time.time() - t0:.0f}s")
-    print(f"BTC buy and hold (after tax at the end): CAGR {btc_bh['cagr_pct']:+.1f}%, max DD {btc_bh['max_drawdown_pct']:.0f}%\n")
-    print(f"{'strategy':28s} {'trades':>6s} {'CAGR':>7s} {'preTax':>7s} {'maxDD':>6s} {'Sharpe':>6s} {'last12m':>8s} "
+    print(f"BTC buy and hold: CAGR {btc_bh['cagr_pct']:+.1f}%, max DD {btc_bh['max_drawdown_pct']:.0f}%\n")
+    print(f"{'strategy':28s} {'trades':>6s} {'CAGR':>7s} {'maxDD':>6s} {'Sharpe':>6s} {'last12m':>8s} "
           f"{'random':>7s} {'beats%':>6s} {'B&H CAGR':>9s}")
     for r in regime + mom:
-        print(f"{r['name']:28s} {r['trades']:6d} {r['cagr_pct']:+7.1f} {r['pre_tax_cagr_pct']:+7.1f} "
+        print(f"{r['name']:28s} {r['trades']:6d} {r['cagr_pct']:+7.1f} "
               f"{r['max_drawdown_pct']:6.0f} {r['sharpe']:6.2f} {r['last_12m_pct']:+8.1f} {r['null_cagr_median']:+7.1f} "
               f"{r['beats_random_pct']:6.0f} {r['buy_hold']['cagr_pct']:+9.1f}")
     print()
     for r in carry:
-        print(f"{r['name']:28s} {r['trades']:6d} {r['cagr_pct']:+7.2f} (after tax, on total capital)  "
+        print(f"{r['name']:28s} {r['trades']:6d} {r['cagr_pct']:+7.2f} (on total capital)  "
               f"worst DD {r['worst_sleeve_drawdown_pct']:.1f}%  last12m {r['last_12m_pct']:+.2f}%  {r['per_coin_cagr']}")
 
 
