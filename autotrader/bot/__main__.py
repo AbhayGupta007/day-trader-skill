@@ -3,6 +3,7 @@
   tick [--mode watch|demo] [--no-brain]   run one decision cycle (rule bot + Claude shadow trader)
   trader                                  run only the Claude shadow trader (paper portfolio)
   research [--topic "..."]                a Claude research session (sandbox + lab only)
+  pro run | pro session | pro status      Claude as the trader on Binance Demo (see bot/pro.py)
   status                                  the bot's ledger and last decision
   journal [-n 10]                         recent decisions
   seal                                    fingerprint the locked guard after a human reviewed the limits
@@ -21,12 +22,29 @@ from .skills import tc as load_tc
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices=["tick", "trader", "research", "status", "journal", "seal", "stop", "resume"])
+    p.add_argument("cmd", choices=["tick", "trader", "research", "pro", "status", "journal", "seal", "stop", "resume"])
+    p.add_argument("sub", nargs="?", choices=["run", "session", "status"], help="for pro")
     p.add_argument("--topic")
     p.add_argument("--mode", choices=["watch", "demo"])
     p.add_argument("--no-brain", action="store_true")
     p.add_argument("-n", type=int, default=10)
     a = p.parse_args(argv)
+    if a.cmd == "pro":
+        os.environ["TRADER_DIR"] = os.path.join(os.path.dirname(os.path.dirname(guard.HERE)), "trader", "pro")
+        from . import pro
+        if a.sub == "run":
+            try:
+                pro.run_forever()
+            except KeyboardInterrupt:
+                print("\nStopped. Open positions keep their stops/targets on Binance.")
+            return 0
+        if a.sub == "session":
+            rec = pro.run_session("manual request")
+            print(open(os.path.join(os.environ["TRADER_DIR"], "last_report.md")).read()
+                  if not rec.get("errors") or rec.get("summary") else rec)
+            return 1 if rec.get("errors") else 0
+        print(pro.status())
+        return 0
     os.environ.setdefault("TRADER_DIR", os.path.join(os.path.dirname(os.path.dirname(guard.HERE)), "trader"))
     tc = load_tc()
     d = bot_dir(tc)

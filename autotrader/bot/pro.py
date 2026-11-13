@@ -1,0 +1,392 @@
+"""Claude as the professional trader, on Binance Demo.
+
+  python -m autotrader.bot pro run        # keep watching; Claude trades whenever it sees fit (Ctrl+C to stop)
+  python -m autotrader.bot pro session    # one trading session now
+  python -m autotrader.bot pro status     # account, scoreboard, last decisions
+
+How it works
+  * A cheap watcher (no AI) checks prices and the account every minute. It wakes
+    Claude when: the time Claude chose for its next look arrives, a price level
+    Claude asked to watch is crossed, a position opens/closes (a stop or target
+    filled), or BTC moves sharply. Claude decides its own timing.
+  * In a session Claude works like a trader at a desk: it runs the skills as tools
+    (scanner, news, derivatives/crowding, whales, entry checks, exit plans, the
+    time machine, the research findings), reads chart images, then decides: open,
+    close or adjust positions (spot or perps, long or short, any size and
+    leverage it chooses, its own stops and targets), what to watch, and when to
+    look again. There are no strategy rules: Claude chooses.
+  * Our code executes on Binance Demo (pro_exec.py) through the locked guard's
+    `pro_trader` profile (demo only, isolated margin). Every session is journalled.
+"""
+
+import json
+import os
+import subprocess
+import time
+
+from . import brain, guard
+from .pro_exec import execute, snapshot
+from .skills import ROOT, tc as load_tc
+
+PY = "autotrader/.venv/bin/python"
+DEFAULTS = {"min_gap_minutes": 10, "max_sessions_per_day": 48, "default_next_minutes": 60,
+            "btc_move_trigger_pct": 1.5, "poll_seconds": 60, "session_timeout_s": 1200, "model": None,
+            "benchmark_daily_tick": True}
+
+TOOLS = "Read,Bash"
+ALLOWED = [
+    "Read(autotrader/**)", "Read(trader-*/**)", "Read(trader/pro/charts/**)",
+    f"Bash({PY} -m autotrader.bot.chart *)",
+    f"Bash({PY} -m autotrader.bot.pro_exec positions)",
+    f"Bash({PY} -m autotrader.research.lab findings)",
+    "Bash(python3 trader-scanner/scan.py *)",
+    "Bash(python3 trader-news/news.py *)",
+    "Bash(python3 trader-analyst/structure.py *)",
+    "Bash(python3 trader-whales/whales.py *)",
+    "Bash(python3 trader-entry/entry.py check *)",
+    "Bash(python3 trader-exit/exit.py plan *)",
+    "Bash(python3 trader-timemachine/timemachine.py run *)",
+    "Bash(python3 trader-alerts/alerts.py quote *)",
+    "Bash(python3 trader-alerts/alerts.py clock)",
+]
+DENIED = ["Read(.env)", "Read(.env.*)", "Read(**/.env)", "Read(trader/config.json)", "Read(trader/bot/**)",
+          "Read(autotrader/bot/limits.locked.json)", "WebFetch", "WebSearch"]
+
+NUM_OR_NULL = {"type": ["number", "null"]}
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "market_view": {"type": "string"},
+        "actions": {"type": "array", "items": {
+            "type": "object",
+            "properties": {
+                "type": {"type": "string", "enum": ["open", "close", "modify"]},
+                "symbol": {"type": "string"},
+                "market": {"type": "string", "enum": ["spot", "perp"]},
+                "side": {"type": ["string", "null"], "enum": ["long", "short", None]},
+                "margin_usdt": NUM_OR_NULL, "leverage": NUM_OR_NULL, "stop": NUM_OR_NULL, "target": NUM_OR_NULL,
+                "strategy": {"type": "string"}, "reason": {"type": "string"}},
+            "required": ["type", "symbol", "market", "side", "margin_usdt", "leverage", "stop", "target",
+                         "strategy", "reason"],
+            "additionalProperties": False}},
+        "watch": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"symbol": {"type": "string"}, "above": NUM_OR_NULL, "below": NUM_OR_NULL,
+                           "why": {"type": "string"}},
+            "required": ["symbol", "above", "below", "why"], "additionalProperties": False}},
+        "next_check_minutes": {"type": "integer", "minimum": 10, "maximum": 1440},
+        "summary": {"type": "string"},
+        "lesson": {"type": "string"},
+    },
+    "required": ["market_view", "actions", "watch", "next_check_minutes", "summary", "lesson"],
+    "additionalProperties": False,
+}
+
+SYSTEM = f"""You are a professional crypto trader running a Binance account (DEMO money, but trade it as if it
+were real). Your goal is to grow the account. You are free: no fixed strategy, no rules about what, when or how
+much to trade. You decide everything: which coins, spot or USD-M perps, long or short, size, leverage, stops,
+targets, how long to hold, or to do nothing.
+
+Your desk (run these yourself; the working directory is the project root):
+  {PY} -m autotrader.bot.pro_exec positions          your account: balances, positions, stops/targets (from Binance)
+  python3 trader-scanner/scan.py daily --limit 40    setups on daily bars across liquid pairs (also: universe, orb --market perp)
+  python3 trader-news/news.py --coins BTC ETH SOL    news on coins (Binance announcements + crypto press), tagged
+  python3 trader-analyst/structure.py BTC ETH        funding, open interest, long/short crowding, taker flow, basis
+  python3 trader-whales/whales.py BTC --minutes 10   large prints on the tape, top-trader positioning
+  python3 trader-entry/entry.py check SOL --market perp   has a breakout/level triggered on closed bars
+  python3 trader-exit/exit.py plan --symbol SOL --side long --market perp --entry X --stop pct:2 --target 2R --write
+  python3 trader-timemachine/timemachine.py run      odds of that plan from the coin's own recent bars
+  python3 trader-alerts/alerts.py quote SOL ETH      live prices    |  python3 trader-alerts/alerts.py clock
+  {PY} -m autotrader.bot.chart SOL --tf 4h           draws a chart and prints its path; then Read that PNG to SEE it
+                                                     (--tf 15m|1h|4h|1d, --market perp, --bars N)
+  {PY} -m autotrader.research.lab findings           what this project measured on years of data
+Knowledge: autotrader/knowledge/*.md (strategies, patterns, indicators, crypto specifics) and
+autotrader/knowledge/cards.json (measured results of every strategy tested). Read what you need.
+
+Facts worth knowing (measured here, not rules): fees and slippage are about 0.07% per side on perps and
+0.15% per side on spot; very frequent trading lost money in every test; most candlestick patterns alone were
+coin flips; BTC's trend versus its 200-day average was the most useful slow signal. Perps pay or receive
+funding every 8 hours. Positions are isolated margin; a stop on Binance protects you while nobody is watching.
+
+Work like a professional: check your account and open positions first, survey the market, look at charts of
+anything you consider, check news and positioning, then decide. It is fine to do nothing. Size positions as
+you judge best (margin_usdt is the USDT you commit; with leverage L the position is margin_usdt x L).
+For each action give the strategy you are using and your reason. Use `watch` for price levels that should
+wake you (e.g. a breakout level), and next_check_minutes for when you want to look again (10 to 1440).
+`summary`: plain English for the account owner (what you did and why, at most 150 words).
+`lesson`: one sentence worth remembering, or an empty string."""
+
+
+# ---------------------------------------------------------------- state
+
+def pdir(tc):
+    return tc.tpath()
+
+
+def load_state(tc):
+    st = tc.read_json(os.path.join(pdir(tc), "state.json"), None)
+    return st or {"sessions": [], "lessons": [], "watch": [], "next_check_at": 0, "last_session_at": 0,
+                  "start_equity": None, "start_btc": None, "equity_history": [], "sessions_per_day": {},
+                  "last_positions": None, "last_btc": None, "last_benchmark_day": None}
+
+
+def save_state(tc, st):
+    tc.write_json(os.path.join(pdir(tc), "state.json"), st)
+
+
+def cfg_of(tc):
+    c = dict(DEFAULTS)
+    c.update((tc.read_json(os.path.join(pdir(tc), "pro.json"), {}) or {}))
+    return c
+
+
+def position_key(snap):
+    perp = sorted((p["symbol"], p["side"]) for p in snap.get("perp", {}).get("positions", []))
+    spot = sorted(h["asset"] for h in snap.get("spot", {}).get("holdings", []) if h["value_usdt"] >= 5)
+    return json.dumps([perp, spot])
+
+
+# ---------------------------------------------------------------- one session
+
+def run_session(reason="manual", runner=None):
+    tc = load_tc()
+    cfg = cfg_of(tc)
+    st = load_state(tc)
+    now = tc.now_ms()
+    day = tc.utc_day(now)
+    rec = {"ts": now, "reason": reason, "errors": []}
+    try:
+        guard.verify()
+    except guard.GuardError as e:
+        rec["errors"].append(f"guard: {e}: no trading this session")
+        _journal(tc, rec)
+        return rec
+    snap = snapshot()
+    btc = tc.price("BTCUSDT", "spot")
+    if st["start_equity"] is None:
+        st["start_equity"], st["start_btc"], st["start_ts"] = snap["equity_usdt"], btc, now
+    rec["equity_before"] = snap["equity_usdt"]
+    recent = [{"time": tc.fmt_ms(s["ts"]), "reason": s.get("reason"), "summary": s.get("summary", "")[:400],
+               "actions": [f"{a['type']} {a['symbol']} {a['market']} {a.get('side') or ''} -> "
+                           f"{'OK' if r.get('ok') else 'FAILED: ' + str(r.get('why'))[:80]}"
+                           for a, r in zip(s.get("actions", []), s.get("results", []))]}
+              for s in st["sessions"][-8:]]
+    score = {"equity_now": snap["equity_usdt"], "start_equity": st["start_equity"],
+             "return_pct": round(100 * (snap["equity_usdt"] / st["start_equity"] - 1), 2) if st["start_equity"] else 0,
+             "btc_hold_return_pct": round(100 * (btc / st["start_btc"] - 1), 2) if st["start_btc"] else 0,
+             "started": tc.fmt_ms(st.get("start_ts", now))}
+    prompt = ("Trading session. " + f"Time: {tc.fmt_ms(now)}. Why you were called: {reason}.\n\n"
+              f"Account right now (from Binance):\n{json.dumps(snap, indent=1)}\n\n"
+              f"Scoreboard since you started: {json.dumps(score)}\n\n"
+              f"Your last sessions:\n{json.dumps(recent, indent=1)}\n\n"
+              f"Your lessons so far: {json.dumps([l['lesson'] for l in st['lessons'][-15:]])}\n\n"
+              f"Price levels you were watching: {json.dumps(st['watch'])}\n\n"
+              "Do your analysis with the tools, then answer with the JSON object only.")
+    cmd = ["claude", "-p", "--output-format", "json", "--json-schema", json.dumps(SCHEMA), "--tools", TOOLS,
+           "--allowedTools", *ALLOWED, "--disallowedTools", *DENIED, "--permission-mode", "dontAsk",
+           "--strict-mcp-config", "--no-session-persistence", "--system-prompt", SYSTEM]
+    if cfg.get("model"):
+        cmd += ["--model", cfg["model"]]
+    cmd.append(prompt)
+    t0 = time.time()
+    try:
+        if runner is not None:
+            out = runner(cmd)
+        else:
+            if not brain.available():
+                raise RuntimeError("claude CLI not found")
+            env = dict(os.environ, TRADER_DIR=pdir(tc))
+            p = subprocess.run(cmd, capture_output=True, text=True, timeout=cfg["session_timeout_s"], cwd=ROOT, env=env)
+            if p.returncode != 0 and not p.stdout.strip():
+                raise RuntimeError(f"claude exited {p.returncode}: {p.stderr[:300]}")
+            out = p.stdout
+        envl = json.loads(out)
+        ans = envl.get("structured_output") or (json.loads(envl["result"]) if isinstance(envl.get("result"), str) else None)
+        if not isinstance(ans, dict):
+            raise ValueError(f"no structured answer: {str(envl.get('result'))[:300]}")
+        rec["turns"] = envl.get("num_turns")
+        rec["denials"] = len(envl.get("permission_denials", []) or [])
+    except Exception as e:  # noqa: BLE001
+        rec["errors"].append(f"session failed: {e}")
+        st["last_session_at"] = now
+        st["next_check_at"] = now + cfg["default_next_minutes"] * 60_000
+        save_state(tc, st)
+        _journal(tc, rec)
+        return rec
+    rec["seconds"] = round(time.time() - t0)
+    rec.update(market_view=ans["market_view"], summary=ans["summary"], lesson=ans.get("lesson", ""),
+               actions=ans["actions"], watch=ans["watch"], next_check_minutes=ans["next_check_minutes"])
+    results = []
+    for a in ans["actions"]:
+        ok, why = guard.check_pro({**a, "action": a["type"]},
+                                  {"mode": tc.load_config()["mode"], "equity": snap["equity_usdt"],
+                                   "open_positions": len(snap.get("perp", {}).get("positions", []))})
+        results.append(execute(a) if ok else {"ok": False, "why": "guard: " + "; ".join(why)})
+    rec["results"] = results
+    after = snapshot()
+    rec["equity_after"] = after["equity_usdt"]
+    st["sessions"] = (st["sessions"] + [{k: rec.get(k) for k in ("ts", "reason", "summary", "actions", "results")}])[-50:]
+    if rec["lesson"]:
+        st["lessons"].append({"ts": now, "lesson": rec["lesson"][:300]})
+    st["watch"] = ans["watch"]
+    st["next_check_at"] = now + int(ans["next_check_minutes"]) * 60_000
+    st["last_session_at"] = now
+    st["sessions_per_day"] = {day: st["sessions_per_day"].get(day, 0) + 1}
+    st["last_positions"] = position_key(after)
+    st["last_btc"] = btc
+    st["equity_history"] = (st["equity_history"] + [[now, after["equity_usdt"]]])[-5000:]
+    save_state(tc, st)
+    _journal(tc, rec)
+    _report(tc, rec, st, after, btc)
+    return rec
+
+
+def _journal(tc, rec):
+    path = os.path.join(pdir(tc), "journal.jsonl")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a") as fh:
+        fh.write(json.dumps(rec, default=str) + "\n")
+
+
+def _report(tc, rec, st, snap, btc):
+    L = [f"# Claude trader session {tc.fmt_ms(rec['ts'])}", "", f"**Called because:** {rec['reason']}  ",
+         f"**Took:** {rec.get('seconds')}s, {rec.get('turns')} steps", "", "## Summary", "", rec.get("summary", ""), "",
+         "## Market view", "", rec.get("market_view", ""), "", "## Actions", ""]
+    if not rec.get("actions"):
+        L.append("- none (no trade this session)")
+    for a, r in zip(rec.get("actions", []), rec.get("results", [])):
+        what = (f"{a['type'].upper()} {a['symbol']} {a['market']} {a.get('side') or ''}"
+                + (f" margin {a['margin_usdt']} x{a.get('leverage') or 1}" if a["type"] == "open" else "")
+                + (f" stop {a['stop']}" if a.get("stop") else "") + (f" target {a['target']}" if a.get("target") else ""))
+        L.append(f"- **{what}** [{a.get('strategy', '')}]: {a.get('reason', '')}")
+        L.append(f"  - result: {'OK ' + r.get('did', '') if r.get('ok') else 'FAILED: ' + str(r.get('why'))}"
+                 + (f"; {', '.join(r.get('protection', []))}" if r.get("protection") else ""))
+    L += ["", "## Watching", ""] + [f"- {w['symbol']}: above {w['above']} / below {w['below']} ({w['why']})"
+                                    for w in rec.get("watch", [])]
+    L += ["", f"Next look in {rec.get('next_check_minutes')} minutes.", "",
+          f"## Scoreboard", "", f"- Equity {snap['equity_usdt']:,.2f} USDT; started at {st['start_equity']:,.2f} "
+          f"({100 * (snap['equity_usdt'] / st['start_equity'] - 1):+.2f}%); BTC held since then "
+          f"{100 * (btc / st['start_btc'] - 1):+.2f}%"]
+    if rec.get("lesson"):
+        L += ["", f"**Lesson:** {rec['lesson']}"]
+    if rec.get("errors"):
+        L += ["", "## Problems", ""] + [f"- {e}" for e in rec["errors"]]
+    text = "\n".join(L) + "\n"
+    rdir = os.path.join(pdir(tc), "reports")
+    os.makedirs(rdir, exist_ok=True)
+    stamp = time.strftime("%Y-%m-%d_%H%M", time.gmtime(rec["ts"] / 1000))
+    for path in (os.path.join(rdir, f"{stamp}.md"), os.path.join(pdir(tc), "last_report.md")):
+        with open(path, "w") as fh:
+            fh.write(text)
+
+
+# ---------------------------------------------------------------- the watcher
+
+def triggers(st, cfg, tc, snap_key=None, prices=None):
+    """Reasons to wake Claude now (pure given its inputs). Returns a list of strings."""
+    now = tc.now_ms()
+    why = []
+    if now >= st.get("next_check_at", 0):
+        why.append("the time you chose for your next look")
+    for w in st.get("watch", []):
+        p = (prices or {}).get(tc.norm_symbol(w["symbol"]))
+        if p is None:
+            continue
+        if w.get("above") is not None and p >= w["above"]:
+            why.append(f"{w['symbol']} at {p} crossed above {w['above']} ({w['why']})")
+        if w.get("below") is not None and p <= w["below"]:
+            why.append(f"{w['symbol']} at {p} crossed below {w['below']} ({w['why']})")
+    if snap_key is not None and st.get("last_positions") is not None and snap_key != st["last_positions"]:
+        why.append("your positions changed (a stop or target may have filled)")
+    btc = (prices or {}).get("BTCUSDT")
+    if btc and st.get("last_btc") and abs(btc / st["last_btc"] - 1) * 100 >= cfg["btc_move_trigger_pct"]:
+        why.append(f"BTC moved {100 * (btc / st['last_btc'] - 1):+.1f}% since your last look")
+    return why
+
+
+def run_forever(say=print):
+    tc = load_tc()
+    cfg = cfg_of(tc)
+    say(f"Claude trader is watching (demo). Ctrl+C to stop. State and reports: {pdir(tc)}")
+    last_status = 0
+    while True:
+        try:
+            st = load_state(tc)
+            now = tc.now_ms()
+            day = tc.utc_day(now)
+            if cfg["benchmark_daily_tick"] and st.get("last_benchmark_day") != day and now % 86_400_000 > 10 * 60_000:
+                _benchmark_tick(say)
+                st = load_state(tc)
+                st["last_benchmark_day"] = day
+                save_state(tc, st)
+            syms = {"BTCUSDT"} | {tc.norm_symbol(w["symbol"]) for w in st.get("watch", [])}
+            prices = {}
+            for s in syms:
+                try:
+                    prices[s] = tc.price(s, "perp")
+                except Exception:  # noqa: BLE001
+                    try:
+                        prices[s] = tc.price(s, "spot")
+                    except Exception:  # noqa: BLE001
+                        pass
+            key = position_key(snapshot())
+            why = triggers(st, cfg, tc, key, prices)
+            gap_ok = now - st.get("last_session_at", 0) >= cfg["min_gap_minutes"] * 60_000
+            budget_ok = st.get("sessions_per_day", {}).get(day, 0) < cfg["max_sessions_per_day"]
+            if why and gap_ok and budget_ok:
+                reason = "; ".join(why)
+                say(f"{tc.fmt_ms(now)}  waking Claude: {reason}")
+                rec = run_session(reason)
+                acts = [f"{a['type']} {a['symbol']} {a.get('side') or ''}" for a in rec.get("actions", [])]
+                say(f"{tc.fmt_ms(tc.now_ms())}  session done ({rec.get('seconds')}s): "
+                    f"{', '.join(acts) or 'no trade'}; next look in {rec.get('next_check_minutes')} min"
+                    + (f"; problems: {rec['errors']}" if rec.get("errors") else ""))
+            elif why and not budget_ok and now - last_status > 3_600_000:
+                say(f"{tc.fmt_ms(now)}  session budget for today used up ({cfg['max_sessions_per_day']}); waiting")
+                last_status = now
+            elif now - last_status > 15 * 60_000:
+                nxt = max(0, (st.get("next_check_at", 0) - now) // 60_000)
+                say(f"{tc.fmt_ms(now)}  watching: BTC {prices.get('BTCUSDT')}, next look in {nxt} min")
+                last_status = now
+        except KeyboardInterrupt:
+            raise
+        except Exception as e:  # noqa: BLE001
+            say(f"{tc.fmt_ms(tc.now_ms())}  watcher error (will retry): {e}")
+        time.sleep(cfg["poll_seconds"])
+
+
+def _benchmark_tick(say):
+    """Once a day: the rule bot in watch mode, as the benchmark Claude must beat."""
+    from .loop import tick
+    old = os.environ.get("TRADER_DIR")
+    os.environ["TRADER_DIR"] = os.path.join(ROOT, "trader")
+    try:
+        rec, _ = tick(mode="watch", use_brain=False)
+        say(f"benchmark (rule bot, watch only): {rec['final']['kind']} - {rec['final'].get('note', '')}")
+    except Exception as e:  # noqa: BLE001
+        say(f"benchmark tick failed: {e}")
+    finally:
+        if old is None:
+            os.environ.pop("TRADER_DIR", None)
+        else:
+            os.environ["TRADER_DIR"] = old
+
+
+def status():
+    tc = load_tc()
+    st = load_state(tc)
+    snap = snapshot()
+    lines = [f"Equity {snap['equity_usdt']:,.2f} USDT"]
+    if st.get("start_equity"):
+        lines[0] += f" (started {st['start_equity']:,.2f}, {100 * (snap['equity_usdt'] / st['start_equity'] - 1):+.2f}%)"
+    for p in snap.get("perp", {}).get("positions", []):
+        lines.append(f"  perp {p['symbol']} {p['side']} {p['qty']} entry {p['entry']} mark {p['mark']} "
+                     f"pnl {p['pnl_usdt']:+.2f} x{p['leverage']} liq {p['liquidation']}")
+    for h in snap.get("spot", {}).get("holdings", []):
+        lines.append(f"  spot {h['asset']} {h['qty']} = {h['value_usdt']} USDT")
+    nxt = max(0, (st.get("next_check_at", 0) - tc.now_ms()) // 60_000)
+    lines.append(f"Next look in {nxt} min; watching {len(st.get('watch', []))} levels; sessions so far {len(st['sessions'])}")
+    rp = os.path.join(pdir(tc), "last_report.md")
+    if os.path.exists(rp):
+        lines += ["", open(rp).read()]
+    return "\n".join(lines)

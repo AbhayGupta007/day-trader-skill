@@ -93,3 +93,33 @@ def check(order, ctx, lim=None):
     if ctx["orders_today"] >= lim["max_orders_per_day"]:
         reasons.append(f"{ctx['orders_today']} orders today: limit {lim['max_orders_per_day']}")
     return (not reasons), reasons
+
+
+def check_pro(order, ctx, lim=None):
+    """Guard for Claude as the trader (profile `pro_trader`). The owner chose no
+    trading limits; what remains is demo-only, known markets and isolated margin
+    on perps. Any limit set to a number in the profile is enforced. Exits always pass.
+    order: {symbol, market, action ('open'|'close'|'modify'), margin_usdt, leverage, stop}
+    ctx:   {mode, equity, open_positions, day_loss_pct}"""
+    lim = (lim or limits()).get("pro_trader", {})
+    reasons = []
+    if ctx["mode"] not in lim.get("allowed_modes", ["demo"]):
+        reasons.append(f"mode {ctx['mode']!r} is not allowed for the Claude trader")
+    if order.get("market") not in lim.get("allowed_markets", ["spot", "perp"]):
+        reasons.append(f"market {order.get('market')!r} is not allowed")
+    if order.get("action") != "open":
+        return (not reasons), reasons
+    if order.get("market") == "spot" and order.get("side") == "short":
+        reasons.append("spot cannot be sold short (use market perp)")
+    if lim.get("max_leverage") is not None and float(order.get("leverage", 1)) > lim["max_leverage"]:
+        reasons.append(f"leverage over {lim['max_leverage']}x")
+    if lim.get("max_position_pct") is not None and ctx["equity"] > 0 and \
+            order.get("margin_usdt", 0) > ctx["equity"] * lim["max_position_pct"] / 100:
+        reasons.append(f"position over {lim['max_position_pct']}% of equity")
+    if lim.get("max_open_positions") is not None and ctx["open_positions"] >= lim["max_open_positions"]:
+        reasons.append(f"already {ctx['open_positions']} open positions")
+    if lim.get("daily_loss_limit_pct") is not None and ctx.get("day_loss_pct", 0) >= lim["daily_loss_limit_pct"]:
+        reasons.append("daily loss limit reached")
+    if lim.get("require_stop") and not order.get("stop"):
+        reasons.append("a stop is required")
+    return (not reasons), reasons

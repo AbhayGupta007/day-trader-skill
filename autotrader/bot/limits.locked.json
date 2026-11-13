@@ -1,7 +1,13 @@
 {
   "_note": "LOCKED. Only a human edits this file, then re-seals with: python -m autotrader.bot seal. The AI never changes it.",
-  "allowed_modes": ["watch", "demo"],
-  "allowed_symbols": ["BTCUSDT", "ETHUSDT"],
+  "allowed_modes": [
+    "watch",
+    "demo"
+  ],
+  "allowed_symbols": [
+    "BTCUSDT",
+    "ETHUSDT"
+  ],
   "max_alloc_pct": 60,
   "disaster_stop_min_pct": 5,
   "disaster_stop_max_pct": 30,
@@ -9,5 +15,22 @@
   "max_orders_per_day": 4,
   "max_drawdown_pct": 25,
   "max_leverage": 1,
-  "brain_may_increase_size": false
+  "brain_may_increase_size": false,
+  "pro_trader": {
+    "_note": "Claude as the trader (approved by the owner 2026-11-13): no trading limits; demo only; isolated margin on perps.",
+    "allowed_modes": [
+      "demo"
+    ],
+    "allowed_markets": [
+      "spot",
+      "perp"
+    ],
+    "require_isolated_margin": true,
+    "max_leverage": null,
+    "max_position_pct": null,
+    "max_loss_per_trade_pct": null,
+    "daily_loss_limit_pct": null,
+    "max_open_positions": null,
+    "require_stop": false
+  }
 }
