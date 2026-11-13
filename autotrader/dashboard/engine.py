@@ -190,6 +190,8 @@ class Engine:
             path = os.path.join(pro.pdir(tc), "equity.jsonl")
             with open(path, "a") as fh:
                 fh.write(json.dumps({"ts": tc.now_ms(), "equity": acct.get("equity_usdt"), "btc": btc}) + "\n")
+            for m in pro.rotate_logs(tc):
+                pro.event(tc, "housekeeping", m)
         if key in ("regime", "analyst", "whales", "scanner", "news", "prices", "patterns", "account"):
             self._write_overview()
 

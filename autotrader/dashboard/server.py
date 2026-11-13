@@ -29,17 +29,7 @@ TOKEN = secrets.token_hex(16)
 
 
 def read_jsonl(path, n):
-    if not os.path.exists(path):
-        return []
-    with open(path) as fh:
-        lines = fh.readlines()[-n:]
-    out = []
-    for ln in lines:
-        try:
-            out.append(json.loads(ln))
-        except json.JSONDecodeError:
-            continue
-    return out
+    return pro.tail_jsonl(path, n)                 # reads only the end of the file
 
 
 def live_requirements(tc):
@@ -106,7 +96,7 @@ def make_handler(engine):
                     claude={"watch": st.get("watch", []), "next_check_at": st.get("next_check_at"),
                             "last_session_at": st.get("last_session_at"), "lessons": st.get("lessons", [])[-15:],
                             "start_equity": st.get("start_equity"), "start_btc": st.get("start_btc"),
-                            "sessions": len(st.get("sessions", []))},
+                            "sessions": len(st.get("sessions", [])), "paused_until": st.get("paused_until")},
                     last_session=(read_jsonl(os.path.join(pdir, "journal.jsonl"), 1) or [None])[-1],
                     sessions=[{k: s.get(k) for k in ("ts", "reason", "summary", "actions", "results", "tools", "ideas",
                                                     "market_view", "seconds", "errors")}
@@ -120,7 +110,7 @@ def make_handler(engine):
                     review={"last_at": st.get("last_review_at"), "verdicts": st.get("setup_verdicts", []),
                             "due": review.due(tc), "closed_since": len(ledger.read_jsonl(os.path.join(pdir, "outcomes.jsonl")))
                             - st.get("review_closed_at", 0), "last": _last_review(pdir)},
-                    tool_usage=tool_usage(read_jsonl(os.path.join(pdir, "journal.jsonl"), 100_000)),
+                    tool_usage=tool_usage_tally(tc, pdir),
                     setup_tests=read_jsonl(os.path.join(pdir, "setup_tests.jsonl"), 12)[::-1],
                     now=tc.now_ms(),
                 )
@@ -186,6 +176,20 @@ def tool_usage(sessions):
         for label in seen:
             use[label]["sessions"] += 1
     return {"sessions": len(sessions), "tools": sorted(use.values(), key=lambda u: (-u["sessions"], -u["calls"], u["tool"]))}
+
+
+def tool_usage_tally(tc, pdir):
+    """The running tool tally (built once from the journal if it does not exist yet)."""
+    p = os.path.join(pdir, "tool_usage.json")
+    d = tc.read_json(p, None) or {"sessions": 0, "tools": {}}
+    if not d["sessions"]:                            # not built yet: count from the journal without writing
+        full = tool_usage(read_jsonl(os.path.join(pdir, "journal.jsonl"), 1_000_000))
+        d = {"sessions": full["sessions"],
+             "tools": {t["tool"]: {k: t[k] for k in ("calls", "sessions", "last")} for t in full["tools"] if t["calls"]}}
+    use = {t: {"tool": t, "calls": 0, "sessions": 0, "last": None} for t in ALL_TOOLS}
+    for k, v in d["tools"].items():
+        use[k] = {"tool": k, **v}
+    return {"sessions": d["sessions"], "tools": sorted(use.values(), key=lambda u: (-u["sessions"], -u["calls"], u["tool"]))}
 
 
 def _read(p):

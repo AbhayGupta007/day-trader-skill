@@ -398,6 +398,163 @@ def ledger_line(o):
             f"-> {o['how']}, {o['pnl_usdt']:+.2f} USDT{r} after {o['hours']}h")
 
 
+# ---------------------------------------------------------------- Claude usage limit
+
+LIMIT_WORDS = ("usage limit", "limit reached", "hit your limit", "rate limit", "rate_limit", "too many requests",
+               "quota")
+
+
+def usage_limit_reset(text, now_ms, hits=1):
+    """If `text` says the Claude plan's usage limit was hit, return the time (ms) to resume; else None.
+    Reads an epoch ('...limit reached|1731600000') or a clock time ('resets 3pm', 'resets 15:30'); without one it
+    backs off 30 min, doubling with each hit in a row, at most 4 hours."""
+    import re
+    from datetime import datetime, timedelta
+    t = str(text or "")
+    if not any(w in t.lower() for w in LIMIT_WORDS):
+        return None
+    m = re.search(r"\|(\d{10})\b", t)
+    if m:
+        return int(m.group(1)) * 1000 + 60_000
+    m = re.search(r"resets?\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?", t, re.I)
+    if m:
+        h, mi, ap = int(m.group(1)), int(m.group(2) or 0), (m.group(3) or "").lower()
+        if ap == "pm" and h < 12:
+            h += 12
+        if ap == "am" and h == 12:
+            h = 0
+        if h < 24 and mi < 60:
+            now = datetime.fromtimestamp(now_ms / 1000)
+            at = now.replace(hour=h, minute=mi, second=0, microsecond=0)
+            if at <= now:
+                at += timedelta(days=1)
+            return int(at.timestamp() * 1000) + 60_000
+    return now_ms + min(240, 30 * 2 ** max(0, hits - 1)) * 60_000
+
+
+def paused(st, now_ms):
+    return now_ms < (st.get("paused_until") or 0)
+
+
+def note_limit(tc, st, text, now, what="session"):
+    """Record a usage-limit hit in the state (call save_state after). Returns True if it was one."""
+    hits = st.get("limit_hits", 0) + 1
+    until = usage_limit_reset(text, now, hits)
+    if until is None:
+        return False
+    st["paused_until"], st["limit_hits"] = until, hits
+    st["next_check_at"] = max(st.get("next_check_at", 0), until)
+    event(tc, "limit", f"Claude usage limit reached during a {what}; Claude pauses until "
+                       f"{tc.fmt_ms(until)} (market data, the stop watchdog and Binance stops keep working)")
+    return True
+
+
+# ---------------------------------------------------------------- price watch levels
+
+def with_refs(watch, prices):
+    """Remember the price each watch level was set at, so it fires only when the price CROSSES it."""
+    out = []
+    for w in watch:
+        w = dict(w)
+        p = prices.get(str(w.get("symbol", "")).upper().replace("USDT", "") + "USDT")
+        if p is not None:
+            w["ref"] = p
+        out.append(w)
+    return out
+
+
+def watch_prices(tc, watch):
+    prices = {}
+    for w in watch:
+        s = tc.norm_symbol(w["symbol"])
+        if s in prices:
+            continue
+        for m in ("perp", "spot"):
+            try:
+                prices[s] = tc.price(s, m)
+                break
+            except Exception:  # noqa: BLE001
+                continue
+    return prices
+
+
+# ---------------------------------------------------------------- files
+
+def tail_jsonl(path, n):
+    """The last n JSON lines of a file, reading only the end of it (fast however big the file is)."""
+    if n <= 0 or not os.path.exists(path):
+        return []
+    with open(path, "rb") as fh:
+        fh.seek(0, os.SEEK_END)
+        end = pos = fh.tell()
+        buf = b""
+        while pos > 0 and buf.count(b"\n") <= n:
+            step = min(65536, pos)
+            pos -= step
+            fh.seek(pos)
+            buf = fh.read(step) + buf
+        lines = buf.splitlines()[-n:] if end else []
+    out = []
+    for ln in lines:
+        try:
+            out.append(json.loads(ln))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            continue
+    return out
+
+
+ROTATE = {"events.jsonl": (5_000_000, 3000), "journal.jsonl": (20_000_000, 500), "equity.jsonl": (5_000_000, 6000)}
+
+
+def rotate_logs(tc):
+    """Move the old part of big log files into archive/<name>-<YYYY-MM>.jsonl (nothing is deleted).
+    The learning record (trades.jsonl, outcomes.jsonl, reviews.jsonl) is never rotated."""
+    moved = []
+    for name, (max_bytes, keep) in ROTATE.items():
+        p = os.path.join(pdir(tc), name)
+        if not os.path.exists(p) or os.path.getsize(p) <= max_bytes:
+            continue
+        lines = open(p, "rb").read().splitlines(keepends=True)
+        old, new = lines[:-keep], lines[-keep:]
+        adir = os.path.join(pdir(tc), "archive")
+        os.makedirs(adir, exist_ok=True)
+        with open(os.path.join(adir, f"{name[:-6]}-{time.strftime('%Y-%m')}.jsonl"), "ab") as fh:
+            fh.writelines(old)
+        tmp = p + ".tmp"
+        with open(tmp, "wb") as fh:
+            fh.writelines(new)
+        os.replace(tmp, p)
+        moved.append(f"{name}: {len(old)} lines archived")
+    return moved
+
+
+def tally_tools(tc, tools, ts):
+    """Keep a running count of the tools Claude used (the dashboard reads this instead of the whole journal)."""
+    p = os.path.join(pdir(tc), "tool_usage.json")
+    d = tc.read_json(p, None)
+    if d is None:                                    # first time: count the sessions already in the journal
+        d = {"sessions": 0, "tools": {}}
+        for s in tail_jsonl(os.path.join(pdir(tc), "journal.jsonl"), 1_000_000):
+            if s.get("tools") is not None or s.get("summary"):
+                _add_tools(d, s.get("tools"), s.get("ts"))
+    _add_tools(d, tools, ts)
+    tc.write_json(p, d)
+    return d
+
+
+def _add_tools(d, tools, ts):
+    d["sessions"] += 1
+    seen = set()
+    for t in tools or []:
+        for label in str(t.get("tool", "")).split(" + "):
+            u = d["tools"].setdefault(label, {"calls": 0, "sessions": 0, "last": None})
+            u["calls"] += 1
+            u["last"] = ts
+            seen.add(label)
+    for label in seen:
+        d["tools"][label]["sessions"] += 1
+
+
 class Busy(RuntimeError):
     pass
 
@@ -506,6 +663,7 @@ def _run_session(tc, reason, runner):
         cmd += ["--model", cfg["model"]]
     cmd.append(prompt)
     t0 = time.time()
+    out = None
 
     def on_tool(label, detail):
         event(tc, "tool", f"Claude used {label}", detail=str(detail)[:300])
@@ -525,9 +683,13 @@ def _run_session(tc, reason, runner):
         rec["denials"] = len(envl.get("permission_denials", []) or [])
     except Exception as e:  # noqa: BLE001
         rec["errors"].append(f"session failed: {e}")
-        event(tc, "error", f"Claude session failed: {e}")
         st["last_session_at"] = now
         st["next_check_at"] = now + cfg["default_next_minutes"] * 60_000
+        if note_limit(tc, st, f"{e} {(out or '')[-2000:] if isinstance(out, str) else ''}", now):
+            rec["usage_limit"] = True
+        else:
+            event(tc, "error", f"Claude session failed: {e}")
+        st["watch"] = with_refs(st.get("watch", []), watch_prices(tc, st.get("watch", [])))  # no repeat wake-ups
         save_state(tc, st)
         _journal(tc, rec)
         return rec
@@ -588,7 +750,13 @@ def _run_session(tc, reason, runner):
     st["sessions"] = (st["sessions"] + [{k: rec.get(k) for k in ("ts", "reason", "summary", "actions", "results")}])[-50:]
     if rec["lesson"]:
         st["lessons"].append({"ts": now, "lesson": rec["lesson"][:300]})
-    st["watch"] = ans["watch"]
+    st["watch"] = with_refs(ans["watch"], watch_prices(tc, ans["watch"]))
+    st.pop("paused_until", None)
+    st["limit_hits"] = 0
+    try:
+        tally_tools(tc, rec.get("tools"), now)
+    except Exception:  # noqa: BLE001
+        pass
     st["next_check_at"] = now + int(ans["next_check_minutes"]) * 60_000
     st["last_session_at"] = now
     st["sessions_per_day"] = {day: st["sessions_per_day"].get(day, 0) + 1}
@@ -699,15 +867,19 @@ def triggers(st, cfg, tc, snap_key=None, prices=None):
     """Reasons to wake Claude now (pure given its inputs). Returns a list of strings."""
     now = tc.now_ms()
     why = []
+    if paused(st, now):
+        return []                                          # Claude's usage limit: wait for the reset
     if now >= st.get("next_check_at", 0):
-        why.append("the time you chose for your next look")
+        why.append("resumed after the Claude usage limit" if st.get("paused_until")
+                   else "the time you chose for your next look")
     for w in st.get("watch", []):
         p = (prices or {}).get(tc.norm_symbol(w["symbol"]))
         if p is None:
             continue
-        if w.get("above") is not None and p >= w["above"]:
+        ref = w.get("ref")                                  # the price when the level was set: fire on CROSSING only
+        if w.get("above") is not None and p >= w["above"] and (ref is None or ref < w["above"]):
             why.append(f"{w['symbol']} at {p} crossed above {w['above']} ({w['why']})")
-        if w.get("below") is not None and p <= w["below"]:
+        if w.get("below") is not None and p <= w["below"] and (ref is None or ref > w["below"]):
             why.append(f"{w['symbol']} at {p} crossed below {w['below']} ({w['why']})")
     if snap_key is not None and st.get("last_positions") is not None and snap_key != st["last_positions"]:
         why.append("your positions changed (a stop or target may have filled)")
@@ -744,6 +916,8 @@ def run_forever(say=print):
                         prices[s] = tc.price(s, "spot")
                     except Exception:  # noqa: BLE001
                         pass
+            if now - last_status > 15 * 60_000:
+                rotate_logs(tc)
             key = position_key(snapshot())
             why = triggers(st, cfg, tc, key, prices)
             gap_ok = now - st.get("last_session_at", 0) >= cfg["min_gap_minutes"] * 60_000

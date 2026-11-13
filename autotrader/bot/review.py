@@ -95,6 +95,8 @@ def _due(st, cfg, n_closed, now):
 
 def due(tc=None):
     tc = tc or load_tc()
+    if pro.paused(pro.load_state(tc), tc.now_ms()):
+        return None
     outs = ledger.read_jsonl(ledger._path(tc, "outcomes.jsonl"))
     return _due(pro.load_state(tc), pro.cfg_of(tc), len(outs), tc.now_ms())
 
@@ -151,6 +153,7 @@ def _run_review(tc, reason, runner):
         cmd += ["--model", cfg["model"]]
     cmd.append(prompt)
     t0 = time.time()
+    out = None
 
     def on_tool(label, detail):
         pro.event(tc, "tool", f"Review used {label}", detail=str(detail)[:300])
@@ -167,7 +170,9 @@ def _run_review(tc, reason, runner):
             raise ValueError("no structured answer")
     except Exception as e:  # noqa: BLE001
         rec["errors"].append(f"review failed: {e}")
-        pro.event(tc, "error", f"Claude self-review failed: {e}")
+        st = pro.load_state(tc)
+        if not pro.note_limit(tc, st, f"{e} {(out or '')[-2000:] if isinstance(out, str) else ''}", now, "self-review"):
+            pro.event(tc, "error", f"Claude self-review failed: {e}")
         st["last_review_attempt_at"] = now
         pro.save_state(tc, st)
         return rec

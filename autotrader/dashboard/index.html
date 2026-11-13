@@ -113,6 +113,8 @@ function renderHeader(d) {
   $("toggle").textContent = p.trading ? "Revoke trading permission" : "Grant trading permission";
   $("switchAcct").textContent = p.account === "live" ? "Switch to DEMO" : "Switch to LIVE";
   const c = d.claude || {};
+  const pu = (d.claude || {}).paused_until;
+  if (pu && pu > Date.now()) { $("claudeState").innerHTML = `<span class="down">Claude usage limit reached: resumes at ${new Date(pu).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}</span> <span class="muted">(stops, watchdog and data keep running)</span>`; $("runNow").disabled = true; $("reviewNow").disabled = true; $("updated").textContent = "updated " + new Date().toLocaleTimeString(); return; }
   $("claudeState").innerHTML = d.claude_busy ? `<span class="busy">${d.busy_with === "review" ? "Claude is reviewing its trades..." : "Claude is analysing the market..."}</span>`
     : `Claude: last look ${ago(c.last_session_at)}, next ${c.next_check_at ? "in " + Math.max(0, Math.round((c.next_check_at - Date.now())/60000)) + " min" : "soon"}`;
   $("runNow").disabled = !!d.claude_busy; $("reviewNow").disabled = !!d.claude_busy;
