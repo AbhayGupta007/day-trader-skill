@@ -39,6 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SANDBOX = os.path.join(HERE, "sandbox")
 LOG = os.path.join(SANDBOX, "lab_log.jsonl")
 N_NULL = 200
+WARMUP_DAYS = 200      # allocation results and the buy-and-hold benchmark are both measured after this
 
 ALLOWED_IMPORTS = {"numpy", "math", "autotrader.indicators", "autotrader.patterns", "autotrader.core",
                    "autotrader.regime", "autotrader.patterns.swings", "autotrader.patterns.candles",
@@ -234,23 +235,24 @@ def test_allocation(path, params, universe="all13"):
         if not np.allclose(w_cut[-1], w[cut - 1], atol=1e-9):
             raise LabError(f"look-ahead detected: the weights for day {cut - 1} change when later data is removed")
     kw = {"short_ok": short_ok, "funding": fund} if short_ok is not None else {}
+    W = WARMUP_DAYS
     res = run_allocation(o, c, liquidate_last(w), tax=0.30, **kw)
-    s = stats(res["equity"])
+    s = stats(res["equity"][W:])                        # same span as the benchmark: after the warm-up
     bh = np.zeros_like(w)
-    bh[:, 0] = 1.0
-    b = stats(run_allocation(o, c, liquidate_last(bh), tax=0.30, hold=True)["equity"])
+    bh[W:, 0] = 1.0                                     # buy and hold BTC from the same day
+    b = stats(run_allocation(o, c, liquidate_last(bh), tax=0.30, hold=True)["equity"][W:])
     rng = np.random.default_rng(17)
     nulls = []
     for _ in range(N_NULL):
         sh = np.roll(w, int(rng.integers(1, len(w))), axis=0)
         if short_ok is not None:
             sh = np.where((sh < 0) & ~short_ok, 0.0, sh)
-        nulls.append(stats(run_allocation(o, c, liquidate_last(sh), tax=0.30, **kw)["equity"])["cagr_pct"])
+        nulls.append(stats(run_allocation(o, c, liquidate_last(sh), tax=0.30, **kw)["equity"][W:])["cagr_pct"])
     nulls = np.array(nulls)
     p = float(((nulls >= s["cagr_pct"]).sum() + 1) / (len(nulls) + 1))
     year = 365
     from datetime import datetime, timezone
-    span = [datetime.fromtimestamp(x / 1000, timezone.utc).strftime("%Y-%m-%d") for x in (t[0], t[-1])]
+    span = [datetime.fromtimestamp(x / 1000, timezone.utc).strftime("%Y-%m-%d") for x in (t[W], t[-1])]
     by_year = {}
     eq = res["equity"]
     for y in range(int(span[0][:4]), int(span[1][:4]) + 1):
@@ -260,7 +262,10 @@ def test_allocation(path, params, universe="all13"):
         if len(m) > 10:
             prev = eq[m[0] - 1] if m[0] > 0 else eq[0]
             by_year[str(y)] = round(100 * (eq[m[-1]] / prev - 1), 1)
+    s["calmar"] = s["cagr_pct"] / abs(s["max_drawdown_pct"]) if s["max_drawdown_pct"] < 0 else 0.0
+    b["calmar"] = b["cagr_pct"] / abs(b["max_drawdown_pct"]) if b["max_drawdown_pct"] < 0 else 0.0
     return {"universe": universe, "span": span, "symbols": syms, "trades": res["trades"], **s,
+            "btc_buy_hold_calmar": b["calmar"], "btc_buy_hold_sharpe": b["sharpe"],
             "btc_buy_hold_cagr_pct": b["cagr_pct"], "btc_buy_hold_max_dd_pct": b["max_drawdown_pct"],
             "tax_paid": res["tax_paid"], "liquidations": res.get("liquidations", 0), "by_year_pct": by_year,
             "short_days_pct": float(100 * (w < 0).any(axis=1).mean()),
@@ -320,8 +325,8 @@ def main(argv=None):
         else:
             ok = res["cagr_pct"] > res["btc_buy_hold_cagr_pct"] and res["last_12m_pct"] > 0
             g = gate(res["p_value_vs_shifted"], ok, n)
-            summary = {k: res[k] for k in ("universe", "span", "trades", "cagr_pct", "max_drawdown_pct",
-                                           "btc_buy_hold_cagr_pct", "p_value_vs_shifted")}
+            summary = {k: res[k] for k in ("universe", "span", "trades", "cagr_pct", "max_drawdown_pct", "calmar",
+                                           "btc_buy_hold_cagr_pct", "btc_buy_hold_max_dd_pct", "p_value_vs_shifted")}
         rec = {"ts": time.time(), "kind": a.cmd, "file": os.path.relpath(a.file), "params": params, "note": a.note,
                "universe": a.universe if a.cmd == "test-allocation" else (a.symbols or "all13"),
                "summary": summary, "gate": g, "seconds": round(time.time() - t0, 1)}
