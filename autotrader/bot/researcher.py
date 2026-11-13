@@ -62,7 +62,12 @@ Method:
 - Write ONE strategy file per hypothesis in autotrader/research/sandbox/ (allowed imports: numpy, math,
   autotrader.indicators/patterns/core/regime). Choose parameters BEFORE testing, from reasoning, not by
   trying many values: every lab test raises the bar for all tests (Bonferroni over the whole log).
-- Test with `{LAB} test-signal <file> --note "<hypothesis>"` or `{LAB} test-allocation <file> --note "..."`.
+- Test with `{LAB} test-signal <file> [--symbols BTCUSDT] --note "<hypothesis>"` or
+  `{LAB} test-allocation <file> [--universe long|all13] --note "..."`.
+  test-signal sizes every trade at 1% risk to its stop: it measures timing quality, not returns vs holding.
+  test-allocation measures real portfolio returns after tax. --universe long = BTC and ETH daily from 2017
+  (includes the 2018 and 2022 bears); negative weights there are 1x perp shorts (allowed from Sept 2019 when
+  the perps listed; real funding; 30% tax on each closing gain). --universe all13 = 13 coins, late 2021+, long only.
 - At most 6 lab tests in this session. Fewer, better-reasoned tests beat many tweaks.
 - A result counts only if the lab's gate says passes=true. Report failures honestly; they are useful.
 

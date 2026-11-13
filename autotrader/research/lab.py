@@ -17,7 +17,12 @@ can be p-hacked quietly.
 
 A signal file defines:   make(**params) -> fn(bars) -> Signals   (see autotrader/core.py)
 An allocation file defines: weights(t, opens, closes, symbols, **params) -> (T, K) array
-  of target weights decided at each day's close (rows sum <= 1, rest is USDT).
+  of target weights decided at each day's close. Universes (--universe):
+    all13  13 coins, daily, late 2021 onward, long only (weights clipped to 0..1, rows sum <= 1)
+    long   BTC and ETH, daily, from August 2017 (includes the 2018 and 2022 bears). Negative weights =
+           1x perp shorts, allowed only from the day Binance listed the perp (Sept 2019 for BTC), with
+           real funding and the 30% tax on each closing gain. Sum of |weights| <= 1.
+Signal tests take --symbols (comma list, default all 13 coins).
 """
 
 import argparse
@@ -128,14 +133,44 @@ def gate(p_value, extra_ok, n_tests):
 
 # ---------------------------------------------------------------- tests
 
-def test_signal(path, params):
+def long_panel():
+    """BTC and ETH daily from 2017, plus where shorts were possible and the daily funding."""
+    from ..core import resample
+    from ..data import get_bars, get_funding
+    syms = ["BTCUSDT", "ETHUSDT"]
+    spot = {s: resample(get_bars(s, "1h", 1_500_000_000_000, None, "spot", refresh=False), "1d") for s in syms}
+    common = sorted(set.intersection(*(set(spot[s].t.tolist()) for s in syms)))
+    ix = {s: {t: i for i, t in enumerate(spot[s].t.tolist())} for s in syms}
+    t = np.array(common)
+    o = np.array([[spot[s].o[ix[s][d]] for s in syms] for d in common])
+    c = np.array([[spot[s].c[ix[s][d]] for s in syms] for d in common])
+    short_ok = np.zeros(c.shape, bool)
+    fund = np.zeros(c.shape)
+    for k, s in enumerate(syms):
+        perp = get_bars(s, "1h", 1_500_000_000_000, None, "perp", refresh=False)
+        short_ok[:, k] = t >= perp.t[0]
+        ft, fr = get_funding(s, 1_500_000_000_000, None, refresh=False)
+        day = ft // 86_400_000 * 86_400_000
+        sums = {}
+        for d_, r in zip(day.tolist(), fr.tolist()):
+            sums[d_] = sums.get(d_, 0.0) + r
+        fund[:, k] = [sums.get(int(d_), 0.0) for d_ in t]
+    return t, o, c, syms, short_ok, fund
+
+
+def test_signal(path, params, symbols=None):
     from ..backtest import Config, Costs, check_lookahead
     from ..backtest.portfolio import run_portfolio
-    from .trend_study import SYMBOLS, _load, summarise
+    from .trend_study import SYMBOLS, _load, summarise  # noqa: N811
 
     make = load_module(path, "make")
     fn = make(**params)
     d = _load()
+    if symbols:
+        bad = [x for x in symbols if x not in SYMBOLS]
+        if bad:
+            raise LabError(f"unknown symbols {bad}; choose from {SYMBOLS}")
+        SYMBOLS = list(symbols)  # noqa: N806
     btc, btc_lab = d["_btc_trend"]
     leak = check_lookahead(fn, d["BTCUSDT"]["spot"], checkpoints=15)
     if leak:
@@ -168,27 +203,38 @@ def test_signal(path, params):
     return out
 
 
-def test_allocation(path, params):
+def test_allocation(path, params, universe="all13"):
     from ..backtest.allocation import run_allocation, stats
     from .allocation_study import SYMBOLS, daily_panel, liquidate_last
 
     fn = load_module(path, "weights")
-    t, o, c = daily_panel()
-    w = np.asarray(fn(t, o.copy(), c.copy(), list(SYMBOLS), **params), float)
+    if universe == "long":
+        t, o, c, syms, short_ok, fund = long_panel()
+        lo = -1.0
+    else:
+        t, o, c = daily_panel()
+        syms, short_ok, fund, lo = list(SYMBOLS), None, None, 0.0
+
+    def clean(w):
+        w = np.nan_to_num(np.clip(np.asarray(w, float), lo, 1))
+        g = np.abs(w).sum(axis=1, keepdims=True)
+        return np.where(g > 1, w / np.maximum(g, 1e-12), w)
+
+    w = np.asarray(fn(t, o.copy(), c.copy(), list(syms), **params), float)
     if w.shape != c.shape:
-        raise LabError(f"weights must have shape {c.shape}, got {w.shape}")
-    w = np.nan_to_num(np.clip(w, 0, 1))
-    rs = w.sum(axis=1, keepdims=True)
-    w = np.where(rs > 1, w / np.maximum(rs, 1e-12), w)
+        raise LabError(f"weights must have shape {c.shape} (days x {syms}), got {w.shape}")
+    w = clean(w)
+    if short_ok is not None:
+        w = np.where((w < 0) & ~short_ok, 0.0, w)        # no perp yet: a short is not possible, stay in cash
     for k in range(1, 30):                               # look-ahead check: weights[d] must not change if future is cut
         cut = int(len(t) * k / 30)
-        w_cut = np.asarray(fn(t[:cut], o[:cut].copy(), c[:cut].copy(), list(SYMBOLS), **params), float)
-        w_cut = np.nan_to_num(np.clip(w_cut, 0, 1))
-        rs2 = w_cut.sum(axis=1, keepdims=True)
-        w_cut = np.where(rs2 > 1, w_cut / np.maximum(rs2, 1e-12), w_cut)
+        w_cut = clean(fn(t[:cut], o[:cut].copy(), c[:cut].copy(), list(syms), **params))
+        if short_ok is not None:
+            w_cut = np.where((w_cut < 0) & ~short_ok[:cut], 0.0, w_cut)
         if not np.allclose(w_cut[-1], w[cut - 1], atol=1e-9):
             raise LabError(f"look-ahead detected: the weights for day {cut - 1} change when later data is removed")
-    res = run_allocation(o, c, liquidate_last(w), tax=0.30)
+    kw = {"short_ok": short_ok, "funding": fund} if short_ok is not None else {}
+    res = run_allocation(o, c, liquidate_last(w), tax=0.30, **kw)
     s = stats(res["equity"])
     bh = np.zeros_like(w)
     bh[:, 0] = 1.0
@@ -197,12 +243,27 @@ def test_allocation(path, params):
     nulls = []
     for _ in range(N_NULL):
         sh = np.roll(w, int(rng.integers(1, len(w))), axis=0)
-        nulls.append(stats(run_allocation(o, c, liquidate_last(sh), tax=0.30)["equity"])["cagr_pct"])
+        if short_ok is not None:
+            sh = np.where((sh < 0) & ~short_ok, 0.0, sh)
+        nulls.append(stats(run_allocation(o, c, liquidate_last(sh), tax=0.30, **kw)["equity"])["cagr_pct"])
     nulls = np.array(nulls)
     p = float(((nulls >= s["cagr_pct"]).sum() + 1) / (len(nulls) + 1))
     year = 365
-    return {"trades": res["trades"], **s, "btc_buy_hold_cagr_pct": b["cagr_pct"],
-            "btc_buy_hold_max_dd_pct": b["max_drawdown_pct"], "tax_paid": res["tax_paid"],
+    from datetime import datetime, timezone
+    span = [datetime.fromtimestamp(x / 1000, timezone.utc).strftime("%Y-%m-%d") for x in (t[0], t[-1])]
+    by_year = {}
+    eq = res["equity"]
+    for y in range(int(span[0][:4]), int(span[1][:4]) + 1):
+        a_ = int(datetime(y, 1, 1, tzinfo=timezone.utc).timestamp() * 1000)
+        z_ = int(datetime(y + 1, 1, 1, tzinfo=timezone.utc).timestamp() * 1000)
+        m = np.flatnonzero((t >= a_) & (t < z_))
+        if len(m) > 10:
+            prev = eq[m[0] - 1] if m[0] > 0 else eq[0]
+            by_year[str(y)] = round(100 * (eq[m[-1]] / prev - 1), 1)
+    return {"universe": universe, "span": span, "symbols": syms, "trades": res["trades"], **s,
+            "btc_buy_hold_cagr_pct": b["cagr_pct"], "btc_buy_hold_max_dd_pct": b["max_drawdown_pct"],
+            "tax_paid": res["tax_paid"], "liquidations": res.get("liquidations", 0), "by_year_pct": by_year,
+            "short_days_pct": float(100 * (w < 0).any(axis=1).mean()),
             "last_12m_pct": float(100 * (res["equity"][-1] / res["equity"][-1 - year] - 1)),
             "p_value_vs_shifted": p, "null_median_cagr": float(np.median(nulls))}
 
@@ -224,6 +285,8 @@ def main(argv=None):
     p.add_argument("file", nargs="?")
     p.add_argument("--params", default="{}")
     p.add_argument("--note", default="", help="one line: the hypothesis being tested")
+    p.add_argument("--universe", choices=["all13", "long"], default="all13", help="allocation tests only")
+    p.add_argument("--symbols", default="", help="signal tests only: comma list of coins (default all 13)")
     a = p.parse_args(argv)
     try:
         if a.cmd == "findings":
@@ -242,7 +305,10 @@ def main(argv=None):
             print("OK: the file passes the safety check")
             return 0
         t0 = time.time()
-        res = test_signal(a.file, params) if a.cmd == "test-signal" else test_allocation(a.file, params)
+        if a.cmd == "test-signal":
+            res = test_signal(a.file, params, [x.strip() for x in a.symbols.split(",") if x.strip()] or None)
+        else:
+            res = test_allocation(a.file, params, a.universe)
         n = len(log_entries()) + 1
         if a.cmd == "test-signal":
             best = min(res["spot"]["p_value_vs_shifted"], res["perp"]["p_value_vs_shifted"])
@@ -254,9 +320,10 @@ def main(argv=None):
         else:
             ok = res["cagr_pct"] > res["btc_buy_hold_cagr_pct"] and res["last_12m_pct"] > 0
             g = gate(res["p_value_vs_shifted"], ok, n)
-            summary = {k: res[k] for k in ("trades", "cagr_pct", "max_drawdown_pct", "btc_buy_hold_cagr_pct",
-                                           "p_value_vs_shifted")}
+            summary = {k: res[k] for k in ("universe", "span", "trades", "cagr_pct", "max_drawdown_pct",
+                                           "btc_buy_hold_cagr_pct", "p_value_vs_shifted")}
         rec = {"ts": time.time(), "kind": a.cmd, "file": os.path.relpath(a.file), "params": params, "note": a.note,
+               "universe": a.universe if a.cmd == "test-allocation" else (a.symbols or "all13"),
                "summary": summary, "gate": g, "seconds": round(time.time() - t0, 1)}
         append_log(rec)
         print(json.dumps({"result": res, "gate": g}, indent=1, default=float))

@@ -80,11 +80,27 @@ def get_funding(symbol, start_ms=None, end_ms=None, refresh=True):
         t, f = z["t"], z["f"]
     else:
         t, f = np.array([], np.int64), np.array([])
-    if refresh and (len(t) == 0 or end_ms > int(t[-1]) + 8 * 3_600_000):
-        a = start_ms if len(t) == 0 else int(t[-1]) + 1
-        nt, nf = binance.fetch_funding(symbol, a, end_ms)
-        if len(nt):
-            t, f = np.concatenate([t, nt]), np.concatenate([f, nf])
+    if refresh:
+        pieces = []
+        if len(t) == 0:
+            pieces.append((start_ms, end_ms))
+        else:
+            if start_ms < int(t[0]) - 8 * 3_600_000:          # backfill older history
+                pieces.append((start_ms, int(t[0])))
+            if end_ms > int(t[-1]) + 8 * 3_600_000:           # and add newer records
+                pieces.append((int(t[-1]) + 1, end_ms))
+        changed = False
+        for a, b in pieces:
+            nt, nf = binance.fetch_funding(symbol, a, b)
+            if len(nt):
+                t, f = np.concatenate([t, nt]), np.concatenate([f, nf])
+                changed = True
+        if changed:
+            order = np.argsort(t, kind="stable")
+            t, f = t[order], f[order]
+            keep = np.ones(len(t), bool)
+            keep[1:] = t[1:] != t[:-1]
+            t, f = t[keep], f[keep]
             os.makedirs(CACHE, exist_ok=True)
             np.savez_compressed(p + ".tmp.npz", t=t, f=f)
             os.replace(p + ".tmp.npz", p)
