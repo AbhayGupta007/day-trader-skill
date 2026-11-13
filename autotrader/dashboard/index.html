@@ -39,6 +39,7 @@ a{color:var(--accent)}
   <button id="toggle" class="primary">Grant trading permission</button>
   <button id="switchAcct">Switch to LIVE</button>
   <button id="runNow">Ask Claude now</button>
+  <button id="reviewNow" title="Claude studies its finished trades and rewrites its playbook (no trading)">Review now</button>
   <button id="emergency" class="danger">Emergency stop</button>
   <span id="claudeState" class="muted small"></span>
   <span id="updated" class="muted small" style="margin-left:auto"></span>
@@ -59,6 +60,8 @@ a{color:var(--accent)}
   <section class="card c4"><h2>News</h2><div id="news" class="scroll"></div></section>
 
   <section class="card c12"><h2>Track record (every finished trade, from Binance)</h2><div id="record"></div></section>
+
+  <section class="card c12"><h2>Playbook (written by Claude's self-review)</h2><div id="playbook"></div></section>
 
   <section class="card c7"><h2>Chart patterns (1h and 4h, perps)</h2><div id="patterns" class="scroll"></div></section>
   <section class="card c5"><h2>Tools Claude uses</h2><div id="toolUse" class="scroll"></div></section>
@@ -99,6 +102,7 @@ $("switchAcct").onclick = () => {
   post("/api/permission", {trading: false, account: "live", confirm: typed});
 };
 $("runNow").onclick = () => post("/api/session");
+$("reviewNow").onclick = () => { if (confirm("Run Claude's self-review now? It studies the finished trades and rewrites its playbook (takes a few minutes, uses your Claude plan).")) post("/api/review"); };
 $("emergency").onclick = () => { if (confirm("EMERGENCY STOP: turn trading off and close every position at market?")) post("/api/emergency"); };
 
 function renderHeader(d) {
@@ -109,9 +113,9 @@ function renderHeader(d) {
   $("toggle").textContent = p.trading ? "Revoke trading permission" : "Grant trading permission";
   $("switchAcct").textContent = p.account === "live" ? "Switch to DEMO" : "Switch to LIVE";
   const c = d.claude || {};
-  $("claudeState").innerHTML = d.claude_busy ? `<span class="busy">Claude is analysing the market...</span>`
+  $("claudeState").innerHTML = d.claude_busy ? `<span class="busy">${d.busy_with === "review" ? "Claude is reviewing its trades..." : "Claude is analysing the market..."}</span>`
     : `Claude: last look ${ago(c.last_session_at)}, next ${c.next_check_at ? "in " + Math.max(0, Math.round((c.next_check_at - Date.now())/60000)) + " min" : "soon"}`;
-  $("runNow").disabled = !!d.claude_busy;
+  $("runNow").disabled = !!d.claude_busy; $("reviewNow").disabled = !!d.claude_busy;
   $("updated").textContent = "updated " + new Date().toLocaleTimeString();
 }
 
@@ -252,6 +256,19 @@ function renderRecord(d) {
       <td class="num">${pct(o.pnl_usdt).replace("%", "")}</td><td class="small muted">${o.hours}h${o.probability != null ? ", said " + Math.round(100 * o.probability) + "%" : ""}</td></tr>`).join("") + "</table></div>";
 }
 
+function renderPlaybook(d) {
+  const r = d.review || {};
+  const status = `<div class="small muted" style="margin-bottom:8px">Last review: ${r.last_at ? when(r.last_at) : "never"} ·
+    ${r.closed_since || 0} trades finished since then · ${r.due ? "<b>review due: " + esc(r.due) + "</b>" : "next review: weekly with 5+ new finished trades, or at 20"}</div>`;
+  const verdicts = (r.verdicts || []).length ? `<table><tr><th>Setup</th><th>Verdict</th><th>When</th><th>Evidence</th></tr>` + r.verdicts.map(v => `<tr>
+      <td><b>${esc(v.setup_type)}</b></td><td><span class="tag" style="${v.verdict === "conviction" ? "background:var(--up);color:#fff" : v.verdict === "drop" ? "background:var(--down);color:#fff" : ""}">${esc(v.verdict.replace("_", " "))}</span></td>
+      <td class="small">${esc(v.conditions)}</td><td class="small muted">${esc(v.evidence)}</td></tr>`).join("") + "</table>" : "";
+  const last = r.last ? `<div style="margin:8px 0"><b>Last review said:</b> ${esc(r.last.summary || "")}<div class="small muted">${esc(r.last.calibration || "")}</div></div>` : "";
+  $("playbook").innerHTML = status + last + verdicts + (d.playbook
+    ? `<details style="margin-top:8px"><summary><b>The full playbook</b></summary><div class="small" style="white-space:pre-wrap;margin-top:6px">${esc(d.playbook.replace(/^<!--.*-->\n/, ""))}</div></details>`
+    : "<div class='muted'>No playbook yet. The first review writes it once enough trades have finished (or press Review now).</div>");
+}
+
 function renderPatterns(d) {
   const p = d.patterns; if (!p) { $("patterns").innerHTML = "<span class='muted'>loading (runs every 15 min)...</span>"; return; }
   const dp = x => x < 1 ? 5 : 2;
@@ -295,7 +312,7 @@ async function refresh() {
   try {
     const d = await (await fetch("/api/state")).json(); state = d;
     renderHeader(d); renderAccount(d); renderPerf(d); renderRegime(d); renderMind(d); renderCharts(d);
-    renderPositions(d); renderPrices(d); renderScanner(d); renderCrowd(d); renderNews(d); renderEvents(d); renderLearning(d); renderPatterns(d); renderToolUse(d); renderRecord(d); renderSessions(d);
+    renderPositions(d); renderPrices(d); renderScanner(d); renderCrowd(d); renderNews(d); renderEvents(d); renderLearning(d); renderPatterns(d); renderToolUse(d); renderRecord(d); renderPlaybook(d); renderSessions(d);
   } catch (e) { $("updated").textContent = "connection lost: is the tool running?"; }
 }
 refresh(); setInterval(refresh, 5000);

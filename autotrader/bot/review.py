@@ -1,0 +1,205 @@
+"""The self-review: Claude studies its own finished trades and rewrites its playbook.
+
+  python -m autotrader.bot pro review         run one now (also: the dashboard's "Review now" button)
+
+It runs by itself (from the dashboard engine) when enough new trades have finished:
+  every `review_every_days` days if at least `review_min_trades` new trades finished, or as soon as
+  `review_max_trades` new trades finished.
+
+Claude gets every finished trade (with the market it was opened in, its stated odds and how it ended), the trades
+still open, the scorecard, its current playbook and all its lessons. It may look at the charts of past trades,
+re-run backtests and read the knowledge pages. It does NOT trade in a review.
+
+It answers with:
+  playbook      the full new playbook (markdown): what it trades, when, how it sizes, what it has dropped and why
+  lessons       the cleaned list of lessons (merged, wrong ones removed) that replaces the old list
+  setups        a verdict per setup type: conviction / keep_exploring / drop, with the evidence
+  trade_notes   per trade: idea_wrong / timing_wrong / management_error / bad_luck / good_trade, and a note
+  calibration   how its stated chances compare with what happened, and the correction it will apply
+  summary       plain English for the owner
+
+Files (in trader/pro/): playbook.md (read by every trading session), reviews/<date>.md, reviews.jsonl,
+lessons_archive.jsonl (old lessons are archived, never lost).
+"""
+
+import json
+import os
+import time
+
+from . import ledger, pro
+from .skills import tc as load_tc
+
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "playbook": {"type": "string"},
+        "lessons": {"type": "array", "items": {"type": "string"}},
+        "setups": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"setup_type": {"type": "string"},
+                           "verdict": {"type": "string", "enum": ["conviction", "keep_exploring", "drop"]},
+                           "conditions": {"type": "string"}, "evidence": {"type": "string"}},
+            "required": ["setup_type", "verdict", "conditions", "evidence"], "additionalProperties": False}},
+        "trade_notes": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"id": {"type": "string"},
+                           "verdict": {"type": "string", "enum": ["idea_wrong", "timing_wrong", "management_error",
+                                                                  "bad_luck", "good_trade"]},
+                           "note": {"type": "string"}},
+            "required": ["id", "verdict", "note"], "additionalProperties": False}},
+        "calibration": {"type": "string"},
+        "summary": {"type": "string"},
+    },
+    "required": ["playbook", "lessons", "setups", "trade_notes", "calibration", "summary"],
+    "additionalProperties": False,
+}
+
+SYSTEM = f"""You are a professional crypto trader doing your periodic review of your own trading journal, the way
+good traders do every weekend. You do NOT trade in this session. Your trading sessions will read what you write here.
+
+Tools (working directory = project root):
+  {pro.PY} -m autotrader.bot.ledger --trades 50       your finished trades in detail
+  {pro.PY} -m autotrader.bot.chart XRP --tf 1h --market perp --bars 120 --end "2026-11-13 18:00" --levels entry=1.022,stop=1.047,target=0.975
+                                                   chart of a past trade (bars up to --end, UTC); then Read the PNG
+  {pro.PY} -m autotrader.bot.setup_test ...           backtest a setup on years of history (--list for triggers)
+  {pro.PY} -m autotrader.bot.patterns SOL --tf 4h     patterns on live bars
+  autotrader/knowledge/*.md                        your reference library
+
+What to do:
+1. Go through the finished trades (look at the charts of the important ones: the biggest wins, the biggest losses and
+   any that surprise you). For each, decide honestly: was the IDEA wrong, the TIMING wrong, the MANAGEMENT wrong
+   (stop too tight, closed too early, held too long), or was it a sound trade that lost to normal BAD LUCK
+   (or a GOOD TRADE that won for the right reasons)? Losing trades are not automatically mistakes.
+2. Judge each setup type: `conviction` (enough evidence that it pays, in which conditions), `keep_exploring`
+   (not enough trades yet or mixed), or `drop` (clearly loses). Be careful with small numbers: fewer than about
+   15 trades of a type is weak evidence; use backtests (setup_test) to add evidence. Say in which market conditions
+   (BTC trend, the coin's structure) a setup works or fails: the record stores the market each trade was opened in.
+3. Calibration: compare the chances you stated with how often targets were really hit; write the correction you
+   will apply (e.g. "my 45% calls hit 30%: subtract about 10 points").
+4. Rewrite the PLAYBOOK from scratch (markdown, at most about 600 words): the setups you trade with conviction and
+   exactly when; what you are still exploring; what you dropped and why; how you size and place stops; the
+   calibration correction; and the mistakes you will avoid. It must follow from the evidence, not from hope.
+5. Clean your LESSONS: merge duplicates, remove lessons the results contradict, keep at most 20 short ones.
+`summary`: plain English for the account owner (at most 200 words): what worked, what did not, what changes."""
+
+
+def _due(st, cfg, n_closed, now):
+    since = n_closed - st.get("review_closed_at", 0)
+    age_days = (now - st.get("last_review_at", 0)) / 86_400_000
+    if since >= cfg["review_max_trades"]:
+        return f"{since} new finished trades"
+    if since >= cfg["review_min_trades"] and age_days >= cfg["review_every_days"]:
+        return f"weekly review ({since} new finished trades)"
+    return None
+
+
+def due(tc=None):
+    tc = tc or load_tc()
+    outs = ledger.read_jsonl(ledger._path(tc, "outcomes.jsonl"))
+    return _due(pro.load_state(tc), pro.cfg_of(tc), len(outs), tc.now_ms())
+
+
+def run_review(reason="manual", runner=None):
+    tc = load_tc()
+    cfg = pro.cfg_of(tc)
+    st = pro.load_state(tc)
+    now = tc.now_ms()
+    pd = pro.pdir(tc)
+    pro.event(tc, "review", f"Claude self-review started: {reason}")
+    rec = {"ts": now, "reason": reason, "errors": []}
+    try:
+        ledger.update(tc, on_close=lambda o: pro.event(tc, "closed", pro.ledger_line(o)))
+    except Exception as e:  # noqa: BLE001
+        rec["errors"].append(f"ledger: {e}")
+    outs = ledger.read_jsonl(ledger._path(tc, "outcomes.jsonl"))
+    done = {o["id"] for o in outs}
+    still_open = [t for t in ledger.read_jsonl(ledger._path(tc, "trades.jsonl")) if ledger.trade_id(t) not in done]
+    sc = ledger.scorecard(outs, len(still_open))
+    playbook_p = os.path.join(pd, "playbook.md")
+    playbook = open(playbook_p).read() if os.path.exists(playbook_p) else "(no playbook yet: this is your first review)"
+    past = ledger.read_jsonl(os.path.join(pd, "reviews.jsonl"))[-3:]
+    prompt = (f"Self-review. Time: {tc.fmt_ms(now)}. Why: {reason}.\n\n"
+              f"Scorecard:\n{ledger.render(sc)}\n\n"
+              f"Every finished trade (oldest first; r = result in multiples of the planned risk; how = stop/target/"
+              f"closed early; context = the market when it was opened):\n{json.dumps(outs, indent=1, default=str)}\n\n"
+              f"Trades still open: {json.dumps(still_open, default=str)}\n\n"
+              f"Your current playbook:\n{playbook}\n\n"
+              f"Your lessons so far: {json.dumps([l['lesson'] for l in st.get('lessons', [])])}\n\n"
+              f"Your last reviews' summaries: {json.dumps([p.get('summary') for p in past])}\n\n"
+              "Do the review with the tools, then answer with the JSON object only.")
+    allowed = ["Read(autotrader/**)", "Read(trader-*/**)", "Read(trader/pro/charts/**)",
+               f"Bash({pro.PY} -m autotrader.bot.chart *)", f"Bash({pro.PY} -m autotrader.bot.ledger *)",
+               f"Bash({pro.PY} -m autotrader.bot.setup_test *)", f"Bash({pro.PY} -m autotrader.bot.patterns *)",
+               f"Bash({pro.PY} -m autotrader.research.lab findings)"]
+    cmd = ["claude", "-p", "--output-format", "stream-json", "--verbose", "--json-schema", json.dumps(SCHEMA),
+           "--tools", "Read,Bash", "--allowedTools", *allowed, "--disallowedTools", *pro.DENIED,
+           "--permission-mode", "dontAsk", "--strict-mcp-config", "--no-session-persistence", "--system-prompt", SYSTEM]
+    if cfg.get("model"):
+        cmd += ["--model", cfg["model"]]
+    cmd.append(prompt)
+    t0 = time.time()
+
+    def on_tool(label, detail):
+        pro.event(tc, "tool", f"Review used {label}", detail=str(detail)[:300])
+
+    try:
+        if runner is not None:
+            out = runner(cmd)
+        else:
+            if not pro.brain.available():
+                raise RuntimeError("claude CLI not found")
+            out = pro._stream_claude(cmd, dict(os.environ, TRADER_DIR=pd), cfg["review_timeout_s"], on_tool)
+        ans, tools, _ = pro.parse_stream(out, on_tool if runner is not None else None)
+        if not isinstance(ans, dict):
+            raise ValueError("no structured answer")
+    except Exception as e:  # noqa: BLE001
+        rec["errors"].append(f"review failed: {e}")
+        pro.event(tc, "error", f"Claude self-review failed: {e}")
+        st["last_review_attempt_at"] = now
+        pro.save_state(tc, st)
+        return rec
+    rec.update(seconds=round(time.time() - t0), tools=tools, closed_trades=len(outs), **ans)
+    apply(tc, st, ans, now, len(outs))
+    with open(os.path.join(pd, "reviews.jsonl"), "a") as fh:
+        fh.write(json.dumps(rec, default=str) + "\n")
+    _report(tc, rec, sc)
+    pro.event(tc, "review", f"Self-review done ({rec['seconds']}s): playbook rewritten, "
+              f"{len(ans['lessons'])} lessons kept, verdicts: "
+              + (", ".join(f"{s['setup_type']} {s['verdict']}" for s in ans["setups"]) or "none"))
+    return rec
+
+
+def apply(tc, st, ans, now, n_closed):
+    """Write the playbook, replace the lessons (archiving the old ones) and remember the setup verdicts."""
+    pd = pro.pdir(tc)
+    with open(os.path.join(pd, "playbook.md"), "w") as fh:
+        fh.write(f"<!-- written by the self-review on {tc.fmt_ms(now)} from {n_closed} finished trades -->\n")
+        fh.write(ans["playbook"].strip() + "\n")
+    with open(os.path.join(pd, "lessons_archive.jsonl"), "a") as fh:
+        for l in st.get("lessons", []):
+            fh.write(json.dumps({**l, "archived": now}) + "\n")
+    st["lessons"] = [{"ts": now, "lesson": x[:300], "from": "review"} for x in ans["lessons"][:20]]
+    st["setup_verdicts"] = ans["setups"]
+    st["last_review_at"] = now
+    st["review_closed_at"] = n_closed
+    pro.save_state(tc, st)
+
+
+def _report(tc, rec, sc):
+    d = os.path.join(pro.pdir(tc), "reviews")
+    os.makedirs(d, exist_ok=True)
+    L = [f"# Self-review {tc.fmt_ms(rec['ts'])}", "", f"**Why:** {rec['reason']}  ", f"**Took:** {rec['seconds']}s, "
+         f"{len(rec.get('tools', []))} tool calls, {rec['closed_trades']} finished trades", "", "## Summary", "",
+         rec["summary"], "", "## Scorecard", "", "```", ledger.render(sc), "```", "", "## Setup verdicts", ""]
+    for s in rec["setups"]:
+        L.append(f"- **{s['setup_type']}: {s['verdict']}** ({s['conditions']}): {s['evidence']}")
+    L += ["", "## Calibration", "", rec["calibration"], "", "## Trades", ""]
+    for n in rec["trade_notes"]:
+        L.append(f"- `{n['id']}` **{n['verdict']}**: {n['note']}")
+    L += ["", "## Lessons kept", ""] + [f"- {x}" for x in rec["lessons"]]
+    L += ["", "## New playbook", "", rec["playbook"]]
+    txt = "\n".join(L) + "\n"
+    with open(os.path.join(d, time.strftime("%Y-%m-%d_%H%M", time.gmtime(rec["ts"] / 1000)) + ".md"), "w") as fh:
+        fh.write(txt)
+    with open(os.path.join(pro.pdir(tc), "last_review.md"), "w") as fh:
+        fh.write(txt)

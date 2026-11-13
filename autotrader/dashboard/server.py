@@ -9,6 +9,7 @@ GET  /charts/<file>    chart images
 POST /api/permission   {"trading": bool, "account": "demo"|"live", "confirm": "LIVE"}
 POST /api/session      run a Claude session now
 POST /api/emergency    emergency stop
+POST /api/review       run Claude's self-review now
 POST requests must carry the page's token (header X-Token): other web pages
 cannot press the buttons.
 """
@@ -19,7 +20,7 @@ import secrets
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from ..bot import ledger, pro
+from ..bot import ledger, pro, review
 from ..bot.skills import ROOT, tc as load_tc
 from .engine import Engine
 
@@ -108,6 +109,10 @@ def make_handler(engine):
                     benchmark=tc.read_json(os.path.join(ROOT, "trader", "bot", "state.json"), {}) or {},
                     research=_research_summary(),
                     track_record=ledger.load_scorecard(tc),
+                    playbook=_read(os.path.join(pdir, "playbook.md")),
+                    review={"last_at": st.get("last_review_at"), "verdicts": st.get("setup_verdicts", []),
+                            "due": review.due(tc), "closed_since": len(ledger.read_jsonl(os.path.join(pdir, "outcomes.jsonl")))
+                            - st.get("review_closed_at", 0), "last": _last_review(pdir)},
                     tool_usage=tool_usage(read_jsonl(os.path.join(pdir, "journal.jsonl"), 100_000)),
                     setup_tests=read_jsonl(os.path.join(pdir, "setup_tests.jsonl"), 12)[::-1],
                     now=tc.now_ms(),
@@ -144,6 +149,11 @@ def make_handler(engine):
                     return self._send(409, {"error": "Claude is already in a session"})
                 threading.Thread(target=engine.run_claude, args=("you asked from the dashboard",), daemon=True).start()
                 return self._send(200, {"started": True})
+            if path == "/api/review":
+                if engine.get().get("claude_busy"):
+                    return self._send(409, {"error": "Claude is busy; try again when it is done"})
+                threading.Thread(target=engine.run_review, args=("you asked from the dashboard",), daemon=True).start()
+                return self._send(200, {"started": True})
             if path == "/api/emergency":
                 return self._send(200, {"results": engine.emergency_stop()})
             return self._send(404, {"error": "not found"})
@@ -169,6 +179,15 @@ def tool_usage(sessions):
         for label in seen:
             use[label]["sessions"] += 1
     return {"sessions": len(sessions), "tools": sorted(use.values(), key=lambda u: (-u["sessions"], -u["calls"], u["tool"]))}
+
+
+def _read(p):
+    return open(p).read() if os.path.exists(p) else None
+
+
+def _last_review(pdir):
+    r = read_jsonl(os.path.join(pdir, "reviews.jsonl"), 1)
+    return {k: r[-1].get(k) for k in ("ts", "summary", "calibration", "closed_trades")} if r else None
 
 
 def _research_summary():

@@ -34,7 +34,9 @@ DEFAULTS = {"coins": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DO
             "btc_move_trigger_pct": 1.5, "poll_seconds": 60, "session_timeout_s": 1200, "model": None,
             "benchmark_daily_tick": True,
             # demo exploration: trade every session to gather experience fast (never applies to live)
-            "explore": True, "explore_risk_pct": 0.5, "explore_max_open": 6, "explore_max_leverage": 5}
+            "explore": True, "explore_risk_pct": 0.5, "explore_max_open": 6, "explore_max_leverage": 5,
+            # self-review: weekly with >= min new finished trades, or as soon as max new trades finished
+            "review_every_days": 7, "review_min_trades": 5, "review_max_trades": 20, "review_timeout_s": 1800}
 
 TOOLS = "Read,Bash"
 ALLOWED = [
@@ -156,6 +158,10 @@ Every session:
 5. Take the ideas with a positive expected value. When you are less sure, take a SMALL position with a stop rather
    than none. Use `actions` to execute: margin_usdt is the USDT you commit; with leverage L the position is
    margin_usdt x L. Stops are your choice; a stop on Binance protects you while nobody is watching.
+
+Your playbook: written by your own periodic self-review from your finished trades (setups you trade with
+conviction, setups still being explored, setups dropped, your calibration correction). Follow it unless today's
+market gives a clear reason not to, and say in `why` when you deviate.
 
 Your track record: every trade you open is followed until it closes on Binance, and the result (in USDT and R) is
 grouped by intent, setup_type, side and coin, with a calibration table (the chance you stated vs how often the target
@@ -337,6 +343,28 @@ def fallback_trade(ideas, prices, held, equity, cfg):
     return None
 
 
+def _short_trend(text):
+    t = str(text or "")
+    return "up" if t.startswith("up") else "down" if t.startswith("down") else "range"
+
+
+def market_context(tc, sym):
+    """What the market looked like when a trade was opened (from the engine's overview), so the record can
+    say which setups work in which conditions."""
+    ov = tc.read_json(os.path.join(pdir(tc), "overview.json"), None) or {}
+    coins = {c["symbol"]: c for c in ov.get("coins", [])}
+    btc, coin = coins.get("BTCUSDT", {}), coins.get(sym, {})
+    pats = {(p["symbol"], p["tf"]): p for p in ov.get("patterns_1h_4h", [])}
+    crowd = {c["symbol"]: c for c in ov.get("crowding", [])}
+    ctx = {"btc_trend": None if not btc else ("up" if btc.get("on") else "down"),
+           "btc_vs_200d_pct": btc.get("distance_pct"), "coin_vs_200d_pct": coin.get("distance_pct"),
+           "coin_7d_pct": coin.get("chg_7d_pct"),
+           "structure_4h": _short_trend(pats.get((sym, "4h"), {}).get("structure")) if (sym, "4h") in pats else None,
+           "structure_1h": _short_trend(pats.get((sym, "1h"), {}).get("structure")) if (sym, "1h") in pats else None,
+           "funding_pct_8h": crowd.get(sym, {}).get("funding_pct_8h")}
+    return ctx
+
+
 def _log_trade(tc, a, r, ideas):
     try:
         idea = next((i for i in ideas if str(i["symbol"]).upper().startswith(a["symbol"].upper().replace("USDT", ""))
@@ -346,6 +374,7 @@ def _log_trade(tc, a, r, ideas):
             sym = a["symbol"].upper() if a["symbol"].upper().endswith("USDT") else a["symbol"].upper() + "USDT"
             fh.write(json.dumps({"id": f"{sym}-{a['market']}-{ts}", "ts": ts, "symbol": sym, "market": a["market"],
                                  "side": a.get("side"), "setup_type": a.get("setup_type") or idea.get("setup_type"),
+                                 "context": market_context(tc, sym),
                                  "intent": a.get("intent", "conviction"), "fallback": bool(a.get("fallback")),
                                  "margin_usdt": a.get("margin_usdt"), "leverage": a.get("leverage"),
                                  "stop": a.get("stop"), "target": a.get("target"), "setup": a.get("strategy"),
@@ -396,6 +425,12 @@ def run_session(reason="manual", runner=None):
     sc = ledger.load_scorecard(tc)
     sc_txt = ("Your track record (finished trades, from Binance fills):\n" + ledger.render(sc) + "\n"
               + ("Last finished trades: " + json.dumps(sc["recent"][:5]) + "\n" if sc["closed"] else "") + "\n")
+    pb = os.path.join(pdir(tc), "playbook.md")
+    if os.path.exists(pb):
+        sc_txt += "Your playbook (from your last self-review):\n" + open(pb).read()[:6000] + "\n\n"
+    if st.get("setup_verdicts"):
+        sc_txt += "Setup verdicts from that review: " + json.dumps(
+            [{k: v.get(k) for k in ("setup_type", "verdict", "conditions")} for v in st["setup_verdicts"]]) + "\n\n"
     ov = tc.read_json(os.path.join(pdir(tc), "overview.json"), None)
     ov_txt = (f"Market overview (refreshed by the engine {(now - ov['updated']) // 60_000} min ago):\n"
               f"{json.dumps(ov, indent=1, default=str)}\n\n") if ov and now - ov.get("updated", 0) < 3_600_000 else \

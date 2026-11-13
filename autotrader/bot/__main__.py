@@ -23,7 +23,7 @@ from .skills import tc as load_tc
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("cmd", choices=["tick", "trader", "research", "pro", "status", "journal", "seal", "stop", "resume"])
-    p.add_argument("sub", nargs="?", choices=["run", "session", "status"], help="for pro")
+    p.add_argument("sub", nargs="?", choices=["run", "session", "status", "review"], help="for pro")
     p.add_argument("--topic")
     p.add_argument("--mode", choices=["watch", "demo"])
     p.add_argument("--no-brain", action="store_true")
@@ -38,6 +38,12 @@ def main(argv=None):
             except KeyboardInterrupt:
                 print("\nStopped. Open positions keep their stops/targets on Binance.")
             return 0
+        if a.sub == "review":
+            from . import review
+            rec = review.run_review("manual request")
+            p = os.path.join(os.environ["TRADER_DIR"], "last_review.md")
+            print(open(p).read() if not rec.get("errors") and os.path.exists(p) else rec)
+            return 1 if rec.get("errors") else 0
         if a.sub == "session":
             rec = pro.run_session("manual request")
             print(open(os.path.join(os.environ["TRADER_DIR"], "last_report.md")).read()

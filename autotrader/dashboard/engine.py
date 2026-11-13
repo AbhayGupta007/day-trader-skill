@@ -14,7 +14,7 @@ import os
 import threading
 import time
 
-from ..bot import ledger, pro
+from ..bot import ledger, pro, review
 from ..bot.chart import render
 from ..bot.patterns import detect
 from ..bot.pro_exec import execute, snapshot
@@ -227,6 +227,18 @@ class Engine:
             self.next_due["charts"] = 0
         return True
 
+    def run_review(self, reason):
+        if self.data.get("claude_busy"):
+            return False
+        self.put("claude_busy", True)
+        self.put("busy_with", "review")
+        try:
+            review.run_review(reason)
+        finally:
+            self.put("claude_busy", False)
+            self.put("busy_with", None)
+        return True
+
     def watcher_loop(self):
         tc = self.tc
         while not self.stop.is_set():
@@ -251,6 +263,10 @@ class Engine:
                 budget_ok = st.get("sessions_per_day", {}).get(day, 0) < cfg["max_sessions_per_day"]
                 if why and gap_ok and budget_ok and not d.get("claude_busy"):
                     self.run_claude("; ".join(why))
+                rv = review.due(tc)
+                retry_ok = now - st.get("last_review_attempt_at", 0) > 6 * 3_600_000   # a failed review waits 6h
+                if rv and retry_ok and not self.get().get("claude_busy"):
+                    self.run_review(rv)
                 if cfg.get("benchmark_daily_tick") and st.get("last_benchmark_day") != day and now % 86_400_000 > 600_000:
                     pro._benchmark_tick(lambda m: pro.event(tc, "benchmark", m))
                     st = pro.load_state(tc)

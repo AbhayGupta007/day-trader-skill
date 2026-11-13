@@ -98,6 +98,7 @@ def match(trade, fills, funding=0.0, price_of=None):
             "intent": trade.get("intent", "conviction"), "fallback": bool(trade.get("fallback")),
             "setup_type": trade.get("setup_type") or "unlabelled", "setup": trade.get("setup"),
             "probability": trade.get("probability"), "expected_r": trade.get("expected_r"),
+            "context": trade.get("context") or {}, "market_label": market_label(trade.get("context")),
             "opened": first, "closed": last, "hours": round((last - first) / 3_600_000, 1),
             "entry": round(entry, 8), "exit": round(exit_, 8), "qty": ent_q, "stop": stop, "target": target,
             "how": how, "fees": round(fees, 4), "funding": round(funding, 4), "pnl_usdt": round(pnl, 4),
@@ -196,6 +197,13 @@ def _rescore(o):
     return o
 
 
+def market_label(ctx):
+    """A short name for the market a trade was opened in, e.g. 'BTC down, coin 4h down'."""
+    if not ctx or ctx.get("btc_trend") is None:
+        return "unknown"
+    return f"BTC {ctx['btc_trend']}, coin 4h {ctx.get('structure_4h') or '?'}"
+
+
 # ---------------------------------------------------------------- the scorecard
 
 def _group(rows):
@@ -210,7 +218,7 @@ def _group(rows):
 
 
 def scorecard(outcomes, open_trades=0):
-    by = lambda key: {k: _group([o for o in outcomes if (o.get(key) if key != "side" else o.get("side")) == k])  # noqa: E731
+    by = lambda key: {k: _group([o for o in outcomes if str(o.get(key)) == k])  # noqa: E731
                       for k in sorted({str(o.get(key)) for o in outcomes})}
     calib = []
     for lo, hi in BUCKETS:
@@ -223,7 +231,7 @@ def scorecard(outcomes, open_trades=0):
                           "trades": len(rows)})
     return {"closed": len(outcomes), "open": open_trades, "all": _group(outcomes),
             "by_intent": by("intent"), "by_setup_type": by("setup_type"), "by_side": by("side"),
-            "by_symbol": by("symbol"), "calibration": calib,
+            "by_symbol": by("symbol"), "by_market": by("market_label"), "calibration": calib,
             "recent": [{k: o.get(k) for k in ("symbol", "side", "intent", "setup_type", "how", "r", "pnl_usdt", "hours",
                                                "probability", "closed")} for o in outcomes[-10:]][::-1]}
 
@@ -243,7 +251,9 @@ def render(sc):
     L = [f"{sc['closed']} finished trades ({sc['open']} open): win rate {g['win_rate_pct']}%, average {g['avg_r']}R, "
          f"total {g['total_r']}R, {g['pnl_usdt']:+.2f} USDT; {g['targets']} hit target, {g['stops']} hit stop"]
     for title, key in (("by intent", "by_intent"), ("by setup type", "by_setup_type"), ("by side", "by_side"),
-                       ("by coin", "by_symbol")):
+                       ("by coin", "by_symbol"), ("by market when opened", "by_market")):
+        if not sc.get(key):
+            continue
         L.append(f"{title}: " + "; ".join(f"{k} {v['trades']} trades {v['win_rate_pct']}% win avg {v['avg_r']}R"
                                          for k, v in sc[key].items()))
     if sc["calibration"]:

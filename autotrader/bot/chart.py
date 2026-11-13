@@ -26,11 +26,11 @@ UP, DOWN, INK = "#1a9e6f", "#d1495b", "#1f2933"
 TF_MS = {"15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}
 
 
-def render(symbol, tf="4h", bars=150, market="spot", out_dir=None, levels=None, name=None):
+def render(symbol, tf="4h", bars=150, market="spot", out_dir=None, levels=None, name=None, end=None):
     """levels: optional [(price, label, color)] drawn as horizontal lines (entries, stops, targets)."""
     tc = load_tc()
     sym = tc.norm_symbol(symbol)
-    k = tc.klines(sym, tf, min(bars + 210, 1000), market)
+    k = tc.klines(sym, tf, min(bars + 210, 1000), market, end=end)
     if len(k) < 30:
         raise SystemExit(f"not enough data for {sym} {tf}")
     t = np.array([b["t"] for b in k])
@@ -81,8 +81,20 @@ def main(argv=None):
     p.add_argument("--tf", default="4h", choices=sorted(TF_MS))
     p.add_argument("--bars", type=int, default=150)
     p.add_argument("--market", default="spot", choices=["spot", "perp"])
+    p.add_argument("--end", help="draw the bars up to this time (UTC 'YYYY-MM-DD HH:MM' or epoch ms), e.g. a past trade")
+    p.add_argument("--levels", default="", help="horizontal lines, e.g. entry=1.022,stop=1.047,target=0.975")
     a = p.parse_args(argv)
-    print(render(a.symbol, a.tf, a.bars, a.market))
+    end = None
+    if a.end:
+        end = int(a.end) if a.end.isdigit() else int(datetime.strptime(a.end, "%Y-%m-%d %H:%M").replace(
+            tzinfo=timezone.utc).timestamp() * 1000)
+    colors = {"stop": "#d1495b", "target": "#1a9e6f", "exit": "#7a5af8"}
+    levels = []
+    for part in filter(None, a.levels.split(",")):
+        k, _, v = part.partition("=")
+        levels.append((float(v), k.strip(), colors.get(k.strip(), "#1f2933")))
+    name = f"{load_tc().norm_symbol(a.symbol)}_{a.market}_{a.tf}" + (f"_{end}" if end else "") + ".png"
+    print(render(a.symbol, a.tf, a.bars, a.market, levels=levels, end=end, name=name))
     return 0
 
 
