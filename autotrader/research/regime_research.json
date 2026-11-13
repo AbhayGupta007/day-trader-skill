@@ -1,0 +1,391 @@
+{
+ "start_day_index": 300,
+ "days_traded": 1522,
+ "btc_buy_hold": {
+  "return_pct": 165.95917536815296,
+  "cagr_pct": 26.457450754693546,
+  "max_drawdown_pct": -53.36246651761564,
+  "sharpe": 0.7312727726159775,
+  "trades": 2
+ },
+ "grid": [
+  {
+   "sma": 50,
+   "band_pct": 0.0,
+   "return_pct": 124.3799818837727,
+   "cagr_pct": 21.402311481268853,
+   "max_drawdown_pct": -33.89983867360789,
+   "sharpe": 0.7254505213313605,
+   "trades": 84
+  },
+  {
+   "sma": 50,
+   "band_pct": 1.0,
+   "return_pct": 137.87690399308556,
+   "cagr_pct": 23.116043126679386,
+   "max_drawdown_pct": -35.754927079628914,
+   "sharpe": 0.7658846317853735,
+   "trades": 48
+  },
+  {
+   "sma": 50,
+   "band_pct": 2.0,
+   "return_pct": 90.17611955462934,
+   "cagr_pct": 16.678300367446997,
+   "max_drawdown_pct": -42.832673092214165,
+   "sharpe": 0.6157490608992947,
+   "trades": 44
+  },
+  {
+   "sma": 50,
+   "band_pct": 3.0,
+   "return_pct": 80.01930790333913,
+   "cagr_pct": 15.151570779596678,
+   "max_drawdown_pct": -45.63801859140158,
+   "sharpe": 0.5801682779517099,
+   "trades": 38
+  },
+  {
+   "sma": 50,
+   "band_pct": 5.0,
+   "return_pct": 35.32573154464613,
+   "cagr_pct": 7.529552129359196,
+   "max_drawdown_pct": -45.07742129639446,
+   "sharpe": 0.3817964358138318,
+   "trades": 30
+  },
+  {
+   "sma": 100,
+   "band_pct": 0.0,
+   "return_pct": 72.41217544987566,
+   "cagr_pct": 13.964629311707522,
+   "max_drawdown_pct": -46.36867304191555,
+   "sharpe": 0.5433975379884743,
+   "trades": 60
+  },
+  {
+   "sma": 100,
+   "band_pct": 1.0,
+   "return_pct": 96.6416726228494,
+   "cagr_pct": 17.618168126511534,
+   "max_drawdown_pct": -40.89967657848605,
+   "sharpe": 0.6289673776092053,
+   "trades": 30
+  },
+  {
+   "sma": 100,
+   "band_pct": 2.0,
+   "return_pct": 134.71679035194333,
+   "cagr_pct": 22.721556000933752,
+   "max_drawdown_pct": -34.8142533849929,
+   "sharpe": 0.7449379823627263,
+   "trades": 22
+  },
+  {
+   "sma": 100,
+   "band_pct": 3.0,
+   "return_pct": 117.90811523131298,
+   "cagr_pct": 20.552638741356198,
+   "max_drawdown_pct": -36.66227216310137,
+   "sharpe": 0.6984123524247263,
+   "trades": 20
+  },
+  {
+   "sma": 100,
+   "band_pct": 5.0,
+   "return_pct": 99.2088256158883,
+   "cagr_pct": 17.984834231121383,
+   "max_drawdown_pct": -41.856776192333626,
+   "sharpe": 0.6380367270152839,
+   "trades": 16
+  },
+  {
+   "sma": 150,
+   "band_pct": 0.0,
+   "return_pct": 116.72374976511529,
+   "cagr_pct": 20.395076681948087,
+   "max_drawdown_pct": -36.66481310373989,
+   "sharpe": 0.6915174531870041,
+   "trades": 40
+  },
+  {
+   "sma": 150,
+   "band_pct": 1.0,
+   "return_pct": 92.22951074120702,
+   "cagr_pct": 16.97938949859037,
+   "max_drawdown_pct": -36.30162233241657,
+   "sharpe": 0.615439681425116,
+   "trades": 28
+  },
+  {
+   "sma": 150,
+   "band_pct": 2.0,
+   "return_pct": 101.96985471679896,
+   "cagr_pct": 18.37520501309946,
+   "max_drawdown_pct": -39.78979893080343,
+   "sharpe": 0.6471024837825169,
+   "trades": 20
+  },
+  {
+   "sma": 150,
+   "band_pct": 3.0,
+   "return_pct": 92.64963974524223,
+   "cagr_pct": 17.040691579598423,
+   "max_drawdown_pct": -40.648042501058285,
+   "sharpe": 0.6162560034801052,
+   "trades": 18
+  },
+  {
+   "sma": 150,
+   "band_pct": 5.0,
+   "return_pct": 90.65798113552006,
+   "cagr_pct": 16.749176876270223,
+   "max_drawdown_pct": -44.084700709735706,
+   "sharpe": 0.6104435607454002,
+   "trades": 14
+  },
+  {
+   "sma": 200,
+   "band_pct": 0.0,
+   "return_pct": 114.3251498365732,
+   "cagr_pct": 20.073963362362825,
+   "max_drawdown_pct": -37.49411125914866,
+   "sharpe": 0.6767555154341454,
+   "trades": 34
+  },
+  {
+   "sma": 200,
+   "band_pct": 1.0,
+   "return_pct": 99.74926732543568,
+   "cagr_pct": 18.061567352473084,
+   "max_drawdown_pct": -43.22731818131539,
+   "sharpe": 0.6309759995003168,
+   "trades": 22
+  },
+  {
+   "sma": 200,
+   "band_pct": 2.0,
+   "return_pct": 122.1821931378687,
+   "cagr_pct": 21.115883598262243,
+   "max_drawdown_pct": -41.114333245936194,
+   "sharpe": 0.7005256124425755,
+   "trades": 16
+  },
+  {
+   "sma": 200,
+   "band_pct": 3.0,
+   "return_pct": 92.95651385909692,
+   "cagr_pct": 17.08540417288773,
+   "max_drawdown_pct": -45.19588793720034,
+   "sharpe": 0.6121491403271706,
+   "trades": 14
+  },
+  {
+   "sma": 200,
+   "band_pct": 5.0,
+   "return_pct": 130.85551512002831,
+   "cagr_pct": 22.234023030800554,
+   "max_drawdown_pct": -32.68011247146382,
+   "sharpe": 0.7250973512908334,
+   "trades": 10
+  },
+  {
+   "sma": 250,
+   "band_pct": 0.0,
+   "return_pct": 60.87613570608279,
+   "cagr_pct": 12.086306855286132,
+   "max_drawdown_pct": -45.21019385567104,
+   "sharpe": 0.4875101697943948,
+   "trades": 42
+  },
+  {
+   "sma": 250,
+   "band_pct": 1.0,
+   "return_pct": 74.51526525034072,
+   "cagr_pct": 14.296692058355,
+   "max_drawdown_pct": -44.96267010580098,
+   "sharpe": 0.5379637112252534,
+   "trades": 24
+  },
+  {
+   "sma": 250,
+   "band_pct": 2.0,
+   "return_pct": 95.42520604385768,
+   "cagr_pct": 17.443148740833813,
+   "max_drawdown_pct": -43.80455258264171,
+   "sharpe": 0.6089722750674725,
+   "trades": 14
+  },
+  {
+   "sma": 250,
+   "band_pct": 3.0,
+   "return_pct": 87.65472939224586,
+   "cagr_pct": 16.305189831429967,
+   "max_drawdown_pct": -44.09148888459972,
+   "sharpe": 0.5838309361998317,
+   "trades": 14
+  },
+  {
+   "sma": 250,
+   "band_pct": 5.0,
+   "return_pct": 106.96242917496343,
+   "cagr_pct": 19.07090532676936,
+   "max_drawdown_pct": -48.09080357225626,
+   "sharpe": 0.6409507131135483,
+   "trades": 10
+  },
+  {
+   "sma": 300,
+   "band_pct": 0.0,
+   "return_pct": 100.39108662849654,
+   "cagr_pct": 18.152489600013986,
+   "max_drawdown_pct": -37.21796217586433,
+   "sharpe": 0.6187949927233184,
+   "trades": 18
+  },
+  {
+   "sma": 300,
+   "band_pct": 1.0,
+   "return_pct": 87.54071284933164,
+   "cagr_pct": 16.288228052516196,
+   "max_drawdown_pct": -39.7426382683255,
+   "sharpe": 0.5788331109256017,
+   "trades": 16
+  },
+  {
+   "sma": 300,
+   "band_pct": 2.0,
+   "return_pct": 87.00667668518751,
+   "cagr_pct": 16.208677170838182,
+   "max_drawdown_pct": -41.71621451545365,
+   "sharpe": 0.5775245161648569,
+   "trades": 14
+  },
+  {
+   "sma": 300,
+   "band_pct": 3.0,
+   "return_pct": 107.7059597508768,
+   "cagr_pct": 19.173419651811674,
+   "max_drawdown_pct": -41.71621451545363,
+   "sharpe": 0.6388840345988422,
+   "trades": 10
+  },
+  {
+   "sma": 300,
+   "band_pct": 5.0,
+   "return_pct": 176.35123481018437,
+   "cagr_pct": 27.62599133885184,
+   "max_drawdown_pct": -45.99855732151918,
+   "sharpe": 0.8075694772639114,
+   "trades": 4
+  }
+ ],
+ "coins": [
+  {
+   "coin": "BTCUSDT",
+   "return_pct": 122.1821931378687,
+   "cagr_pct": 21.115883598262243,
+   "max_drawdown_pct": -41.114333245936194,
+   "sharpe": 0.7005256124425755,
+   "trades": 16,
+   "buy_hold": {
+    "return_pct": 165.95917536815296,
+    "cagr_pct": 26.457450754693546,
+    "max_drawdown_pct": -53.36246651761564,
+    "sharpe": 0.7312727726159775,
+    "trades": 2
+   },
+   "beats_random_pct": 78.5,
+   "random_median_cagr": 9.873850768299018
+  },
+  {
+   "coin": "ETHUSDT",
+   "return_pct": 17.553605475887668,
+   "cagr_pct": 3.9572498371373444,
+   "max_drawdown_pct": -51.84409105834157,
+   "sharpe": 0.3042701049861764,
+   "trades": 16,
+   "buy_hold": {
+    "return_pct": 11.135409717657542,
+    "cagr_pct": 2.565991653591926,
+    "max_drawdown_pct": -67.55345017766713,
+    "sharpe": 0.35798447392540383,
+    "trades": 2
+   },
+   "beats_random_pct": 66.5,
+   "random_median_cagr": -3.5380566563608937
+  },
+  {
+   "coin": "SOLUSDT",
+   "return_pct": 64.55036560609304,
+   "cagr_pct": 12.695360210921237,
+   "max_drawdown_pct": -71.72196429702561,
+   "sharpe": 0.4973800552478004,
+   "trades": 30,
+   "buy_hold": {
+    "return_pct": 96.24814874683223,
+    "cagr_pct": 17.561640060323814,
+    "max_drawdown_pct": -76.2568233003779,
+    "sharpe": 0.6292657403386817,
+    "trades": 2
+   },
+   "beats_random_pct": 76.5,
+   "random_median_cagr": -2.134698527150458
+  },
+  {
+   "coin": "BNBUSDT",
+   "return_pct": -23.243040990347964,
+   "cagr_pct": -6.1506468313134555,
+   "max_drawdown_pct": -58.84644531469675,
+   "sharpe": 0.06507404921133407,
+   "trades": 34,
+   "buy_hold": {
+    "return_pct": 90.84859544869927,
+    "cagr_pct": 16.77717655587991,
+    "max_drawdown_pct": -58.197950130029064,
+    "sharpe": 0.5585099371080277,
+    "trades": 2
+   },
+   "beats_random_pct": 20.0,
+   "random_median_cagr": 2.745542462607309
+  },
+  {
+   "coin": "XRPUSDT",
+   "return_pct": -43.545401498559336,
+   "cagr_pct": -12.820501286066222,
+   "max_drawdown_pct": -70.54107849614925,
+   "sharpe": 0.12519794175476076,
+   "trades": 38,
+   "buy_hold": {
+    "return_pct": 137.64141765601755,
+    "cagr_pct": 23.086784416323614,
+    "max_drawdown_pct": -76.19617809148265,
+    "sharpe": 0.6355727841212205,
+    "trades": 2
+   },
+   "beats_random_pct": 27.0,
+   "random_median_cagr": 7.172437280795929
+  }
+ ],
+ "dual_momentum": {
+  "return_pct": 46.41479731207032,
+  "cagr_pct": 9.58119654933296,
+  "max_drawdown_pct": -45.78521118751802,
+  "sharpe": 0.42921240270508876,
+  "trades": 24
+ },
+ "vol_scaled": {
+  "return_pct": 117.42820802968019,
+  "cagr_pct": 20.48887291082586,
+  "max_drawdown_pct": -38.067291383375505,
+  "sharpe": 0.7130193621081284,
+  "trades": 28
+ },
+ "plain_same_span": {
+  "return_pct": 122.1821931378687,
+  "cagr_pct": 21.115883598262243,
+  "max_drawdown_pct": -41.114333245936194,
+  "sharpe": 0.7005256124425755,
+  "trades": 16
+ }
+}

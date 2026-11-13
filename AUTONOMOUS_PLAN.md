@@ -44,6 +44,12 @@ Research findings so far (all on Binance history, costs included):
    **The only candidate so far.** Weekly momentum has a real pre-tax signal but loses
    after tax; slower momentum is borderline; funding carry is under 1% a year.
 
+7. Robustness check (same start date for all variants): the regime rule cut BTC's
+   worst drawdown in all 30 settings tested (-33% to -48% vs -53%) but beat buy and
+   hold on return in only 1 of 30; it does not carry over to choppy coins (BNB, XRP).
+   **It is a risk reducer, not a return booster.** Nothing tested beats holding BTC
+   on return after India's tax.
+
 Implication: the data favours a **slow** bot (a few trades a year per idea), not a
 day-trader. The automatic loop (Phases 3-4) will be built around regime allocation
 first, in watch-only mode, while research continues.

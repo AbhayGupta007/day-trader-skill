@@ -23,6 +23,7 @@ LEADERBOARD = os.path.join(os.path.dirname(HERE), "research", "leaderboard.json"
 TREND_STUDY = os.path.join(os.path.dirname(HERE), "research", "trend_study.json")
 CARDS = os.path.join(HERE, "cards.json")
 ALLOC = os.path.join(os.path.dirname(HERE), "research", "allocation_study.json")
+ROBUST = os.path.join(os.path.dirname(HERE), "research", "regime_research.json")
 SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT"]
 FWD = 10
 
@@ -274,6 +275,29 @@ def write_strategies():
               "- **Weekly momentum has a real signal** (it beat every random pick before tax) **but India's tax",
               "  destroys it**: hundreds of trades, each winning one taxed, no credit for losers.",
               "- **Funding carry** is very safe and very small: under 1% a year after tax.", ""]
+    rb = json.load(open(ROBUST)) if os.path.exists(ROBUST) else None
+    if rb:
+        bh = rb["btc_buy_hold"]
+        g = rb["grid"]
+        L += ["", "## Is the regime rule robust? (same start date for every variant)", "",
+              f"BTC buy and hold over the same {rb['days_traded']} days: {bh['cagr_pct']:+.1f}% a year after tax, "
+              f"max drawdown {bh['max_drawdown_pct']:.0f}%.", "",
+              "| 200-day average... | result |", "| --- | --- |",
+              f"| 30 settings (average 50-300 days, band 0-5%) | {sum(1 for x in g if x['cagr_pct'] > bh['cagr_pct'])} "
+              f"beat buy and hold on return; {sum(1 for x in g if x['max_drawdown_pct'] > bh['max_drawdown_pct'])} "
+              f"had a smaller drawdown (range {min(x['max_drawdown_pct'] for x in g):.0f}% to "
+              f"{max(x['max_drawdown_pct'] for x in g):.0f}%) |"]
+        for x in rb["coins"]:
+            L.append(f"| same rule on {x['coin']} | {x['cagr_pct']:+.1f}% a year vs buy and hold "
+                     f"{x['buy_hold']['cagr_pct']:+.1f}%; drawdown {x['max_drawdown_pct']:.0f}% vs "
+                     f"{x['buy_hold']['max_drawdown_pct']:.0f}% |")
+        v = rb["vol_scaled"]
+        L += [f"| volatility-scaled version on BTC | {v['cagr_pct']:+.1f}% a year, drawdown {v['max_drawdown_pct']:.0f}%, "
+              f"Sharpe {v['sharpe']:.2f} |", "",
+              "**What it shows:** the rule is a robust **risk reducer** for BTC (every setting cut the worst",
+              "drawdown) but not a return booster (it usually gave up some return in strong rallies), and it does",
+              "not carry over to choppier coins. Nothing tested so far beats simply holding BTC on return after",
+              "India's tax.", ""]
     L += ["", "## What the results say", "",
           "- **Nothing passed yet.** That is a normal, useful result: it stops the bot from trading noise.",
           "- **Costs decide most short-timeframe strategies.** On 1h bars the random-entry baseline loses about",
@@ -333,6 +357,15 @@ def write_cards():
         doc["findings"].append("BTC regime allocation (hold BTC above its 200-day average) is the only candidate: "
                                "+17% a year after tax, -41% max drawdown vs -75% buy and hold, 16 trades in 5 years.")
         doc["findings"].append("Cross-sectional momentum has a real pre-tax signal, but per-trade tax makes it lose.")
+    rb = json.load(open(ROBUST)) if os.path.exists(ROBUST) else None
+    if rb:
+        g, bh = rb["grid"], rb["btc_buy_hold"]
+        doc["regime_robustness"] = rb
+        doc["findings"].append(
+            f"On a fair common start date, BTC buy and hold made {bh['cagr_pct']:+.1f}%/yr after tax; the regime rule beat "
+            f"it on return in {sum(1 for x in g if x['cagr_pct'] > bh['cagr_pct'])} of {len(g)} settings but had a "
+            f"smaller drawdown in {sum(1 for x in g if x['max_drawdown_pct'] > bh['max_drawdown_pct'])} of {len(g)}: "
+            "it is a risk reducer, not a return booster, and it does not carry over to choppy coins (BNB, XRP).")
     with open(CARDS, "w") as fh:
         json.dump(doc, fh, indent=1, default=float)
 

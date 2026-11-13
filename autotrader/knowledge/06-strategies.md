@@ -101,6 +101,26 @@ BTC buy and hold over the whole period: +2.1% a year after tax, max drawdown -75
 - **Funding carry** is very safe and very small: under 1% a year after tax.
 
 
+## Is the regime rule robust? (same start date for every variant)
+
+BTC buy and hold over the same 1522 days: +26.5% a year after tax, max drawdown -53%.
+
+| 200-day average... | result |
+| --- | --- |
+| 30 settings (average 50-300 days, band 0-5%) | 1 beat buy and hold on return; 30 had a smaller drawdown (range -48% to -33%) |
+| same rule on BTCUSDT | +21.1% a year vs buy and hold +26.5%; drawdown -41% vs -53% |
+| same rule on ETHUSDT | +4.0% a year vs buy and hold +2.6%; drawdown -52% vs -68% |
+| same rule on SOLUSDT | +12.7% a year vs buy and hold +17.6%; drawdown -72% vs -76% |
+| same rule on BNBUSDT | -6.2% a year vs buy and hold +16.8%; drawdown -59% vs -58% |
+| same rule on XRPUSDT | -12.8% a year vs buy and hold +23.1%; drawdown -71% vs -76% |
+| volatility-scaled version on BTC | +20.5% a year, drawdown -38%, Sharpe 0.71 |
+
+**What it shows:** the rule is a robust **risk reducer** for BTC (every setting cut the worst
+drawdown) but not a return booster (it usually gave up some return in strong rallies), and it does
+not carry over to choppier coins. Nothing tested so far beats simply holding BTC on return after
+India's tax.
+
+
 ## What the results say
 
 - **Nothing passed yet.** That is a normal, useful result: it stops the bot from trading noise.
