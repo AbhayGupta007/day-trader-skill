@@ -18,7 +18,7 @@ and moved 3.20% on average either way. A pattern is only useful if it beats that
 | morning star | bullish | 905 | 48.3% | +0.07% |
 | evening star | bearish | 966 | 48.9% | -0.15% |
 | inside bar | neutral | 10,535 | n/a | 3.13% (size, either way) |
-| nr7 | neutral | 8,707 | n/a | 3.05% (size, either way) |
+| nr7 | neutral | 8,708 | n/a | 3.05% (size, either way) |
 | three white soldiers | bullish | 996 | 51.0% | +0.49% |
 | three black crows | bearish | 901 | 48.9% | +0.18% |
 

@@ -58,6 +58,13 @@ Research findings so far (all on Binance history, costs included):
    nothing passes the corrected bar. A high perp premium hinted at continuation
    (p~0.015, stable in both halves); it is forward-tested live as a shadow signal.
 
+9. Shorting in down-trends (Claude research session, 2017+ data, full-size 1x perp
+   shorts): makes the regime rule worse (+7 to +16%/yr vs +20% long-or-cash); bull-market
+   squeezes (2021, 2025) outweigh the 2022 bear after tax.
+10. Machine learning, long/short flipping on 1h and 15m candles: the model predicts
+    direction 53-55% out of sample (58-59% when confident) but every variant is wiped
+    out by costs; breakeven needs ~64-65% on 1h; on 15m even 70% loses.
+
 Implication: the data favours a **slow** bot (a few trades a year per idea), not a
 day-trader. The automatic loop (Phases 3-4) will be built around regime allocation
 first, in watch-only mode, while research continues.

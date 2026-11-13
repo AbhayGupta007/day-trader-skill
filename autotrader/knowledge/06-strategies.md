@@ -155,6 +155,27 @@ above-normal returns in both halves of the data (p about 0.015): strength tends 
 now tracked live by the bot as a shadow signal (logged, never traded) for an honest forward test.
 
 
+## Machine learning: predict the next candle, flip long and short
+
+A model trained on 40+ features (indicators, patterns, regime, funding, premium) predicted whether the
+next candle closes up, retrained monthly and tested only on months it never saw. The strategy went long
+on 'up', short on 'down' (or only when confident), paying 0.05% fee + 0.02% slippage per side, funding,
+and 30% tax on each winning trade.
+
+| coin | candles | accuracy | trades a day | a year before costs | a year after costs and tax | buy and hold after tax |
+| --- | --- | --- | --- | --- | --- | --- |
+| BTCUSDT | 1h | 54.8% | 9 | +209% | -100% | +25% |
+| ETHUSDT | 1h | 54.2% | 9 | +89% | -100% | +32% |
+| BTCUSDT | 15m | 53.0% | 32 | +203% | -100% | +17% |
+| ETHUSDT | 15m | 53.3% | 30 | +63% | -100% | -2% |
+
+**What it shows:** the model predicts direction better than a coin flip (53-55%, up to 58-59% when
+it is most confident), and that is worth a lot before costs. But every flip pays fees and slippage on
+both sides: at 9-31 trades a day the costs exceed the edge many times over and the account is wiped out.
+A synthetic predictor needs about 64-65% accuracy on 1h candles to break even after costs and tax; on
+15m candles even 70% loses everything. Small, frequent trades cannot work at retail costs.
+
+
 ## What the results say
 
 - **Nothing passed yet.** That is a normal, useful result: it stops the bot from trading noise.

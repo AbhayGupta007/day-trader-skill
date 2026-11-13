@@ -25,6 +25,7 @@ CARDS = os.path.join(HERE, "cards.json")
 ALLOC = os.path.join(os.path.dirname(HERE), "research", "allocation_study.json")
 ROBUST = os.path.join(os.path.dirname(HERE), "research", "regime_research.json")
 SIGNALS = os.path.join(os.path.dirname(HERE), "research", "signal_study.json")
+ML = {tf: os.path.join(os.path.dirname(HERE), "research", f"ml_study_{tf}.json") for tf in ("1h", "15m")}
 SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT"]
 FWD = 10
 
@@ -314,6 +315,25 @@ def write_strategies():
         L += ["", "**What it shows:** nothing passes. The one hint is a **high perp premium (basis)**, followed by",
               "above-normal returns in both halves of the data (p about 0.015): strength tends to continue. It is",
               "now tracked live by the bot as a shadow signal (logged, never traded) for an honest forward test.", ""]
+    ml = {tf: json.load(open(p)) for tf, p in ML.items() if os.path.exists(p)}
+    if ml:
+        L += ["", "## Machine learning: predict the next candle, flip long and short", "",
+              "A model trained on 40+ features (indicators, patterns, regime, funding, premium) predicted whether the",
+              "next candle closes up, retrained monthly and tested only on months it never saw. The strategy went long",
+              "on 'up', short on 'down' (or only when confident), paying 0.05% fee + 0.02% slippage per side, funding,",
+              "and 30% tax on each winning trade.", "",
+              "| coin | candles | accuracy | trades a day | a year before costs | a year after costs and tax | buy and hold after tax |",
+              "| --- | --- | --- | --- | --- | --- | --- |"]
+        for tf, rows in ml.items():
+            for r in rows:
+                s0 = r["gbm"]["strategies"]["0.0"]
+                L.append(f"| {r['symbol']} | {tf} | {r['gbm']['accuracy_pct']:.1f}% | {s0['trades_per_day']:.0f} | "
+                         f"{s0['gross_cagr_pct']:+.0f}% | {s0['after_tax_cagr_pct']:+.0f}% | {r['buy_hold_after_tax_cagr_pct']:+.0f}% |")
+        L += ["", "**What it shows:** the model predicts direction better than a coin flip (53-55%, up to 58-59% when",
+              "it is most confident), and that is worth a lot before costs. But every flip pays fees and slippage on",
+              "both sides: at 9-31 trades a day the costs exceed the edge many times over and the account is wiped out.",
+              "A synthetic predictor needs about 64-65% accuracy on 1h candles to break even after costs and tax; on",
+              "15m candles even 70% loses everything. Small, frequent trades cannot work at retail costs.", ""]
     L += ["", "## What the results say", "",
           "- **Nothing passed yet.** That is a normal, useful result: it stops the bot from trading noise.",
           "- **Costs decide most short-timeframe strategies.** On 1h bars the random-entry baseline loses about",
@@ -379,6 +399,10 @@ def write_cards():
         doc["findings"].append("New data (funding, basis, taker flow, capitulation): no signal passes. A high perp "
                                "premium (basis) hinted at continuation (p~0.015, stable in both halves); it is being "
                                "forward-tested as a shadow signal, not traded.")
+    if any(os.path.exists(p) for p in ML.values()):
+        doc["findings"].append("Machine learning on 1h/15m candles (40+ features, monthly walk-forward) predicts the next "
+                               "candle 53-55% right (58-59% when confident), but flipping long/short on it is wiped out "
+                               "by fees and slippage; breakeven needs ~64-65% on 1h, and even 70% loses on 15m.")
     rb = json.load(open(ROBUST)) if os.path.exists(ROBUST) else None
     if rb:
         g, bh = rb["grid"], rb["btc_buy_hold"]

@@ -9,6 +9,7 @@
   "BTC regime allocation (hold BTC above its 200-day average) is the only candidate: +17% a year after tax, -41% max drawdown vs -75% buy and hold, 16 trades in 5 years.",
   "Cross-sectional momentum has a real pre-tax signal, but per-trade tax makes it lose.",
   "New data (funding, basis, taker flow, capitulation): no signal passes. A high perp premium (basis) hinted at continuation (p~0.015, stable in both halves); it is being forward-tested as a shadow signal, not traded.",
+  "Machine learning on 1h/15m candles (40+ features, monthly walk-forward) predicts the next candle 53-55% right (58-59% when confident), but flipping long/short on it is wiped out by fees and slippage; breakeven needs ~64-65% on 1h, and even 70% loses on 15m.",
   "On a fair common start date, BTC buy and hold made +26.5%/yr after tax; the regime rule beat it on return in 1 of 30 settings but had a smaller drawdown in 30 of 30: it is a risk reducer, not a return booster, and it does not carry over to choppy coins (BNB, XRP)."
  ],
  "cards": {
