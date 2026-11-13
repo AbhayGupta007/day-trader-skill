@@ -1,6 +1,7 @@
 """python -m autotrader.bot <command>
 
-  tick [--mode watch|demo] [--no-brain]   run one decision cycle (default: watch, brain on)
+  tick [--mode watch|demo] [--no-brain]   run one decision cycle (rule bot + Claude shadow trader)
+  trader                                  run only the Claude shadow trader (paper portfolio)
   status                                  the bot's ledger and last decision
   journal [-n 10]                         recent decisions
   seal                                    fingerprint the locked guard after a human reviewed the limits
@@ -19,7 +20,7 @@ from .skills import tc as load_tc
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices=["tick", "status", "journal", "seal", "stop", "resume"])
+    p.add_argument("cmd", choices=["tick", "trader", "status", "journal", "seal", "stop", "resume"])
     p.add_argument("--mode", choices=["watch", "demo"])
     p.add_argument("--no-brain", action="store_true")
     p.add_argument("-n", type=int, default=10)
@@ -61,6 +62,13 @@ def main(argv=None):
             f = r["final"]
             print(tc.fmt_ms(r["ts"]), r["mode"], f["kind"].upper(), f"{f.get('value', 0):.2f}", "-", f.get("note", ""))
         return 0
+    if a.cmd == "trader":
+        from . import claude_trader
+        cfg = load_cfg(tc)
+        r = claude_trader.run(tc, capital=cfg["capital"], model=cfg.get("brain_model"))
+        print(json.dumps({k: r.get(k) for k in ("decision", "changes", "stops", "clipped", "scoreboard", "errors")},
+                         indent=2, default=str))
+        return 1 if r.get("errors") else 0
     rec, report = tick(mode=a.mode, use_brain=not a.no_brain)
     print(report)
     return 1 if rec["errors"] else 0

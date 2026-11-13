@@ -173,7 +173,7 @@ def test_shadow_fill_books_fees_gains_and_tax():
 def test_full_tick_in_watch_mode_offline(tmp_path, monkeypatch):
     monkeypatch.setenv("TRADER_DIR", str(tmp_path))
     (tmp_path / "bot").mkdir()
-    (tmp_path / "bot" / "config.json").write_text(json.dumps({"notify": False}))   # no desktop pop-ups in tests
+    (tmp_path / "bot" / "config.json").write_text(json.dumps({"notify": False, "claude_trader": False}))   # no desktop pop-ups in tests
     tc = load_tc()
     monkeypatch.setattr(tc, "filters", lambda s, m="spot": {"tick": 0.01, "step": 0.00001, "min_qty": 0.00001,
                                                              "min_notional": 5.0, "status": "TRADING"})

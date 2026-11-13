@@ -25,6 +25,10 @@ Status (2026-11-13, branch `crypto`):
   Reconciliation with Binance before every demo decision, order recovery by client
   id after network errors, stop retries with a sell-back failsafe, a run lock, and
   10 failure drills. Left: the demo soak test (a couple of weeks of real demo orders).
+- **Claude as trader (shadow, started 2026-11-13)**: Claude decides a full paper
+  portfolio daily from all skill outputs and the knowledge; scored against the rule
+  bot and BTC buy and hold, forward only (its judgement cannot be backtested
+  honestly). Can earn real authority only by beating both over months.
 - Phases 5-8 not started.
 
 Research findings so far (all on Binance history, costs included):
