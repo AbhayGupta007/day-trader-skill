@@ -45,10 +45,10 @@ a{color:var(--accent)}
 <main>
   <section class="card c4"><h2>Account</h2><div id="account"></div></section>
   <section class="card c4"><h2>Performance</h2><canvas id="eq" height="150"></canvas><div id="perf" class="small"></div></section>
-  <section class="card c4"><h2>Market regime (BTC)</h2><div id="regime"></div></section>
+  <section class="card c4"><h2>Trend of each coin (vs its 200-day average)</h2><div id="regime"></div></section>
 
   <section class="card c7"><h2>Claude's mind</h2><div id="mind"></div></section>
-  <section class="card c5 charts"><h2>Charts</h2><div id="charts"></div></section>
+  <section class="card c5 charts"><h2>Charts</h2><div id="chartTabs" style="margin-bottom:8px"></div><div id="charts"></div></section>
 
   <section class="card c6"><h2>Open positions and orders</h2><div id="positions"></div></section>
   <section class="card c6"><h2>Market overview</h2><div id="prices" class="scroll"></div></section>
@@ -133,18 +133,19 @@ function renderPerf(d) {
       options: {animation: false, plugins: {legend: {labels: {boxWidth: 12}}}, scales: {x: {display: false}, y: {ticks: {callback: v => v + "%"}}}}});
     else { eqChart.data.labels = labels; eqChart.data.datasets[0].data = mine; eqChart.data.datasets[1].data = btc; eqChart.update(); }
   }
-  const b = d.benchmark || {}; const bEq = b.cash != null ? b.cash + (b.qty || 0) * (d.regime?.btc_close || 0) : null;
+  const btcClose = (d.regimes || []).find(r => r.symbol === "BTCUSDT")?.close || d.regime?.btc_close || 0;
+  const b = d.benchmark || {}; const bEq = b.cash != null ? b.cash + (b.qty || 0) * btcClose : null;
   $("perf").innerHTML = `Rule bot benchmark (paper, 1,000 USDT): ${bEq ? pct(100 * (bEq / 1000 - 1)) : "-"}`
     + `<br>Claude sessions so far: ${c.sessions ?? 0}`;
 }
 
 function renderRegime(d) {
-  const r = d.regime; if (!r) { $("regime").innerHTML = "<span class='muted'>loading...</span>"; return; }
-  $("regime").innerHTML = `<div class="big ${r.on ? "up" : "down"}">${r.on ? "UPTREND (ON)" : "DOWNTREND (OFF)"}</div>
-    <table><tr><td>BTC close</td><td class="num">${fmt(r.btc_close)}</td></tr>
-    <tr><td>200-day average</td><td class="num">${fmt(r.sma200)} (${pct(r.distance_pct)})</td></tr>
-    <tr><td>Turns ON above</td><td class="num">${fmt(r.buy_above)}</td></tr><tr><td>Turns OFF below</td><td class="num">${fmt(r.sell_below)}</td></tr>
-    <tr><td>Mayer multiple</td><td class="num">${fmt(r.mayer)} ${r.mayer > 2.4 ? "<span class='tag'>euphoric</span>" : ""}</td></tr></table>`;
+  const rs = d.regimes || []; if (!rs.length) { $("regime").innerHTML = "<span class='muted'>loading...</span>"; return; }
+  $("regime").innerHTML = `<table><tr><th>Coin</th><th>Trend</th><th class="num">vs 200d</th><th class="num">7d</th><th class="num">30d</th></tr>` +
+    rs.map(r => `<tr title="turns ON above ${fmt(r.buy_above, r.close < 1 ? 5 : 2)}, OFF below ${fmt(r.sell_below, r.close < 1 ? 5 : 2)}; Mayer ${fmt(r.mayer)}">
+      <td><b>${esc(r.symbol.replace("USDT", ""))}</b></td><td class="${r.on ? "up" : "down"}">${r.on ? "up (ON)" : "down (OFF)"}</td>
+      <td class="num">${pct(r.distance_pct)}</td><td class="num">${pct(r.chg_7d_pct)}</td><td class="num">${pct(r.chg_30d_pct)}</td></tr>`).join("") +
+    `</table><div class="small muted">Hover a row for its turn-on / turn-off prices.</div>`;
 }
 
 function renderMind(d) {
@@ -166,10 +167,15 @@ function renderMind(d) {
     <div class="small"><a href="/api/report" target="_blank">full report</a></div>`;
 }
 
+let chartPick = null;
 function renderCharts(d) {
-  const files = d.position_charts || [];
-  const ts = d.last?.charts || 0;
-  $("charts").innerHTML = files.map(f => `<img src="/charts/${encodeURIComponent(f)}?t=${ts}" alt="${esc(f)}">`).join("") || "<span class='muted'>loading...</span>";
+  const items = [...(d.position_charts || []).map(f => ({label: "position " + f.replace("position_", "").replace("USDT.png", ""), file: f})),
+                 ...(d.coin_charts || []).map(c => ({label: c.symbol.replace("USDT", ""), file: c.file}))];
+  if (!items.length) { $("charts").innerHTML = "<span class='muted'>loading...</span>"; return; }
+  if (!chartPick || !items.find(i => i.file === chartPick)) chartPick = items[0].file;
+  $("chartTabs").innerHTML = items.map(i => `<button class="${i.file === chartPick ? "primary" : ""}" style="margin:0 4px 4px 0;padding:3px 9px" data-f="${esc(i.file)}">${esc(i.label)}</button>`).join("");
+  document.querySelectorAll("#chartTabs button").forEach(b => b.onclick = () => { chartPick = b.dataset.f; renderCharts(state); });
+  $("charts").innerHTML = `<img src="/charts/${encodeURIComponent(chartPick)}?t=${d.last?.charts || 0}" alt="${esc(chartPick)}">`;
 }
 
 function renderPositions(d) {
@@ -196,10 +202,12 @@ function renderScanner(d) {
 }
 
 function renderCrowd(d) {
-  const an = (d.analyst || []).map(r => `<tr><td><b>${esc(r.symbol)}</b></td><td class="small">funding ${fmt(r.funding_pct_8h, 4)}%: ${esc(r.funding_read)}<br>${esc(r.oi_read)}<br>${esc(r.positioning_read)}</td></tr>`).join("");
-  const w = d.whales;
-  $("crowd").innerHTML = `<table>${an || "<tr><td class='muted'>loading...</td></tr>"}</table>` + (w ? `<div class="small" style="margin-top:8px"><b>BTC whales (10 min):</b>
-    takers bought ${fmt(w.buy_musd, 1)}M vs sold ${fmt(w.sell_musd, 1)}M; ${w.prints} prints over $1M</div>` : "");
+  const w = {}; (d.whales || []).forEach(x => w[x.symbol] = x);
+  const rows = (d.analyst || []).map(r => { const x = w[r.symbol];
+    return `<tr><td><b>${esc((r.symbol || "").replace("USDT", ""))}</b></td>
+      <td class="small">funding ${fmt(r.funding_pct_8h, 4)}%; ${esc(r.oi_read)}<br>${esc(r.positioning_read)}
+      ${x ? `<br><span class="muted">whales 10 min: takers bought ${fmt(x.buy_musd)}M vs sold ${fmt(x.sell_musd)}M; ${x.prints} prints over $${x.big_usd >= 1e6 ? "1M" : "250k"}</span>` : ""}</td></tr>`; }).join("");
+  $("crowd").innerHTML = `<div class="scroll"><table>${rows || "<tr><td class='muted'>loading...</td></tr>"}</table></div>`;
 }
 
 function renderNews(d) {

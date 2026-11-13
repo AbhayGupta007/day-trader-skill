@@ -29,7 +29,8 @@ from .pro_exec import execute, snapshot
 from .skills import ROOT, tc as load_tc
 
 PY = "autotrader/.venv/bin/python"
-DEFAULTS = {"min_gap_minutes": 10, "max_sessions_per_day": 48, "default_next_minutes": 60,
+DEFAULTS = {"coins": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DOGEUSDT"],
+            "min_gap_minutes": 10, "max_sessions_per_day": 48, "default_next_minutes": 60,
             "btc_move_trigger_pct": 1.5, "poll_seconds": 60, "session_timeout_s": 1200, "model": None,
             "benchmark_daily_tick": True}
 
@@ -108,8 +109,11 @@ Facts worth knowing (measured here, not rules): fees and slippage are about 0.07
 coin flips; BTC's trend versus its 200-day average was the most useful slow signal. Perps pay or receive
 funding every 8 hours. Positions are isolated margin; a stop on Binance protects you while nobody is watching.
 
-Work like a professional: check your account and open positions first, survey the market, look at charts of
-anything you consider, check news and positioning, then decide. It is fine to do nothing. Size positions as
+Work like a professional: check your account and open positions first, then survey the WHOLE market, not
+only BTC. You get a market overview of the watchlist coins (each coin's own trend vs its 200-day average,
+recent moves, crowding, whale flow, scanner setups, news); every coin is a candidate (ETH, SOL, BNB, XRP,
+DOGE, or any other liquid pair the scanner finds), long or short. Look at charts of anything you consider,
+check news and positioning, then decide. It is fine to do nothing. Size positions as
 you judge best (margin_usdt is the USDT you commit; with leverage L the position is margin_usdt x L).
 For each action give the strategy you are using and your reason. Use `watch` for price levels that should
 wake you (e.g. a breakout level), and next_check_minutes for when you want to look again (10 to 1440).
@@ -251,7 +255,11 @@ def run_session(reason="manual", runner=None):
              "return_pct": round(100 * (snap["equity_usdt"] / st["start_equity"] - 1), 2) if st["start_equity"] else 0,
              "btc_hold_return_pct": round(100 * (btc / st["start_btc"] - 1), 2) if st["start_btc"] else 0,
              "started": tc.fmt_ms(st.get("start_ts", now))}
-    prompt = ("Trading session. " + f"Time: {tc.fmt_ms(now)}. Why you were called: {reason}.\n\n"
+    ov = tc.read_json(os.path.join(pdir(tc), "overview.json"), None)
+    ov_txt = (f"Market overview (refreshed by the engine {(now - ov['updated']) // 60_000} min ago):\n"
+              f"{json.dumps(ov, indent=1, default=str)}\n\n") if ov and now - ov.get("updated", 0) < 3_600_000 else \
+        "No fresh market overview: survey the market with your tools.\n\n"
+    prompt = ("Trading session. " + f"Time: {tc.fmt_ms(now)}. Why you were called: {reason}.\n\n" + ov_txt +
               f"Account right now (from Binance):\n{json.dumps(snap, indent=1)}\n\n"
               f"Scoreboard since you started: {json.dumps(score)}\n\n"
               f"Your last sessions:\n{json.dumps(recent, indent=1)}\n\n"

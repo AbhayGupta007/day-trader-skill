@@ -27,6 +27,7 @@ INTERVALS = {"prices": 60, "account": 60, "whales": 300, "news": 900, "analyst":
 class Engine:
     def __init__(self):
         self.tc = load_tc()
+        self.coins = pro.cfg_of(self.tc)["coins"]
         self.lock = threading.Lock()
         self.data = {"status": "starting", "claude_busy": False, "last": {}}
         self.next_due = {k: 0 for k in INTERVALS}
@@ -54,16 +55,28 @@ class Engine:
         elif key == "account":
             self.put("account", snapshot())
         elif key == "regime":
-            d = tc.klines("BTCUSDT", "1d", 1000, "spot")
-            closes = [b["c"] for b in d]
-            frac, mayer = regime_trim_target(closes)
-            import numpy as np
-            c = np.array(closes)
-            sma = float(c[-200:].mean())
-            self.put("regime", {"btc_close": closes[-1], "sma200": round(sma, 2),
+            out = []
+            for s in self.coins:
+                try:
+                    d = tc.klines(s, "1d", 1000, "spot")
+                    closes = [b["c"] for b in d]
+                    if len(closes) < 210:
+                        continue
+                    frac, mayer = regime_trim_target(closes)
+                    sma = sum(closes[-200:]) / 200
+                    out.append({"symbol": s, "close": closes[-1], "sma200": round(sma, 6),
                                 "distance_pct": round(100 * (closes[-1] / sma - 1), 2), "on": bool(frac[-1] > 0),
-                                "target": float(frac[-1]), "mayer": round(float(mayer[-1]), 2),
-                                "buy_above": round(sma * 1.02, 2), "sell_below": round(sma * 0.98, 2)})
+                                "mayer": round(float(mayer[-1]), 2), "chg_7d_pct": round(100 * (closes[-1] / closes[-8] - 1), 2),
+                                "chg_30d_pct": round(100 * (closes[-1] / closes[-31] - 1), 2),
+                                "buy_above": round(sma * 1.02, 6), "sell_below": round(sma * 0.98, 6)})
+                except Exception:  # noqa: BLE001
+                    continue
+            self.put("regimes", out)
+            btc = next((r for r in out if r["symbol"] == "BTCUSDT"), None)
+            if btc:
+                self.put("regime", {"btc_close": btc["close"], "sma200": btc["sma200"], "distance_pct": btc["distance_pct"],
+                                    "on": btc["on"], "mayer": btc["mayer"], "buy_above": btc["buy_above"],
+                                    "sell_below": btc["sell_below"]})
         elif key == "scanner":
             sc = skill("scanner")
             rows = sorted(tc.ticker_24h("perp"), key=lambda r: -float(r["quoteVolume"]))
@@ -99,7 +112,7 @@ class Engine:
         elif key == "analyst":
             an = skill("analyst")
             out = []
-            for s in ("BTCUSDT", "ETHUSDT", "SOLUSDT"):
+            for s in self.coins:
                 try:
                     r = an.interpret(an.read(s, "4h", 42))
                     out.append({k: r.get(k) for k in ("symbol", "funding_pct_8h", "funding_read", "oi_change_pct",
@@ -111,13 +124,20 @@ class Engine:
         elif key == "whales":
             wh = skill("whales")
             now = tc.now_ms()
-            trades, complete = wh.agg_trades("BTCUSDT", "perp", now - 10 * 60_000, now, max_pages=15)
-            big = wh.big_prints(trades, 1_000_000)
-            buy, sell = wh.flow(trades)
-            self.put("whales", {"window_min": 10, "complete": complete, "buy_musd": round(buy / 1e6, 1),
-                                "sell_musd": round(sell / 1e6, 1), "prints": len(big),
-                                "biggest": sorted(({"side": x["side"], "usd_k": round(x["usd"] / 1e3), "price": x["price"],
-                                                    "ts": x["ts"]} for x in big), key=lambda x: -x["usd_k"])[:5]})
+            out = []
+            for s in self.coins:
+                big_usd = 1_000_000 if s in ("BTCUSDT", "ETHUSDT") else 250_000      # what counts as a whale scales with the coin
+                try:
+                    trades, complete = wh.agg_trades(s, "perp", now - 10 * 60_000, now, max_pages=10)
+                except Exception:  # noqa: BLE001
+                    continue
+                big = wh.big_prints(trades, big_usd)
+                buy, sell = wh.flow(trades)
+                out.append({"symbol": s, "window_min": 10, "complete": complete, "buy_musd": round(buy / 1e6, 2),
+                            "sell_musd": round(sell / 1e6, 2), "big_usd": big_usd, "prints": len(big),
+                            "big_buy_musd": round(sum(x["usd"] for x in big if x["side"] == "buy") / 1e6, 2),
+                            "big_sell_musd": round(sum(x["usd"] for x in big if x["side"] == "sell") / 1e6, 2)})
+            self.put("whales", out)
         elif key == "charts":
             acct = self.get().get("account") or snapshot()
             made = []
@@ -134,18 +154,32 @@ class Engine:
                                                         name=f"position_{p['symbol']}.png")))
                 except Exception:  # noqa: BLE001
                     continue
-            if not made:
-                try:
-                    made.append(os.path.basename(render("BTCUSDT", "4h", 150, "spot", name="market_BTCUSDT.png")))
-                except Exception:  # noqa: BLE001
-                    pass
             self.put("position_charts", made)
+            coin_charts = []
+            for s in self.coins:                                 # a 4h chart of every watched coin
+                try:
+                    coin_charts.append({"symbol": s, "file": os.path.basename(
+                        render(s, "4h", 150, "perp", name=f"market_{s}.png"))})
+                except Exception:  # noqa: BLE001
+                    continue
+            self.put("coin_charts", coin_charts)
         elif key == "equity":
             acct = self.get().get("account") or snapshot()
             btc = tc.price("BTCUSDT", "spot")
             path = os.path.join(pro.pdir(tc), "equity.jsonl")
             with open(path, "a") as fh:
                 fh.write(json.dumps({"ts": tc.now_ms(), "equity": acct.get("equity_usdt"), "btc": btc}) + "\n")
+        if key in ("regime", "analyst", "whales", "scanner", "news", "prices"):
+            self._write_overview()
+
+    def _write_overview(self):
+        """The market picture Claude receives at the start of every session."""
+        d = self.get()
+        ov = {"updated": self.tc.now_ms(), "coins": d.get("regimes", []), "crowding": d.get("analyst", []),
+              "whales_10min": d.get("whales", []), "top_perps_24h": (d.get("prices") or [])[:12],
+              "scanner_hits": (d.get("scanner") or {}).get("hits", [])[:40],
+              "news": [{k: n.get(k) for k in ("title", "tags", "coins", "source")} for n in (d.get("news") or [])[:15]]}
+        self.tc.write_json(os.path.join(pro.pdir(self.tc), "overview.json"), ov)
 
     def overview_loop(self):
         while not self.stop.is_set():
