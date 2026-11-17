@@ -58,3 +58,31 @@ def test_ledger_tool_is_allowed_and_labelled():
     assert pro.describe_tool("Bash", {"command": "x -m autotrader.bot.ledger --trades 5"})[0] == "track record"
     assert any(a.endswith("autotrader.bot.ledger)") for a in pro.ALLOWED)
     assert "setup_type" in pro.SCHEMA["properties"]["actions"]["items"]["required"]
+
+
+def test_concurrent_updates_record_each_close_once(tmp_path, monkeypatch):
+    """A Claude session and the engine both running ledger.update at the same moment."""
+    import json
+    import threading
+    import time
+    monkeypatch.setenv("TRADER_DIR", str(tmp_path))
+    from autotrader.bot import pro_exec
+    from autotrader.bot.skills import tc as load_tc
+    tc = load_tc()
+    (tmp_path / "trades.jsonl").write_text(json.dumps({"id": "ETHUSDT-perp-1000", "ts": 1000, "symbol": "ETHUSDT",
+                                                       "market": "perp", "side": "short", "stop": 2100}) + "\n")
+    monkeypatch.setattr(pro_exec, "clients", lambda: (None, None, None))
+
+    def slow_fills(fu, sym, start, now):
+        time.sleep(0.2)                                    # both threads are inside update at the same time
+        return [F(1000, "SELL", 2000, 1, realized=0), F(2000, "BUY", 1950, 1, realized=50)]
+    monkeypatch.setattr(ledger, "_fills_perp", slow_fills)
+    monkeypatch.setattr(ledger, "_funding_perp", lambda fu, sym, a, b: 0.0)
+    ts = [threading.Thread(target=ledger.update, args=(tc,)) for _ in range(2)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert len((tmp_path / "outcomes.jsonl").read_text().splitlines()) == 1
+    # an old file with duplicates is read once per trade
+    with open(tmp_path / "outcomes.jsonl", "a") as fh:
+        fh.write((tmp_path / "outcomes.jsonl").read_text())
+    assert len(ledger.read_outcomes(tc)) == 1 and ledger.load_scorecard(tc)["closed"] == 1

@@ -99,7 +99,7 @@ def due(tc=None):
     tc = tc or load_tc()
     if pro.paused(pro.load_state(tc), tc.now_ms()):
         return None
-    outs = ledger.read_jsonl(ledger._path(tc, "outcomes.jsonl"))
+    outs = ledger.read_outcomes(tc)
     return _due(pro.load_state(tc), pro.cfg_of(tc), len(outs), tc.now_ms())
 
 
@@ -128,7 +128,7 @@ def _run_review(tc, reason, runner):
         ledger.update(tc, on_close=lambda o: pro.event(tc, "closed", pro.ledger_line(o)))
     except Exception as e:  # noqa: BLE001
         rec["errors"].append(f"ledger: {e}")
-    outs = ledger.read_jsonl(ledger._path(tc, "outcomes.jsonl"))
+    outs = ledger.read_outcomes(tc)
     done = {o["id"] for o in outs}
     still_open = [t for t in ledger.read_jsonl(ledger._path(tc, "trades.jsonl")) if ledger.trade_id(t) not in done]
     sc = ledger.scorecard(outs, len(still_open))

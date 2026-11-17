@@ -110,7 +110,7 @@ def make_handler(engine):
                     track_record=ledger.load_scorecard(tc),
                     playbook=_read(os.path.join(pdir, "playbook.md")),
                     review={"last_at": st.get("last_review_at"), "verdicts": st.get("setup_verdicts", []),
-                            "due": review.due(tc), "closed_since": len(ledger.read_jsonl(os.path.join(pdir, "outcomes.jsonl")))
+                            "due": review.due(tc), "closed_since": len(ledger.read_outcomes(tc))
                             - st.get("review_closed_at", 0), "last": _last_review(pdir)},
                     tool_usage=tool_usage_tally(tc, pdir),
                     setup_tests=read_jsonl(os.path.join(pdir, "setup_tests.jsonl"), 12)[::-1],

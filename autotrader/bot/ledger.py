@@ -150,9 +150,28 @@ def _fills_spot(sp, tc, sym, start, now):
     return out
 
 
+def read_outcomes(tc):
+    """Finished trades, each once (the first record of an id wins)."""
+    seen, out = set(), []
+    for o in read_jsonl(_path(tc, "outcomes.jsonl")):
+        if o.get("id") not in seen:
+            seen.add(o.get("id"))
+            out.append(o)
+    return out
+
+
 def update(tc=None, on_close=None):
-    """Find trades that have finished since the last look and append their outcomes. Returns the new ones."""
+    """Find trades that have finished since the last look and append their outcomes. Returns the new ones.
+    Holds a file lock, so a Claude session and the dashboard engine never record the same close twice."""
+    import fcntl
     tc = tc or load_tc()
+    os.makedirs(os.path.dirname(_path(tc, "ledger.lock")), exist_ok=True)
+    with open(_path(tc, "ledger.lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return _update(tc, on_close)
+
+
+def _update(tc, on_close):
     from .pro_exec import clients
     trades = read_jsonl(_path(tc, "trades.jsonl"))
     done = {o["id"] for o in read_jsonl(_path(tc, "outcomes.jsonl"))}
@@ -268,7 +287,7 @@ def scorecard(outcomes, open_trades=0):
 
 def load_scorecard(tc=None):
     tc = tc or load_tc()
-    outs = read_jsonl(_path(tc, "outcomes.jsonl"))
+    outs = read_outcomes(tc)
     done = {o["id"] for o in outs}
     open_n = sum(trade_id(t) not in done for t in read_jsonl(_path(tc, "trades.jsonl")))
     return scorecard(outs, open_n)
@@ -308,7 +327,7 @@ def main(argv=None):
     if a.update:
         update(tc)
     if a.trades:
-        for o in read_jsonl(_path(tc, "outcomes.jsonl"))[-a.trades:][::-1]:
+        for o in read_outcomes(tc)[-a.trades:][::-1]:
             r_txt = "" if o["r"] is None else f", {o['r']:+.2f}R"
             said = "n/a" if o.get("probability") is None else f"{o['probability']:.0%}"
             print(f"{tc.fmt_ms(o['closed'])}  {o['symbol']} {o['market']} {o['side']} [{o['intent']}, {o['setup_type']}] "
