@@ -71,8 +71,19 @@ def fmt_px(p, f):
 
 # ---------------------------------------------------------------- reading the account
 
-def snapshot():
-    """Everything Claude needs to know about its account, from Binance itself."""
+def snapshot(retries=3):
+    """Everything Claude needs to know about its account, from Binance itself. A part that fails (a timeout, say)
+    is read again a few times: a half-read account would show half the equity."""
+    out = None
+    for attempt in range(retries):
+        out = _snapshot_once()
+        if not out["errors"]:
+            return out
+        time.sleep(1.5 * (attempt + 1))
+    return out
+
+
+def _snapshot_once():
     tc = load_tc()
     sp, fu, _ = clients()
     out = {"spot": {}, "perp": {}, "errors": []}

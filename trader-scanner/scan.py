@@ -22,8 +22,19 @@ LEVERAGED = ("UP", "DOWN", "BULL", "BEAR")
 ANCHORS = {"utc": "00:00", "asia": "00:00", "london": "07:00", "ny": "13:30"}
 
 
+def tradfi_bases():
+    """Base names of Binance's TradFi contracts (stocks, gold, oil, FX); spot lists some of them as tokens
+    (NVDA -> NVDAB). Crypto only, so these are excluded everywhere."""
+    try:
+        return {s.get("baseAsset", "") for s in tc.exchange_info("perp")["symbols"]
+                if s.get("contractType") == "TRADIFI_PERPETUAL" or s.get("underlyingType") not in (None, "COIN")}
+    except Exception:  # noqa: BLE001
+        return set()
+
+
 def build_universe(market, quote, min_qv):
     info = tc.exchange_info(market)
+    tradfi = tradfi_bases() if market == "spot" else set()
     tick = {r["symbol"]: r for r in tc.ticker_24h(market)}
     keep = []
     for s in info["symbols"]:
@@ -33,6 +44,8 @@ def build_universe(market, quote, min_qv):
         if market == "perp" and (s.get("contractType") != "PERPETUAL" or s.get("underlyingType", "COIN") != "COIN"):
             continue                       # crypto coins only: no TradFi (stocks, gold, oil, FX) or index contracts
         base = s.get("baseAsset", "")
+        if base in tradfi or (base.endswith("B") and base[:-1] in tradfi):
+            continue
         if base in STABLE or (base.endswith(LEVERAGED) and len(base) > 4 and market == "spot"):
             continue
         t = tick.get(sym)

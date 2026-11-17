@@ -46,6 +46,7 @@ ALLOWED = [
     f"Bash({PY} -m autotrader.research.lab findings)",
     f"Bash({PY} -m autotrader.bot.patterns *)",
     f"Bash({PY} -m autotrader.bot.setup_test *)",
+    f"Bash({PY} -m autotrader.bot.pretrade *)",
     f"Bash({PY} -m autotrader.bot.ledger)",
     f"Bash({PY} -m autotrader.bot.ledger --trades *)",
     "Bash(python3 trader-scanner/scan.py *)",
@@ -146,6 +147,10 @@ Your desk (run these yourself; the working directory is the project root):
   {PY} -m autotrader.bot.patterns SOL ETH --tf 4h    chart patterns (double top/bottom, head and shoulders, triangles,
                                                      flags) with their stop/target, swing structure, candlesticks;
                                                      --history adds how that pattern did on this coin in past years
+  {PY} -m autotrader.bot.pretrade ETH short --entry 1815 --stop 1852 --target 1715 --setup-type pullback --hours 48
+                                                     THE PRE-TRADE CHECK (exit plan + sizing, entry state, the coin's own
+                                                     odds for that stop/target distance, the setup's 5-year history,
+                                                     the knowledge page and research card for the setup type)
   {PY} -m autotrader.bot.setup_test SOL --tf 4h --trigger breakout:20 --side short --trend down --stop atr:1.5 --target 2R
                                                      backtests a setup on ~5 years of this coin's bars after costs and
                                                      compares it with random entries (--list shows every trigger:
@@ -174,9 +179,11 @@ Every session:
    levels, breakouts and breakdowns, relative strength or weakness against the market, range trades, crowded
    positioning that can squeeze. Look at the charts (several timeframes) of what you consider. The overview already
    lists recent pattern breakouts and swing structure on 1h and 4h for the watchlist coins.
-   Before taking a setup that the backtester can express, test it (setup_test) on that coin and timeframe and use the
-   result to set your probability honestly; say in `why` what the history showed. History is evidence, not a rule:
-   a setup can still be worth taking in today's context, but then explain what is different.
+   Before placing ANY new trade (market or limit), run the pre-trade check (pretrade) with its exact entry, stop,
+   target and setup type, and quote its key numbers in the idea's `why`: the break-even win rate, the base-rate odds
+   and the setup's history. Use them to set your probability honestly; if your probability is well above the base
+   rate, say what today gives you that a random entry does not. History is evidence, not a rule: a trade can still be
+   worth taking in today's context, but then explain what is different. setup_test is there for deeper testing.
 4. Write down your best trade ideas in `ideas` (usually 2-5), each with entry, stop, target, your honest
    probability that the target is hit before the stop, and expected_r = probability x reward/risk - (1 - probability)
    minus about 0.1R for costs. Mark which ones you take.
@@ -317,7 +324,8 @@ def describe_tool(name, inp):
                                         ("trader-timemachine", "time machine"), ("autotrader.bot.chart", "chart"),
                                         ("research.lab", "research findings"), ("autotrader.bot.patterns", "patterns"),
                                         ("autotrader.bot.setup_test", "backtest"),
-                                        ("autotrader.bot.ledger", "track record")) if k in cmd]
+                                        ("autotrader.bot.ledger", "track record"),
+                                        ("autotrader.bot.pretrade", "pre-trade check")) if k in cmd]
         return (" + ".join(found) or "command"), cmd
     if name == "Read":
         f = inp.get("file_path", "")
@@ -815,6 +823,13 @@ def _run_session(tc, reason, runner):
     if st.get("setup_verdicts"):
         sc_txt += "Setup verdicts from that review: " + json.dumps(
             [{k: v.get(k) for k in ("setup_type", "verdict", "conditions")} for v in st["setup_verdicts"]]) + "\n\n"
+    try:
+        fnd = json.load(open(os.path.join(ROOT, "autotrader", "knowledge", "cards.json"))).get("findings", [])
+        if fnd:
+            sc_txt += ("What the research measured on years of Binance data (background, not rules):\n"
+                       + "\n".join(f"- {x}" for x in fnd[:12]) + "\n\n")
+    except (OSError, ValueError):
+        pass
     ov = tc.read_json(os.path.join(pdir(tc), "overview.json"), None)
     ov_txt = (f"Market overview (refreshed by the engine {(now - ov['updated']) // 60_000} min ago):\n"
               f"{json.dumps(ov, indent=1, default=str)}\n\n") if ov and now - ov.get("updated", 0) < 3_600_000 else \

@@ -167,7 +167,7 @@ def make_handler(engine):
 
 
 ALL_TOOLS = ["account", "quotes/clock", "chart", "looked at chart", "scanner", "news", "analyst", "whales",
-             "patterns", "backtest", "track record", "entry check", "exit plan", "time machine", "knowledge", "research findings"]
+             "patterns", "backtest", "pre-trade check", "track record", "entry check", "exit plan", "time machine", "knowledge", "research findings"]
 
 
 def tool_usage(sessions):
@@ -197,7 +197,19 @@ def tool_usage_tally(tc, pdir):
     use = {t: {"tool": t, "calls": 0, "sessions": 0, "last": None} for t in ALL_TOOLS}
     for k, v in d["tools"].items():
         use[k] = {"tool": k, **v}
+    for k in AUTO_FED:
+        use.setdefault(k, {"tool": k, "calls": 0, "sessions": 0, "last": None})["auto"] = AUTO_FED[k]
+    for k in ("entry check", "exit plan", "time machine"):          # now inside the pre-trade check
+        if k in use:
+            use[k]["inside"] = "pre-trade check"
     return {"sessions": d["sessions"], "tools": sorted(use.values(), key=lambda u: (-u["sessions"], -u["calls"], u["tool"]))}
+
+
+# what reaches Claude every session without it calling anything (engine overview or the session prompt)
+AUTO_FED = {"scanner": "29-coin setups in every overview", "news": "latest headlines in every overview",
+            "whales": "whale flow in every overview", "analyst": "crowding and funding in every overview",
+            "patterns": "1h/4h patterns in every overview", "track record": "scorecard in every session",
+            "research findings": "findings list in every session"}
 
 
 def _read(p):
