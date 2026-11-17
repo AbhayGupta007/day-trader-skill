@@ -252,6 +252,15 @@ def set_permission(tc, trading=None, account=None, manage_open=None):
         p["manage_open"] = bool(manage_open)
     p["updated"] = tc.now_ms()
     tc.write_json(os.path.join(pdir(tc), "permission.json"), p)
+    wake = None
+    if trading and not was:
+        wake = "the owner just granted trading permission"
+    elif manage_open and not p["trading"]:
+        wake = "the owner just allowed you to manage the open trades"
+    if wake:                                          # look now instead of at the time chosen earlier
+        st = load_state(tc)
+        st["wake_reason"] = wake
+        save_state(tc, st)
     event(tc, "permission", f"trading {'ON' if p['trading'] else 'OFF'} on {p['account'].upper()}"
           + ("" if p["trading"] else f"; Claude may {'still' if p['manage_open'] else 'NOT'} manage (close / move "
                                     "stops of) the open trades"))
@@ -662,6 +671,8 @@ def _run_session(tc, reason, runner):
     event(tc, "session", f"Claude session started: {reason}")
     cfg = cfg_of(tc)
     st = load_state(tc)
+    if st.pop("wake_reason", None) is not None:          # consumed now, whatever happens in this session
+        save_state(tc, st)
     now = tc.now_ms()
     day = tc.utc_day(now)
     rec = {"ts": now, "reason": reason, "errors": []}
@@ -936,6 +947,8 @@ def triggers(st, cfg, tc, snap_key=None, prices=None):
     why = []
     if paused(st, now):
         return []                                          # Claude's usage limit: wait for the reset
+    if st.get("wake_reason"):
+        why.append(st["wake_reason"])
     if now >= st.get("next_check_at", 0):
         why.append("resumed after the Claude usage limit" if st.get("paused_until")
                    else "the time you chose for your next look")
@@ -989,7 +1002,7 @@ def run_forever(say=print):
                 rotate_logs(tc)
             key = position_key(snapshot())
             why = triggers(st, cfg, tc, key, prices)
-            gap_ok = now - st.get("last_session_at", 0) >= cfg["min_gap_minutes"] * 60_000
+            gap_ok = now - st.get("last_session_at", 0) >= cfg["min_gap_minutes"] * 60_000 or bool(st.get("wake_reason"))
             budget_ok = st.get("sessions_per_day", {}).get(day, 0) < cfg["max_sessions_per_day"]
             if why and gap_ok and budget_ok:
                 reason = "; ".join(why)

@@ -74,3 +74,27 @@ def test_session_off_touches_nothing(tmp_path, monkeypatch):
 def test_session_on_does_everything(tmp_path, monkeypatch):
     done, rec, prompt = _session(tmp_path, monkeypatch, {"trading": True})
     assert done == ["modify", "open", "close"] and "Trading permission: ON" in prompt
+
+
+def test_granting_permission_wakes_claude(tmp_path, monkeypatch):
+    monkeypatch.setenv("TRADER_DIR", str(tmp_path))
+    tc = load_tc()
+    pro.set_permission(tc, trading=False)
+    st = pro.load_state(tc)
+    st.update(next_check_at=tc.now_ms() + 7_200_000, last_session_at=tc.now_ms() - 60_000)   # looked 1 min ago
+    pro.save_state(tc, st)
+    assert pro.triggers(pro.load_state(tc), pro.DEFAULTS, tc, None, {}) == []
+    pro.set_permission(tc, trading=True)
+    st = pro.load_state(tc)
+    assert pro.triggers(st, pro.DEFAULTS, tc, None, {}) == ["the owner just granted trading permission"]
+    pro.set_permission(tc, trading=True)                                   # already on: no new wake reason added
+    pro.set_permission(tc, trading=False)                                  # revoking never wakes
+    assert pro.load_state(tc)["wake_reason"] == "the owner just granted trading permission"
+    # the session consumes it, even if Claude fails
+    monkeypatch.setattr(pro, "snapshot", lambda: {"spot": {}, "perp": {"positions": []}, "errors": [], "equity_usdt": 1e4})
+    monkeypatch.setattr(tc, "price", lambda s, m="spot": 1.0)
+    monkeypatch.setattr(ledger, "update", lambda tc=None, on_close=None: [])
+    pro.run_session("t", runner=lambda cmd: "garbage")
+    assert "wake_reason" not in pro.load_state(tc)
+    pro.set_permission(tc, manage_open=True)
+    assert pro.load_state(tc)["wake_reason"].startswith("the owner just allowed you to manage")

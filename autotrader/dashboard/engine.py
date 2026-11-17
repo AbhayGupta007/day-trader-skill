@@ -337,7 +337,7 @@ class Engine:
                 acct = d.get("account")
                 key = pro.position_key(acct) if acct else None
                 why = pro.triggers(st, cfg, tc, key, prices)
-                gap_ok = now - st.get("last_session_at", 0) >= cfg["min_gap_minutes"] * 60_000
+                gap_ok = now - st.get("last_session_at", 0) >= cfg["min_gap_minutes"] * 60_000 or bool(st.get("wake_reason"))
                 budget_ok = st.get("sessions_per_day", {}).get(day, 0) < cfg["max_sessions_per_day"]
                 if why and gap_ok and budget_ok and not d.get("claude_busy"):
                     self.run_claude("; ".join(why))
