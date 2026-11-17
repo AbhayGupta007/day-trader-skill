@@ -37,6 +37,7 @@ a{color:var(--accent)}
   <span id="perm" class="pill off">TRADING OFF</span>
   <span id="explore" class="pill" style="display:none" title="Demo exploration: Claude trades every session (small size) to learn faster">EXPLORING</span>
   <button id="toggle" class="primary">Grant trading permission</button>
+  <button id="manage" style="display:none" title="Trading is OFF. Should Claude still be able to close the open trades and move their stops?">Claude may manage open trades: OFF</button>
   <button id="switchAcct">Switch to LIVE</button>
   <button id="runNow">Ask Claude now</button>
   <button id="reviewNow" title="Claude studies its finished trades and rewrites its playbook (no trading)">Review now</button>
@@ -94,6 +95,11 @@ $("toggle").onclick = () => {
   if (!p.trading && !confirm(`Allow Claude to place trades on the ${p.account.toUpperCase()} account?`)) return;
   post("/api/permission", {trading: !p.trading, account: p.account});
 };
+$("manage").onclick = () => {
+  const p = state.permission;
+  if (!p.manage_open && !confirm("Let Claude close the open trades and move their stop/target when it decides to?\n(It still cannot open new trades.)")) return;
+  post("/api/permission", {manage_open: !p.manage_open, account: p.account});
+};
 $("switchAcct").onclick = () => {
   const p = state.permission;
   if (p.account === "live") return post("/api/permission", {trading: false, account: "demo"});
@@ -112,6 +118,11 @@ function renderHeader(d) {
   $("explore").style.display = d.explore ? "" : "none";
   $("toggle").textContent = p.trading ? "Revoke trading permission" : "Grant trading permission";
   $("switchAcct").textContent = p.account === "live" ? "Switch to DEMO" : "Switch to LIVE";
+  const hasOpen = !!((d.account?.perp?.positions || []).length || (d.account?.spot?.holdings || []).some(h => h.value_usdt >= 10) || (d.pending || []).length);
+  $("manage").style.display = !p.trading && hasOpen ? "" : "none";
+  $("manage").textContent = "Claude may manage open trades: " + (p.manage_open ? "ON" : "OFF");
+  $("manage").className = p.manage_open ? "primary" : "";
+  $("perm").textContent = p.trading ? "TRADING ON" : (p.manage_open && hasOpen ? "TRADING OFF (managing open trades only)" : "TRADING OFF (suggestions only)");
   const c = d.claude || {};
   const pu = (d.claude || {}).paused_until;
   if (pu && pu > Date.now()) { $("claudeState").innerHTML = `<span class="down">Claude usage limit reached: resumes at ${new Date(pu).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}</span> <span class="muted">(stops, watchdog and data keep running)</span>`; $("runNow").disabled = true; $("reviewNow").disabled = true; $("updated").textContent = "updated " + new Date().toLocaleTimeString(); return; }

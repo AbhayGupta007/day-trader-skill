@@ -221,22 +221,53 @@ def save_state(tc, st):
     tc.write_json(os.path.join(pdir(tc), "state.json"), st)
 
 
+MANAGE_ACTIONS = ("close", "modify", "cancel")     # what "manage open trades" allows while trading is OFF
+
+
 def permission(tc):
-    """The owner's switch: trading OFF = analyse and suggest only. Account demo|live."""
-    p = tc.read_json(os.path.join(pdir(tc), "permission.json"), None)
-    return p or {"trading": False, "account": "demo", "updated": None}
+    """The owner's switches. trading: Claude may open and manage trades. When trading is OFF, manage_open lets
+    Claude still close open trades, move their stop/target and cancel resting entries (never open anything new).
+    account: demo|live."""
+    p = tc.read_json(os.path.join(pdir(tc), "permission.json"), None) or {"trading": False, "account": "demo",
+                                                                           "updated": None}
+    p.setdefault("manage_open", False)
+    return p
 
 
-def set_permission(tc, trading=None, account=None):
+def allowed_now(perm, action_type):
+    """Is Claude allowed to carry out this kind of action right now?"""
+    return bool(perm.get("trading")) or (bool(perm.get("manage_open")) and action_type in MANAGE_ACTIONS)
+
+
+def set_permission(tc, trading=None, account=None, manage_open=None):
     p = permission(tc)
+    was = p["trading"]
     if trading is not None:
         p["trading"] = bool(trading)
+        if was and not p["trading"]:
+            p["manage_open"] = False                  # revoking: you choose again whether Claude may manage
     if account is not None:
         p["account"] = account
+    if manage_open is not None:
+        p["manage_open"] = bool(manage_open)
     p["updated"] = tc.now_ms()
     tc.write_json(os.path.join(pdir(tc), "permission.json"), p)
-    event(tc, "permission", f"trading {'ON' if p['trading'] else 'OFF'} on {p['account'].upper()}")
+    event(tc, "permission", f"trading {'ON' if p['trading'] else 'OFF'} on {p['account'].upper()}"
+          + ("" if p["trading"] else f"; Claude may {'still' if p['manage_open'] else 'NOT'} manage (close / move "
+                                    "stops of) the open trades"))
     return p
+
+
+def permission_text(perm):
+    if perm.get("trading"):
+        return "Trading permission: ON. You may open, close and manage trades."
+    if perm.get("manage_open"):
+        return ("Trading permission: OFF, but the owner lets you MANAGE OPEN TRADES: you may close positions, move "
+                "their stop/target and cancel resting limit entries. Opening anything new (market or limit) is "
+                "only a suggestion and will not be placed. Exploration rules do not apply.")
+    return ("Trading permission: OFF. Nothing you decide is placed: every action (including closing or moving a "
+            "stop) is only a suggestion for the owner. Existing positions keep their stops and targets on Binance. "
+            "Exploration rules do not apply.")
 
 
 def event(tc, kind, text, **extra):
@@ -673,6 +704,7 @@ def _run_session(tc, reason, runner):
         "No fresh market overview: survey the market with your tools.\n\n"
     prompt = ("Trading session. " + f"Time: {tc.fmt_ms(now)}. Why you were called: {reason}.\n\n" + ov_txt +
               f"Account right now (from Binance):\n{json.dumps(snap, indent=1)}\n\n"
+              f"{permission_text(permission(tc))}\n\n"
               f"Combined risk of the open positions: {exposure.open_risk(snap)['text']}\n\n"
               f"Your pending limit entries (not filled yet): {json.dumps(pending.describe(pending.load(tc), now))}\n\n"
               f"Scoreboard since you started: {json.dumps(score)}\n\n" + sc_txt +
@@ -681,7 +713,7 @@ def _run_session(tc, reason, runner):
               f"Price levels you were watching: {json.dumps(st['watch'])}\n\n"
               "Do your analysis with the tools, then answer with the JSON object only.")
     perm0 = permission(tc)
-    exploring = explore_on(cfg, perm0, tc)
+    exploring = explore_on(cfg, perm0, tc) and perm0.get("trading")
     rec["explore"] = exploring
     system = SYSTEM + (EXPLORE.format(max_open=cfg["explore_max_open"], risk=cfg["explore_risk_pct"]) if exploring else "")
     cmd = ["claude", "-p", "--output-format", "stream-json", "--verbose", "--json-schema", json.dumps(SCHEMA),
@@ -730,8 +762,11 @@ def _run_session(tc, reason, runner):
     perm = permission(tc)
     rec["permission"] = dict(perm)
     for a in ans["actions"]:
-        if not perm["trading"]:
-            results.append({"ok": False, "suggested": True, "why": "trading permission is OFF: suggestion only"})
+        if not allowed_now(perm, a["type"]):
+            results.append({"ok": False, "suggested": True,
+                            "why": "trading permission is OFF: suggestion only" + (
+                                " (managing open trades is allowed, opening new ones is not)" if perm.get("manage_open")
+                                else "")})
             event(tc, "suggestion", f"Claude suggests: {a['type']} {a['symbol']} {a['market']} {a.get('side') or ''}",
                   reason=a.get("reason", "")[:300])
             continue

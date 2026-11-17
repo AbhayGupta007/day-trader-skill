@@ -358,7 +358,7 @@ class Engine:
     def emergency_stop(self):
         """Trading OFF, cancel stops/targets and close every position at market."""
         tc = self.tc
-        pro.set_permission(tc, trading=False)
+        pro.set_permission(tc, trading=False, manage_open=False)
         from ..bot import pending
         try:
             n = pending.cancel("*", tc)                       # first: no new positions from resting entries

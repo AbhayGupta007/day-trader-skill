@@ -142,7 +142,8 @@ def make_handler(engine):
                     missing = live_requirements(tc)
                     if missing:
                         return self._send(400, {"error": "live is not ready", "missing": missing})
-                return self._send(200, pro.set_permission(tc, trading=body.get("trading"), account=account))
+                return self._send(200, pro.set_permission(tc, trading=body.get("trading"), account=account,
+                                                          manage_open=body.get("manage_open")))
             if path == "/api/session":
                 if engine.get().get("claude_busy"):
                     return self._send(409, {"error": "Claude is already in a session"})
