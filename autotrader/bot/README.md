@@ -5,24 +5,76 @@ cd "/mnt/data/Insta bot/day-trader-skill"
 autotrader/.venv/bin/python -m autotrader.dashboard
 ```
 
-This starts the whole tool and opens the dashboard at http://127.0.0.1:8765
-(only reachable from this computer). Ctrl+C stops it; open positions keep their
-stops/targets on Binance.
+This starts the whole tool and opens the dashboard at http://127.0.0.1:8765 (only reachable from this computer).
+Ctrl+C stops it; open positions keep their stops and targets on Binance. Only one copy can run at a time.
 
-- **Engine:** refreshes the market with the skills (prices and account every
-  minute, whales every 5 minutes, news and crowding every 15, scanner and regime
-  every 30) and keeps charts of open positions with their entry, stop, target
-  and liquidation drawn on them.
-- **Claude, the trader:** the watcher wakes it when the time it chose arrives, a
-  level it is watching is crossed, its positions change, or BTC moves sharply.
-  "Ask Claude now" runs a session immediately. Every tool it uses and every
-  chart it looks at is shown.
-- **Trading permission:** OFF by default. OFF = Claude analyses and *suggests*;
-  nothing is placed. ON = Claude's decisions are executed on the selected
-  account. Demo is one click. Live needs typed confirmation plus live keys,
-  a guard profile that allows live, and live risk limits; the page lists what is
-  missing.
-- **Emergency stop:** trading OFF, close every position at market.
+## Your controls
+
+| Control | What it does |
+|---|---|
+| **Trading permission** | OFF (default) = Claude analyses and only *suggests*. ON = its decisions are placed on the demo account. Granting it wakes Claude within a minute. |
+| **Claude may manage open trades** | Shown only while permission is OFF and something is open. ON = Claude may close trades, move their stop/target and cancel resting orders, but open nothing new. Every revoke resets it to OFF. |
+| **Ask Claude now** | Runs a session immediately. |
+| **Review now** | Runs the self-review (no trading). |
+| **Emergency stop** | Permission OFF, resting orders cancelled, every position closed at market. |
+| **Cancel** (per resting order) | Cancels that limit order. |
+| Switch to LIVE | Needs typed confirmation, live keys and live limits; the live path is not built yet. |
+
+## What runs
+
+- **Engine** (`dashboard/engine.py`): prices and account every minute (with the combined risk and the stop
+  watchdog), whales every 5 minutes, news, crowding, patterns and charts every 15, scanner and regime every 30;
+  resting limit orders checked every 10 seconds; finished trades recorded every 5 minutes. All of it feeds the
+  market overview Claude receives.
+- **Claude, the trader** (`pro.py`): woken when the time it chose arrives, a watched price is crossed, its positions
+  change, BTC moves 1.5%+, a trade passes the time limit Claude set for it, or you grant permission. Each session:
+  1. reviews every open trade and resting order against the plan it was opened with: keep, adjust or close
+  2. surveys the market (overview, charts, patterns, its tools) in both directions
+  3. writes 2-5 trade ideas with entry, stop, target, probability and expected R
+  4. runs the **pre-trade check** before any new trade and quotes it
+  5. answers in a fixed format; our code checks and executes it
+- **Demo = practice for live:** no quotas; Claude trades by its own judgment, labels each trade `conviction` (would
+  do it live) or `test` (taken to learn), sizes like live (about 0.5% risk for tests, 0.5-1% for conviction) and
+  sets a time limit per trade.
+- **Self-review** (`review.py`): weekly with 5+ new finished trades, or at 20. Judges every trade and setup type,
+  corrects its odds, rewrites the playbook and cleans the lessons. Every session reads the playbook.
+- **Usage limit:** when the Claude plan's limit is hit, sessions pause until the reset (shown in the header); data,
+  the watchdog and Binance stops keep working.
+
+## Claude's tools
+
+| Command | Gives |
+|---|---|
+| `python -m autotrader.bot.pretrade ETH short --entry 1815 --stop 1852 --target 1715 --setup-type pullback` | the pre-trade check: plan and sizing, entry state, odds from the coin's own bars, the setup's 5-year history, the knowledge page and research card |
+| `python -m autotrader.bot.chart SOL --tf 1h` | a chart image Claude looks at (`--end`, `--levels` for past trades) |
+| `python -m autotrader.bot.patterns SOL --tf 4h --history` | chart patterns, swing structure, candles, and how the pattern did on that coin |
+| `python -m autotrader.bot.setup_test SOL --tf 4h --trigger breakout:20` | a setup backtested on ~5 years after costs, vs random entries |
+| `python -m autotrader.bot.ledger --trades 20` | its finished trades and scorecard |
+| `python -m autotrader.bot.pro_exec positions` | the account from Binance |
+| the skills | scanner, news, analyst, whales, quotes; knowledge pages |
+
+## Orders and safety
+
+- Market or post-only **limit** entries (perps), isolated margin, stop and target on Binance (a limit's stop and
+  target are placed within ~10 s of the fill). Crypto only: Binance's TradFi contracts (gold, stocks, FX) are refused.
+  One position or resting order per coin.
+- Before ordering: stop and target on the right side, stop well before liquidation. A fill whose stop cannot be
+  placed is closed. Moving a stop never leaves a gap. A watchdog restores missing stops and cancels leftover orders.
+- The locked guard (`limits.locked.json`, sealed) is checked before every order; the `pro_trader` profile allows
+  demo only.
+
+## Files (`trader/pro/`, git-ignored)
+
+| File | Holds |
+|---|---|
+| `permission.json`, `state.json` | your switches; Claude's schedule, watch levels, lessons |
+| `journal.jsonl`, `reports/`, `last_report.md` | every session in full, and readable reports |
+| `events.jsonl` | the timeline |
+| `trades.jsonl`, `outcomes.jsonl` | every trade opened (with plan, context, risk) and its real result |
+| `position_reviews.jsonl`, `closes.jsonl` | decisions on open trades; who closed each trade |
+| `pending.json`, `pending_log.jsonl` | resting limit orders |
+| `playbook.md`, `reviews/`, `lessons_archive.jsonl` | the self-review's output |
+| `overview.json`, `charts/`, `equity.jsonl`, `archive/` | market picture, charts, equity curve, rotated old logs |
 
 The sections below describe the parts underneath.
 
@@ -91,7 +143,10 @@ itself, run from the dashboard (`python -m autotrader.dashboard`). This rule bot
 - **Live trading is not allowed** by the locked limits. Adding it is a human edit
   plus a new seal, after the readiness gates in AUTONOMOUS_PLAN.md.
 
-## Run it every day (optional, your decision)
+## Run the rule bot every day (optional, not needed)
+
+The dashboard already runs this rule bot once a day as the benchmark. The timer below is only for running it
+without the dashboard; it changes your system, so it is your decision.
 
 ```bash
 mkdir -p ~/.config/systemd/user

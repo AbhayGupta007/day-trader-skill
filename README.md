@@ -101,9 +101,13 @@ and the market-structure reads.
 
 ## The trading desk
 
-`python -m autotrader.dashboard` (from the venv) starts the whole tool: a local
+`autotrader/.venv/bin/python -m autotrader.dashboard` starts the whole tool: a local
 dashboard where Claude analyses the market with all the skills, reads charts,
-and trades on Binance Demo once you grant permission. See `autotrader/bot/README.md`.
+reviews its open trades, runs a pre-trade check before every new trade, and
+trades on Binance Demo once you grant permission. Every trade's real result is
+recorded and a weekly self-review turns them into Claude's playbook. The demo is
+practice for live trading. See `autotrader/bot/README.md` (how to run it) and
+`AUTONOMOUS_PLAN.md` (status and plan).
 
 ## The research engine
 
@@ -111,8 +115,8 @@ and trades on Binance Demo once you grant permission. See `autotrader/bot/README
 `AUTONOMOUS_PLAN.md`): five years of Binance data, an honest backtester (next
 bar fills, fees, slippage, funding, liquidation), a look-ahead detector,
 walk-forward testing, a strategy library with chart-pattern detectors, and a
-leaderboard that compares every strategy with random entries. It does not
-trade.
+leaderboard that compares every strategy with random entries. The trading desk
+(`autotrader/bot/`, `autotrader/dashboard/`) is built on it.
 
 ## Fine print
 
@@ -163,7 +167,7 @@ trader-alerts/      SKILL.md, alerts.py, alerts.example.json
 trader-analyst/     SKILL.md, structure.py
 trader-whales/      SKILL.md, whales.py
 tests/              unittest suite (offline)
-autotrader/         research engine (numpy): data, backtests, strategies, leaderboard
+autotrader/         research engine (numpy) and the trading desk (bot/, dashboard/)
 AUTONOMOUS_PLAN.md  the plan for the self-learning trader
 ```
 

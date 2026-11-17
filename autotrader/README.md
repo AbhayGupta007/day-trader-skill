@@ -1,7 +1,7 @@
-# autotrader (Phase 1: data + honest backtester)
+# autotrader: research engine and trading desk
 
-See `../AUTONOMOUS_PLAN.md` for the full plan. This is Phase 1 only: no trading,
-no API keys, no AI yet.
+See `../AUTONOMOUS_PLAN.md` for the plan and current status. This page covers the research engine (data and
+the honest backtester). The trading desk (Claude as the trader, the dashboard) is in `bot/README.md`.
 
 ```bash
 cd day-trader-skill

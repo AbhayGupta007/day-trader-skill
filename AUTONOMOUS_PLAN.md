@@ -4,37 +4,65 @@ Goal: turn this skill pack into an AI trader that scans charts, builds and
 tests strategies, places trades on its own, and learns from every win and loss,
 with the primary objective of growing capital.
 
-Status (2026-11-13, branch `crypto`):
-- **Phase 1 done** (`autotrader/`): data, indicators, honest engine (trailing stops,
-  reverse exits), look-ahead detector, walk-forward, Monte Carlo. 5 years of 1h data
-  for 13 coins (perp + funding for 5).
-- **Phase 2 done**: 19 strategies, chart and candlestick detectors, regime labels
-  (BTC trend, volatility), portfolio backtester, leaderboard, trend study, pattern
-  gallery, 8-page knowledge base, machine-readable strategy cards
-  (`autotrader/knowledge/cards.json`) for the brain.
-- **All 11 skills ported to crypto** and verified on Binance Demo (spot long, perp
-  short, OCO and algo stops).
-- **Phase 3 v1 done** (`autotrader/bot/brain.py`): Claude via the Claude Code CLI
-  (subscription, tools disabled, JSON schema) reviews each daily decision with the
-  market context, strategy cards and findings; it can only follow, reduce or veto an
-  entry (enforced in code); falls back to rules if unavailable.
-- **Phase 4 ~90%** (`autotrader/bot/`): daily tick using the skills (data, scanner,
-  analyst, whales, news, exit, guard, broker, alerts), the BTC regime rule, a locked
-  fingerprinted guard (kill switch, drawdown breaker, limits), its own ledger,
-  journal and plain-language reports, watch and demo modes, systemd timer files.
-  Reconciliation with Binance before every demo decision, order recovery by client
-  id after network errors, stop retries with a sell-back failsafe, a run lock, and
-  10 failure drills. Left: the demo soak test (a couple of weeks of real demo orders).
-- **Claude as trader (shadow, started 2026-11-13)**: Claude decides a full paper
-  portfolio daily from all skill outputs and the knowledge; scored against the rule
-  bot and BTC buy and hold, forward only (its judgement cannot be backtested
-  honestly). Can earn real authority only by beating both over months.
-- **Dashboard and Claude as the trader** (`autotrader/dashboard`, `autotrader/bot/pro.py`):
-  one command starts the engine, the watcher and a local web dashboard (control bar
-  with trading permission, demo/live switch and emergency stop; market overview;
-  Claude's reasoning and every tool it used; charts with entries/stops; positions;
-  performance vs BTC; timeline; lessons). Permission OFF by default.
-- Phases 5-8 not started.
+Status (2026-11-18, branch `crypto`):
+
+| Phase | Status |
+|---|---|
+| 1 Data layer and honest backtester | done |
+| 2 Strategy library, patterns, knowledge base | done |
+| 3 Claude brain | done: **Claude is the trader** on Binance Demo (`autotrader/bot/pro.py`) |
+| 4 Risk guard, execution, demo loop | done; demo soak running (see "Where it stands") |
+| 5 Learning loop | mostly done: trade ledger, scorecard, calibration, self-review and playbook. Left: retraining our own models on live results |
+| 6 Validation and readiness report | not started (needs ~30+ finished demo trades) |
+| 7 Controlled self-improvement | partly: Claude researcher + sandboxed lab exist |
+| 8 Staged live rollout | not started: live order path, enforced live limits, server |
+
+**What is built (all tested: 175 engine tests + 83 skill tests):**
+- **The 11 skills** ported to crypto (Binance spot and USDT perps) and verified on Binance Demo.
+- **Research engine** (`autotrader/`): 5 years of data, honest backtester, 19 strategies, chart and
+  candlestick detectors, studies, an 8-page knowledge base and measured strategy cards.
+- **The trading desk** (`python -m autotrader.dashboard`): one command starts the market engine (prices,
+  account, scanner, news, crowding, whales, patterns, charts), the watcher that wakes Claude, and a local
+  dashboard. Details in `autotrader/bot/README.md`.
+- **Claude as the trader** (`bot/pro.py`): wakes on its own schedule, watched price crossings, position changes,
+  big BTC moves, a passed trade time limit, or when the owner grants permission. Each session it gets the market
+  overview, its account, the combined risk of its positions, every open trade and resting order with the plan it
+  was opened with, its track record, playbook, lessons and the research findings. It must decide keep / adjust /
+  close for everything open, writes trade ideas with odds and expected R, runs the **pre-trade check** before any
+  new trade, and answers in a fixed JSON format that our code executes.
+- **Demo = practice for live** (owner's objective, 2026-11-18): no quotas and no system-placed trades. Claude trades
+  actively by its own judgment, labels each trade `conviction` (would do it live) or `test` (taken to learn), and
+  sizes like live (about 0.5% risk for tests, 0.5-1% for conviction; guidance on demo, enforced when live is built).
+- **Tools Claude runs itself:** charts it looks at, chart patterns with their history, setup backtests on 5 years,
+  the pre-trade check (exit plan + sizing, entry state, time-machine odds, setup history, knowledge page and research
+  card), its track record, scanner, news, crowding, whales, quotes, knowledge pages.
+- **Orders** (`bot/pro_exec.py`, `bot/pending.py`): market and post-only limit entries on perps (spot long too),
+  isolated margin, stop and target on Binance, crypto only (TradFi contracts refused), one position per coin.
+- **Learning** (`bot/ledger.py`, `bot/review.py`): every trade's real result from Binance fills (verified to the
+  cent), who closed it, its market context, stacking, sizing and the decisions taken while it was open; a scorecard
+  by intent, setup type, side, coin, market and stacking, plus a calibration table (stated chance vs real hit rate)
+  and independent market calls. A weekly self-review (or after 20 trades) judges every trade and setup, corrects
+  its odds, rewrites the playbook and cleans the lessons; every session reads them.
+- **Safety:** locked, fingerprinted guard; stop and target checked before ordering (right side, well before
+  liquidation); a fill whose stop cannot be placed is closed; stops are replaced without a gap; a watchdog restores
+  missing stops and cleans leftover orders; one Claude session and one watcher at a time; working timeouts; the
+  Claude usage limit pauses cleanly; the dashboard answers only this machine; the emergency stop cancels resting
+  orders and closes everything.
+- **Owner controls:** trading permission (OFF = suggestions only), "Claude may manage open trades" while OFF
+  (close / move stops / cancel, nothing new), Ask Claude now, Review now, emergency stop. Live needs typed
+  confirmation, live keys and live limits (the live path itself is not built yet).
+
+**Where it stands (2026-11-18):** 5 finished demo trades (all closed by the owner's emergency stop, +9.37 USDT),
+first self-review done, the first limit order resting. Judging Claude's skill needs ~30+ trades that end on their
+own stop or target, which needs the dashboard running for many hours a day.
+
+**Blockages:** running time (the tool works only while the PC is on and the dashboard runs), the Claude plan's usage
+limit (hit once after ~12 sessions in an evening), and no proof of profitability yet.
+
+**Next:** demo soak until ~30+ trades; then the readiness review together; retraining our own models on the
+results; the live order path with enforced limits; a server for 24/7 running.
+
+The phase sections below are the original plan; the table above is the current status.
 
 Research findings so far (Binance history, after fees, slippage and funding; the tool
 contains no tax calculations: tax is handled by the owner and their CA):
@@ -69,9 +97,9 @@ contains no tax calculations: tax is handled by the owner and their CA):
     +3.3%/yr at 5% (backtest). Binance Demo has no Simple Earn, so the bot can simulate
     it on paper; real Simple Earn deposits are part of the live phase.
 
-Implication: the data favours a **slow** bot (a few trades a month or less per idea),
-not a day-trader. The automatic loop is built around BTC regime allocation, while
-research and the Claude paper trader continue.
+Implication: simple fixed rules found little edge after costs, and the best of them is slow (BTC regime
+allocation). That rule bot now runs daily as the **benchmark** Claude has to beat. The trading itself is done by
+Claude as a discretionary trader, with these findings given to it every session as background.
 
 ## Target design (agreed with the owner, 2026-11-13)
 
@@ -84,8 +112,9 @@ research and the Claude paper trader continue.
 | Analysing the whole picture, choosing strategy and trades, explaining | **Claude (the brain)** |
 | Risk limits, permission, order placement, stops, reconciliation | our code (never AI) |
 
-**Who learns:** Claude's model never changes; it learns through memory (journal,
-weekly self-review, lessons read before every session). The system learns through
+**Who learns:** Claude's model never changes; it learns through memory: the trade ledger
+and scorecard (every session), the weekly self-review that rewrites its playbook and lessons,
+and the decisions recorded on every open trade. The system learns through
 the Claude researcher + lab (new strategies added only if they pass testing). Our own
 models learn by retraining on new data.
 
@@ -96,8 +125,14 @@ charts used, watch levels, next look), charts with entries/stops/targets, positi
 and orders, performance vs BTC held and the rule bot, a timeline of every event,
 and learning (lessons, reviews, research).
 
-**Permission:** OFF = analyse and suggest only; ON = trade. Demo: one click. Live:
-typed confirmation, live keys set up separately, and live risk limits required.
+**Permission:** OFF = analyse and suggest only; ON = trade. While OFF with trades open, a
+second switch can let Claude manage them (close, move stops, cancel resting orders; nothing
+new). Granting permission wakes Claude. Demo: one click. Live: typed confirmation, live keys
+set up separately, and live risk limits required.
+
+**Demo = practice for live** (agreed 2026-11-18): the demo exists to prepare for trading real
+money profitably. No quotas and no trades placed for Claude; it trades actively by its own
+judgment, labels trades conviction or test, and sizes like live.
 
 ## 0. Honest ground rules
 
