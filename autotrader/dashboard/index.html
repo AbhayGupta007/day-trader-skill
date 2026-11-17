@@ -185,6 +185,12 @@ function renderMind(d) {
     <p class="mind">${esc(s.summary)}</p>
     <details><summary>Market view</summary><p class="mind small">${esc(s.market_view)}</p></details>
     <div class="small"><b>Looked at:</b> ${tools || "<span class='muted'>(not recorded)</span>"}</div>
+    ${(s.open_reviews || []).length ? `<div style="margin-top:8px"><b>Open trades and orders: decisions</b><table>` +
+      s.open_reviews.map(v => `<tr><td><b>${esc(v.symbol.replace("USDT", ""))}</b> <span class="muted">${esc(v.kind)}</span></td>
+        <td><span class="tag" style="${v.decision === "close" ? "background:var(--down);color:#fff" : v.decision === "adjust" ? "background:var(--accent);color:#fff" : ""}">${esc(v.decision)}</span></td>
+        <td class="small">${v.idea_still_valid ? "idea valid" : "<span class='down'>idea broken</span>"}${v.new_time_limit_hours ? ", +" + v.new_time_limit_hours + "h" : ""}</td>
+        <td class="small">${esc(v.note)}</td></tr>`).join("") + "</table>" +
+      (s.review_problems || []).map(p => `<div class="small down">⚠ ${esc(p)}</div>`).join("") + "</div>" : ""}
     ${(s.ideas || []).length ? `<div style="margin-top:8px"><b>Trade ideas</b><table><tr><th></th><th>Idea</th><th class="num">Entry</th><th class="num">Stop</th><th class="num">Target</th><th class="num">Chance</th><th class="num">Exp. R</th><th>Why</th></tr>` +
       s.ideas.map(i => `<tr><td>${i.taken ? "<span class='tag' style='background:var(--up);color:#fff'>taken</span>" : "<span class='tag'>passed</span>"}</td>
         <td><b>${esc(i.symbol)}</b> ${esc(i.market)} <span class="${i.side === "long" ? "up" : "down"}">${esc(i.side)}</span><div class="small muted">${esc(i.setup)}</div></td>

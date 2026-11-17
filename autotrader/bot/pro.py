@@ -73,6 +73,7 @@ SCHEMA = {
                 "order_type": {"type": "string", "enum": ["market", "limit"]},
                 "limit_price": NUM_OR_NULL,
                 "expires_minutes": {"type": ["integer", "null"], "minimum": 5, "maximum": 10080},
+                "time_limit_hours": {"type": ["integer", "null"], "minimum": 1, "maximum": 720},
                 "symbol": {"type": "string"},
                 "market": {"type": "string", "enum": ["spot", "perp"]},
                 "side": {"type": ["string", "null"], "enum": ["long", "short", None]},
@@ -82,7 +83,7 @@ SCHEMA = {
                 "setup_type": {"type": "string", "enum": ["trend_continuation", "pullback", "breakout", "breakdown", "range", "reversal", "squeeze", "news", "other"]}},
             "required": ["type", "symbol", "market", "side", "margin_usdt", "leverage", "stop", "target",
                          "strategy", "reason", "intent", "setup_type", "order_type", "limit_price",
-                         "expires_minutes"],
+                         "expires_minutes", "time_limit_hours"],
             "additionalProperties": False}},
         "watch": {"type": "array", "items": {
             "type": "object",
@@ -92,6 +93,17 @@ SCHEMA = {
         "next_check_minutes": {"type": "integer", "minimum": 10, "maximum": 1440},
         "summary": {"type": "string"},
         "lesson": {"type": "string"},
+        "open_reviews": {"type": "array", "items": {
+            "type": "object",
+            "properties": {
+                "kind": {"type": "string", "enum": ["position", "order"]},
+                "symbol": {"type": "string"},
+                "decision": {"type": "string", "enum": ["keep", "adjust", "close"]},
+                "idea_still_valid": {"type": "boolean"},
+                "new_time_limit_hours": {"type": ["integer", "null"], "minimum": 1, "maximum": 720},
+                "note": {"type": "string"}},
+            "required": ["kind", "symbol", "decision", "idea_still_valid", "new_time_limit_hours", "note"],
+            "additionalProperties": False}},
         "ideas": {"type": "array", "items": {
             "type": "object",
             "properties": {
@@ -109,7 +121,8 @@ SCHEMA = {
                          "expected_r", "taken", "why"],
             "additionalProperties": False}},
     },
-    "required": ["market_view", "ideas", "actions", "watch", "next_check_minutes", "summary", "lesson"],
+    "required": ["market_view", "open_reviews", "ideas", "actions", "watch", "next_check_minutes", "summary",
+                 "lesson"],
     "additionalProperties": False,
 }
 
@@ -146,7 +159,15 @@ did in backtests (e.g. a 200-day trend filter, textbook breakouts). They are bac
 skilled discretionary trader can do, and not your default stance.
 
 Every session:
-1. Check your account and open positions; manage them (hold, move the stop, take profit, close).
+1. Review EVERY open position and EVERY resting limit order in `open_reviews` before looking for new trades. You
+   get each one's plan: why and when it was opened (or placed), its age, stop/target and the time limit you set.
+   For each: is the original idea still valid? Then decide:
+     position: "keep" (hold as is), "adjust" (move the stop/target: add a modify action), "close" (add a close action)
+     order:    "keep" (leave it resting), "adjust" (cancel it and place a new limit), "close" (cancel it)
+   Close or cancel what no longer makes sense; do not just leave it. When a position has passed its time limit
+   (overdue), the idea has not worked in the time you gave it: close it, or keep it with new_time_limit_hours and a
+   reason in the note. Every decision is recorded and the self-review checks whether your keeps and closes were right.
+   When opening a trade, set `time_limit_hours`: how long the idea should need to work (null only if truly open-ended).
 2. Survey the whole market, not only BTC: the market overview you are given covers the watchlist coins (each coin's
    trend, recent moves, crowding, whale flow, scanner setups, news); every liquid pair is a candidate.
 3. Look for opportunities in BOTH directions: trend continuation, shorts in downtrends, bounces from washed-out
@@ -440,6 +461,7 @@ def _log_trade(tc, a, r, ideas, ts=None):
                                  "margin_usdt": a.get("margin_usdt"), "leverage": a.get("leverage"),
                                  "stop": a.get("stop"), "target": a.get("target"), "setup": a.get("strategy"),
                                  "probability": idea.get("probability"), "expected_r": idea.get("expected_r"),
+                                 "reason": a.get("reason"), "time_limit_hours": a.get("time_limit_hours"),
                                  "did": r.get("did")}) + "\n")
     except Exception as e:  # noqa: BLE001
         event(tc, "error", f"could not record the {a.get('symbol')} trade for the track record: {e}")
@@ -449,6 +471,95 @@ def ledger_line(o):
     r = "" if o.get("r") is None else f", {o['r']:+.2f}R"
     return (f"trade closed: {o['symbol'].replace('USDT', '')} {o['market']} {o['side']} ({o['intent']}, {o['setup_type']}) "
             f"-> {o['how']}, {o['pnl_usdt']:+.2f} USDT{r} after {o['hours']}h")
+
+
+# ---------------------------------------------------------------- open trades and orders: the plan and the reviews
+
+def open_book(tc, snap, st, now):
+    """Every open position and resting limit order, with the plan it was opened with. These are what Claude must
+    review each session. Positions are matched to the latest unfinished record in trades.jsonl."""
+    trades = ledger.read_jsonl(os.path.join(pdir(tc), "trades.jsonl"))
+    done = {o["id"] for o in ledger.read_outcomes(tc)}
+    over = st.get("deadline_override", {})
+    stops = {}
+    for o in snap.get("perp", {}).get("stops_and_targets", []):
+        t = str(o.get("type"))
+        stops.setdefault(o["symbol"], {})["target" if "TAKE" in t else "stop"] = o.get("trigger")
+    book = []
+    rows = [("perp", p["symbol"], p["side"], p["entry"], p["mark"], p.get("pnl_usdt"))
+            for p in snap.get("perp", {}).get("positions", [])]
+    rows += [("spot", h["asset"] + "USDT", "long", None, h["price"], None)
+             for h in snap.get("spot", {}).get("holdings", []) if h.get("value_usdt", 0) >= 10]
+    for market, sym, side, entry, mark, pnl in rows:
+        t = next((x for x in reversed(trades) if x["symbol"] == sym and x["market"] == market
+                  and ledger.trade_id(x) not in done), None)
+        item = {"kind": "position", "symbol": sym, "market": market, "side": side, "entry": entry, "mark": mark,
+                "pnl_usdt": pnl, "stop_now": stops.get(sym, {}).get("stop"), "target_now": stops.get(sym, {}).get("target")}
+        if t is None:
+            item["plan"] = "no plan recorded (not opened by you through this tool)"
+        else:
+            ref = ledger.trade_id(t)
+            dl = over.get(ref) or (int(t["ts"]) + int(t["time_limit_hours"]) * 3_600_000
+                                   if t.get("time_limit_hours") else None)
+            item.update(ref=ref, opened=tc.fmt_ms(int(t["ts"])), age_hours=round((now - int(t["ts"])) / 3_600_000, 1),
+                        intent=ledger.intent_of(t), setup_type=t.get("setup_type"), setup=t.get("setup"),
+                        why_opened=t.get("reason"), planned_stop=t.get("stop"), planned_target=t.get("target"),
+                        your_probability=t.get("probability"), time_limit_hours=t.get("time_limit_hours"),
+                        deadline=tc.fmt_ms(dl) if dl else None, deadline_ms=dl,
+                        overdue=bool(dl and now >= dl))
+        book.append(item)
+    for r in pending.load(tc):
+        a = r.get("action") or {}
+        book.append({"kind": "order", "symbol": r["symbol"], "market": "perp", "side": r["side"], "ref": r["cid"],
+                     "limit": r["price"], "stop": r["stop"], "target": r["target"], "leverage": r["leverage"],
+                     "filled_qty": r.get("filled_qty", 0), "placed": tc.fmt_ms(r["placed_at"]),
+                     "age_hours": round((now - r["placed_at"]) / 3_600_000, 1),
+                     "expires_in_minutes": max(0, (r["expires_at"] - now) // 60_000), "intent": a.get("intent"),
+                     "setup": a.get("strategy"), "why_placed": a.get("reason"),
+                     "time_limit_hours_after_fill": a.get("time_limit_hours")})
+    return book
+
+
+def deadlines(book):
+    return {b["ref"]: b["deadline_ms"] for b in book if b["kind"] == "position" and b.get("deadline_ms")}
+
+
+def due_deadlines(st, now):
+    fired = set(st.get("deadlines_fired", []))
+    return [f"{ref}@{ts}" for ref, ts in (st.get("deadlines") or {}).items() if now >= ts and f"{ref}@{ts}" not in fired]
+
+
+def record_reviews(tc, st, book, reviews, actions, results, now):
+    """Store Claude's decision on each open item (with the item's state then) and return problems: items it did
+    not review, or decisions without the matching action."""
+    problems = []
+    by_sym = {}
+    for b in book:
+        by_sym.setdefault((b["kind"], b["symbol"]), b)
+    acted = {}
+    for a, r in zip(actions, results):
+        acted.setdefault(tc.norm_symbol(a["symbol"]), set()).add(a["type"])
+    with open(os.path.join(pdir(tc), "position_reviews.jsonl"), "a") as fh:
+        for v in reviews:
+            sym = tc.norm_symbol(v["symbol"])
+            b = by_sym.get((v["kind"], sym), {})
+            fh.write(json.dumps({"ts": now, "ref": b.get("ref"), "kind": v["kind"], "symbol": sym,
+                                 "decision": v["decision"], "idea_still_valid": v["idea_still_valid"],
+                                 "new_time_limit_hours": v.get("new_time_limit_hours"), "note": v["note"],
+                                 "mark": b.get("mark"), "pnl_usdt": b.get("pnl_usdt"), "age_hours": b.get("age_hours"),
+                                 "overdue": b.get("overdue")}) + "\n")
+            if v.get("new_time_limit_hours") and b.get("ref") and v["kind"] == "position":
+                st.setdefault("deadline_override", {})[b["ref"]] = now + int(v["new_time_limit_hours"]) * 3_600_000
+            need = {("position", "adjust"): {"modify"}, ("position", "close"): {"close"},
+                    ("order", "adjust"): {"cancel"}, ("order", "close"): {"cancel"}}.get((v["kind"], v["decision"]))
+            if need and not (acted.get(sym, set()) & need):
+                problems.append(f"Claude decided to {v['decision']} the {sym} {v['kind']} but sent no "
+                                f"{'/'.join(sorted(need))} action")
+    reviewed = {(v["kind"], tc.norm_symbol(v["symbol"])) for v in reviews}
+    for b in book:
+        if (b["kind"], b["symbol"]) not in reviewed:
+            problems.append(f"Claude did not review the open {b['symbol']} {b['kind']}")
+    return problems
 
 
 # ---------------------------------------------------------------- Claude usage limit
@@ -662,6 +773,10 @@ def _run_session(tc, reason, runner):
     now = tc.now_ms()
     day = tc.utc_day(now)
     rec = {"ts": now, "reason": reason, "errors": []}
+    due = due_deadlines(st, now)
+    if due:                                               # this session handles them; do not wake for them again
+        st["deadlines_fired"] = (st.get("deadlines_fired", []) + due)[-200:]
+        save_state(tc, st)
     try:
         guard.verify()
     except guard.GuardError as e:
@@ -669,6 +784,11 @@ def _run_session(tc, reason, runner):
         _journal(tc, rec)
         return rec
     snap = snapshot()
+    try:
+        book_at_start = open_book(tc, snap, st, now)
+    except Exception as e:  # noqa: BLE001
+        book_at_start = []
+        rec["errors"].append(f"open book: {e}")
     btc = tc.price("BTCUSDT", "spot")
     if st["start_equity"] is None:
         st["start_equity"], st["start_btc"], st["start_ts"] = snap["equity_usdt"], btc, now
@@ -703,7 +823,8 @@ def _run_session(tc, reason, runner):
               f"Account right now (from Binance):\n{json.dumps(snap, indent=1)}\n\n"
               f"{permission_text(permission(tc))}\n\n"
               f"Combined risk of the open positions: {exposure.open_risk(snap)['text']}\n\n"
-              f"Your pending limit entries (not filled yet): {json.dumps(pending.describe(pending.load(tc), now))}\n\n"
+              f"Your open trades and resting orders (review each one in open_reviews):\n"
+              f"{json.dumps(open_book(tc, snap, st, now), indent=1, default=str)}\n\n"
               f"Scoreboard since you started: {json.dumps(score)}\n\n" + sc_txt +
               f"Your last sessions:\n{json.dumps(recent, indent=1)}\n\n"
               f"Your lessons so far: {json.dumps([l['lesson'] for l in st['lessons'][-15:]])}\n\n"
@@ -785,6 +906,15 @@ def _run_session(tc, reason, runner):
     if rec["lesson"]:
         st["lessons"].append({"ts": now, "lesson": rec["lesson"][:300]})
     st["watch"] = with_refs(ans["watch"], watch_prices(tc, ans["watch"]))
+    try:
+        rec["open_reviews"] = ans.get("open_reviews", [])
+        rec["review_problems"] = record_reviews(tc, st, book_at_start, rec["open_reviews"], ans["actions"],
+                                                results, now)
+        for p in rec["review_problems"]:
+            event(tc, "warning", p)
+        st["deadlines"] = deadlines(open_book(tc, after, st, tc.now_ms()))
+    except Exception as e:  # noqa: BLE001
+        rec["errors"].append(f"open reviews: {e}")
     st.pop("paused_until", None)
     st["limit_hits"] = 0
     try:
@@ -868,6 +998,16 @@ def _report(tc, rec, st, snap, btc):
         L.append(f"- **{what}**{tag} [{a.get('strategy', '')}]: {a.get('reason', '')}")
         L.append(f"  - result: {'OK ' + r.get('did', '') if r.get('ok') else ('SUGGESTED (not placed)' if r.get('suggested') else 'FAILED: ' + str(r.get('why')))}"
                  + (f"; {', '.join(r.get('protection', []))}" if r.get("protection") else ""))
+    L += ["", "## Open trades and orders: decisions", ""]
+    for v in rec.get("open_reviews", []):
+        L.append(f"- **{v['symbol']} {v['kind']}: {v['decision'].upper()}** (idea "
+                 f"{'still valid' if v['idea_still_valid'] else 'NO LONGER valid'}"
+                 + (f", new time limit {v['new_time_limit_hours']}h" if v.get("new_time_limit_hours") else "")
+                 + f"): {v['note']}")
+    if not rec.get("open_reviews"):
+        L.append("- nothing open")
+    for p in rec.get("review_problems", []):
+        L.append(f"- ⚠ {p}")
     L += ["", "## Trade ideas", ""]
     for i in rec.get("ideas", []):
         L.append(f"- **{'TAKEN' if i['taken'] else 'passed'}** {i['symbol']} {i['market']} {i['side']} ({i['setup']}): "
@@ -905,6 +1045,8 @@ def triggers(st, cfg, tc, snap_key=None, prices=None):
         return []                                          # Claude's usage limit: wait for the reset
     if st.get("wake_reason"):
         why.append(st["wake_reason"])
+    for d in due_deadlines(st, now):
+        why.append(f"the {d.split('-')[0]} trade passed the time limit you set for it")
     if now >= st.get("next_check_at", 0):
         why.append("resumed after the Claude usage limit" if st.get("paused_until")
                    else "the time you chose for your next look")

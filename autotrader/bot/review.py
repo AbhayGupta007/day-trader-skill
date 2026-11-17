@@ -73,6 +73,9 @@ What to do:
    `how` says how each trade ended: stop, target, "closed by Claude" (your own decision), or "closed by owner
    (emergency stop)": those were closed by the account owner, not by you, so they say nothing about your exit
    management; judge only the idea and the entry (chart what the price did afterwards).
+   `management` lists your decision on the trade in each session while it was open (keep / adjust / close, whether
+   you still believed the idea, how it stood then). Judge those too: did you hold losers too long or close winners
+   too early? Did keeping trades past their time limit pay?
 This demo account is practice for live trading: everything you conclude here prepares the move to real money.
 Trades are labelled "conviction" (would be taken live) or "test" (taken to learn whether a setup works); risk_pct is
 the loss at the stop as % of equity (the plan: about 0.5% for tests, 0.5-1% for conviction).

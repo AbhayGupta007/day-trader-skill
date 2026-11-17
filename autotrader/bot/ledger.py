@@ -213,6 +213,11 @@ def _update(tc, on_close):
             continue
         if o:
             o = closed_by(o, read_jsonl(_path(tc, "closes.jsonl")))
+            o["time_limit_hours"] = t.get("time_limit_hours")
+            o["management"] = [{k: v.get(k) for k in ("ts", "decision", "idea_still_valid", "note", "pnl_usdt",
+                                                      "age_hours", "overdue")}
+                               for v in read_jsonl(_path(tc, "position_reviews.jsonl"))
+                               if v.get("ref") == trade_id(t)][-10:]
             with open(_path(tc, "outcomes.jsonl"), "a") as fh:
                 fh.write(json.dumps(o) + "\n")
             new.append(o)

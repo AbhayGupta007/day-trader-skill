@@ -95,3 +95,24 @@ def test_closed_by_owner_or_claude():
     assert ledger.closed_by(dict(o), [dict(closes[0], by="claude")])["how"] == "closed by Claude"
     assert ledger.closed_by(dict(o), [dict(closes[0], ts=9_000_000)])["how"] == "closed early"   # too far apart
     assert ledger.closed_by(dict(o, how="stop"), closes)["how"] == "stop"
+
+
+def test_finished_trade_carries_its_management_history(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setenv("TRADER_DIR", str(tmp_path))
+    from autotrader.bot import pro_exec
+    from autotrader.bot.skills import tc as load_tc
+    tc = load_tc()
+    (tmp_path / "trades.jsonl").write_text(json.dumps({"id": "ETHUSDT-perp-1000", "ts": 1000, "symbol": "ETHUSDT",
+                                                       "market": "perp", "side": "short", "stop": 2100,
+                                                       "time_limit_hours": 24}) + "\n")
+    (tmp_path / "position_reviews.jsonl").write_text("".join(json.dumps(
+        {"ts": t, "ref": "ETHUSDT-perp-1000", "decision": d, "idea_still_valid": True, "note": n, "pnl_usdt": p,
+         "age_hours": a, "overdue": False}) + "\n" for t, d, n, p, a in
+        [(1500, "keep", "on track", 10, 1), (1800, "adjust", "stop to breakeven", 30, 2)]))
+    monkeypatch.setattr(pro_exec, "clients", lambda: (None, None, None))
+    monkeypatch.setattr(ledger, "_fills_perp", lambda fu, s, a, b: [F(1000, "SELL", 2000, 1, realized=0),
+                                                                      F(2000, "BUY", 1950, 1, realized=50)])
+    monkeypatch.setattr(ledger, "_funding_perp", lambda fu, s, a, b: 0.0)
+    o = ledger.update(tc)[0]
+    assert o["time_limit_hours"] == 24 and [m["decision"] for m in o["management"]] == ["keep", "adjust"]
