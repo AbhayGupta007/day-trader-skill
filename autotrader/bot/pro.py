@@ -789,9 +789,24 @@ def _run_session(tc, reason, runner):
         guard.verify()
     except guard.GuardError as e:
         rec["errors"].append(f"guard: {e}: no trading this session")
+        event(tc, "error", f"the locked guard failed its seal check ({e}); Claude will not trade. A human must "
+                           "review limits.locked.json and re-seal. Next attempt in 60 minutes.")
+        st["last_session_at"] = now
+        st["next_check_at"] = now + 60 * 60_000
+        save_state(tc, st)
         _journal(tc, rec)
         return rec
     snap = snapshot()
+    if snap.get("errors"):
+        # 2. never run Claude on a half-read account (positions or equity missing): try again shortly
+        rec["errors"].append(f"account read failed: {snap['errors']}; session postponed")
+        event(tc, "error", f"Binance account read failed ({'; '.join(snap['errors'])[:160]}); session postponed "
+                           "10 minutes")
+        st["last_session_at"] = now
+        st["next_check_at"] = now + 10 * 60_000
+        save_state(tc, st)
+        _journal(tc, rec)
+        return rec
     try:
         book_at_start = open_book(tc, snap, st, now)
     except Exception as e:  # noqa: BLE001
@@ -1140,20 +1155,18 @@ def run_forever(say=print):
 
 
 def _benchmark_tick(say):
-    """Once a day: the rule bot in watch mode, as the benchmark Claude must beat."""
-    from .loop import tick
-    old = os.environ.get("TRADER_DIR")
-    os.environ["TRADER_DIR"] = os.path.join(ROOT, "trader")
+    """Once a day: the rule bot in watch mode, as the benchmark Claude must beat. It runs as a separate process with
+    its own data folder (trader/), so the running tool's folder (trader/pro/) is never switched, not even briefly."""
+    import sys
+    env = dict(os.environ, TRADER_DIR=os.path.join(ROOT, "trader"))
     try:
-        rec, _ = tick(mode="watch", use_brain=False)
-        say(f"benchmark (rule bot, watch only): {rec['final']['kind']} - {rec['final'].get('note', '')}")
+        r = subprocess.run([sys.executable, "-m", "autotrader.bot", "tick", "--mode", "watch", "--no-brain"],
+                           cwd=ROOT, env=env, capture_output=True, text=True, timeout=900)
+        lines = [ln for ln in r.stdout.splitlines() if ln.strip()]
+        say(f"benchmark (rule bot, watch only) {'done' if r.returncode == 0 else 'had problems'}: "
+            + (lines[0][:200] if lines else (r.stderr.strip()[-200:] or "no output")))
     except Exception as e:  # noqa: BLE001
         say(f"benchmark tick failed: {e}")
-    finally:
-        if old is None:
-            os.environ.pop("TRADER_DIR", None)
-        else:
-            os.environ["TRADER_DIR"] = old
 
 
 def status():

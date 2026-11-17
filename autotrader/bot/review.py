@@ -146,10 +146,16 @@ def _run_review(tc, reason, runner):
     playbook_p = os.path.join(pd, "playbook.md")
     playbook = open(playbook_p).read() if os.path.exists(playbook_p) else "(no playbook yet: this is your first review)"
     past = ledger.read_jsonl(os.path.join(pd, "reviews.jsonl"))[-3:]
+    FULL = 60
+    older = max(0, len(outs) - FULL)
+    shown = outs[-FULL:]
     prompt = (f"Self-review. Time: {tc.fmt_ms(now)}. Why: {reason}.\n\n"
               f"Scorecard:\n{ledger.render(sc)}\n\n"
               f"Every finished trade (oldest first; r = result in multiples of the planned risk; how = stop/target/"
-              f"closed early; context = the market when it was opened):\n{json.dumps(outs, indent=1, default=str)}\n\n"
+              f"closed early; context = the market when it was opened)"
+              + (f" - the last {FULL} in full; the {older} older ones are counted in the scorecard above "
+                 f"(`ledger --trades N` lists them)" if older else "")
+              + f":\n{json.dumps(shown, indent=1, default=str)}\n\n"
               f"Trades still open: {json.dumps(still_open, default=str)}\n\n"
               f"Your current playbook:\n{playbook}\n\n"
               f"Your lessons so far: {json.dumps([l['lesson'] for l in st.get('lessons', [])])}\n\n"

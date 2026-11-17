@@ -56,9 +56,15 @@ class Engine:
                                  "volume_musd": round(float(r["quoteVolume"]) / 1e6)} for r in rows])
         elif key == "account":
             acct = snapshot()
+            if acct.get("errors"):
+                # keep the last good account: a half-read one would look like 'positions changed' and wake Claude
+                self.put("account_error", "; ".join(acct["errors"])[:200])
+                if not self.get().get("account"):
+                    self.put("account", acct)
+                return
+            self.put("account_error", None)
             self.put("account", acct)
-            if not acct.get("errors"):
-                self.put("risk", exposure.open_risk(acct))
+            self.put("risk", exposure.open_risk(acct))
             self.stop_watchdog(acct)
         elif key == "regime":
             out = []

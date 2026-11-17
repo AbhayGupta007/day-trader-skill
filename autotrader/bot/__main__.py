@@ -35,7 +35,13 @@ def main(argv=None):
             try:
                 pro.run_forever()
             except KeyboardInterrupt:
-                print("\nStopped. Open positions keep their stops/targets on Binance.")
+                from . import pending
+                try:
+                    n = pending.cancel("*")
+                    print(f"\nCancelled {n} resting limit entries (nobody protects fills while the tool is off).")
+                except Exception as e:  # noqa: BLE001
+                    print(f"\nWARNING: could not cancel resting limit entries ({e}): cancel them in the Binance app")
+                print("Stopped. Open positions keep their stops/targets on Binance.")
             return 0
         if a.sub == "review":
             from . import review

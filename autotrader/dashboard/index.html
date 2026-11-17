@@ -135,7 +135,7 @@ function renderHeader(d) {
 function renderAccount(d) {
   const a = d.account; if (!a) { $("account").innerHTML = "<span class='muted'>loading...</span>"; return; }
   const c = d.claude || {}; const start = c.start_equity;
-  $("account").innerHTML = `<div class="big">${fmt(a.equity_usdt)} USDT</div>
+  $("account").innerHTML = (d.account_error ? `<div class="small down">Last Binance read failed (${esc(d.account_error)}); showing the last good read.</div>` : "") + `<div class="big">${fmt(a.equity_usdt)} USDT</div>
     <div class="small muted">${start ? "since start " + pct(100 * (a.equity_usdt / start - 1)) : ""}</div>
     <table><tr><td>Spot USDT</td><td class="num">${fmt(a.spot?.usdt)}</td></tr>
     <tr><td>Spot holdings</td><td class="num">${(a.spot?.holdings || []).map(h => esc(h.asset) + " " + fmt(h.value_usdt)).join(", ") || "none"}</td></tr>

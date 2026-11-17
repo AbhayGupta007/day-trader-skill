@@ -36,7 +36,8 @@ def read_jsonl(path, n):
 def live_requirements(tc):
     """What must be true before LIVE can be switched on. Returns a list of unmet items."""
     from ..bot import guard
-    missing = []
+    missing = ["the live trading path itself (live orders, enforced live limits): not built yet; until then the tool "
+               "trades only the demo account"]
     if not (os.environ.get("BINANCE_API_KEY") or _env_file_has("BINANCE_API_KEY")):
         missing.append("live API keys (BINANCE_API_KEY / BINANCE_API_SECRET in .env, trading-only, no withdrawals)")
     prof = guard.limits().get("pro_trader", {})
@@ -247,9 +248,37 @@ def serve(port=8765, open_browser=True):
             threading.Timer(1.0, lambda: webbrowser.open(url)).start()
         except Exception:  # noqa: BLE001
             pass
+    import signal
+
+    def _stop(*_):
+        raise KeyboardInterrupt
+    for sig in (signal.SIGTERM, signal.SIGHUP):          # closing the terminal stops it the same way as Ctrl+C
+        try:
+            signal.signal(sig, _stop)
+        except (ValueError, OSError, AttributeError):
+            pass
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
         engine.stop.set()
+        print("\nStopping...")
+        print(shutdown_pending(load_tc()))
         pro.event(load_tc(), "stop", "tool stopped")
-        print("\nStopped.")
+        print("Stopped. Open positions keep their stops and targets on Binance.")
+
+
+def shutdown_pending(tc):
+    """Cancel resting limit entries: while the tool is off nobody would place the stop of a fill or enforce the
+    expiry. A part that already filled stays, with its stop and target."""
+    from ..bot import pending
+    try:
+        n = pending.cancel("*", tc)
+    except Exception as e:  # noqa: BLE001
+        msg = f"WARNING: could not cancel the resting limit entries ({e}); cancel them in the Binance app"
+        pro.event(tc, "error", msg)
+        return msg
+    msg = (f"Cancelled {n} resting limit entr{'y' if n == 1 else 'ies'} (nobody protects fills while the tool is off)."
+           if n else "No resting limit entries.")
+    if n:
+        pro.event(tc, "order", msg)
+    return msg

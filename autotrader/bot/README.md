@@ -6,7 +6,10 @@ autotrader/.venv/bin/python -m autotrader.dashboard
 ```
 
 This starts the whole tool and opens the dashboard at http://127.0.0.1:8765 (only reachable from this computer).
-Ctrl+C stops it; open positions keep their stops and targets on Binance. Only one copy can run at a time.
+Ctrl+C (or closing the terminal) stops it: open positions keep their stops and targets on Binance, and **resting
+limit orders are cancelled**, because nobody would place the stop of a fill while the tool is off. Only one copy
+can run at a time. (`python -m autotrader.bot pro run` runs Claude without the dashboard, but checks resting orders
+only once a minute and has no stop watchdog: use the dashboard.)
 
 ## Your controls
 
@@ -18,7 +21,7 @@ Ctrl+C stops it; open positions keep their stops and targets on Binance. Only on
 | **Review now** | Runs the self-review (no trading). |
 | **Emergency stop** | Permission OFF, resting orders cancelled, every position closed at market. |
 | **Cancel** (per resting order) | Cancels that limit order. |
-| Switch to LIVE | Needs typed confirmation, live keys and live limits; the live path is not built yet. |
+| Switch to LIVE | Refused until the live trading path is built (then: typed confirmation, live keys, live limits). |
 
 ## What runs
 
