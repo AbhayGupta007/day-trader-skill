@@ -197,14 +197,6 @@ def test_tradfi_perps_are_refused(fake):
     assert not any(p == "/fapi/v1/order" for _, p, _ in fu.calls)
 
 
-def test_fallback_skips_symbols_that_failed_this_session():
-    ideas = [{"symbol": "XAUUSDT", "market": "perp", "side": "short", "setup": "x", "entry": 3882, "stop": 3935,
-              "target": 3780, "probability": 0.42, "expected_r": 0.10, "taken": True, "why": ""}]
-    cfg = dict(pro.DEFAULTS)
-    assert pro.fallback_trade(ideas, {"XAUUSDT": 3882.0}, set(), 10_000, cfg)["symbol"] == "XAUUSDT"
-    assert pro.fallback_trade(ideas, {"XAUUSDT": 3882.0}, set(), 10_000, cfg, skip={"XAUUSDT"}) is None
-
-
 def test_modify_refuses_stop_beyond_liquidation(fake):
     fu = fake(FakeFutures(held=1.0, liq=90.0))
     r = pro_exec.execute({"type": "modify", "symbol": "SOLUSDT", "market": "perp", "stop": 89, "target": None})

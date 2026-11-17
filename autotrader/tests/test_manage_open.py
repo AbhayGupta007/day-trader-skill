@@ -53,7 +53,13 @@ def _session(tmp_path, monkeypatch, perm):
                             target=90),
                        dict(base, type="close")]}
     seen = {}
-    rec = pro.run_session("t", runner=lambda cmd: seen.setdefault("p", cmd[-1]) and json.dumps({"structured_output": ans}))
+
+    def runner(cmd):
+        seen["p"] = cmd[-1]
+        seen["system"] = cmd[cmd.index("--system-prompt") + 1]
+        return json.dumps({"structured_output": ans})
+    rec = pro.run_session("t", runner=runner)
+    rec["_system"] = seen["system"]
     return done, rec, seen["p"]
 
 
@@ -62,18 +68,19 @@ def test_session_manage_only(tmp_path, monkeypatch):
     done, rec, prompt = _session(tmp_path, monkeypatch, {"trading": False, "manage_open": True})
     assert done == ["modify", "close"]                                       # the new SOL trade was not placed
     assert rec["results"][1]["suggested"] and "MANAGE OPEN TRADES" in prompt
-    assert not rec.get("explore")                                            # no forced trades while OFF
+    assert not rec.get("practice")                                           # practice rules only while ON
 
 
 def test_session_off_touches_nothing(tmp_path, monkeypatch):
     done, rec, prompt = _session(tmp_path, monkeypatch, {"trading": False, "manage_open": False})
     assert done == [] and all(r.get("suggested") for r in rec["results"])
-    assert "Nothing you decide is placed" in prompt
+    assert "Nothing you decide is placed" in prompt and "PRACTICE FOR LIVE" not in rec["_system"]
 
 
 def test_session_on_does_everything(tmp_path, monkeypatch):
     done, rec, prompt = _session(tmp_path, monkeypatch, {"trading": True})
     assert done == ["modify", "open", "close"] and "Trading permission: ON" in prompt
+    assert "PRACTICE FOR LIVE" in rec["_system"] and rec["practice"]
 
 
 def test_granting_permission_wakes_claude(tmp_path, monkeypatch):

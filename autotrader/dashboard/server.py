@@ -92,7 +92,7 @@ def make_handler(engine):
                 pdir = pro.pdir(tc)
                 d.update(
                     permission=pro.permission(tc),
-                    explore=pro.explore_on(pro.cfg_of(tc), pro.permission(tc), tc),
+                    practice=pro.practice_on(pro.cfg_of(tc), pro.permission(tc), tc),
                     live_missing=live_requirements(tc),
                     claude={"watch": st.get("watch", []), "next_check_at": st.get("next_check_at"),
                             "last_session_at": st.get("last_session_at"), "lessons": st.get("lessons", [])[-15:],

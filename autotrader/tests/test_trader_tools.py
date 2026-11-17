@@ -100,50 +100,37 @@ def test_tool_usage_counts_sessions_and_chained_commands():
     assert by["backtest"]["sessions"] == 0          # listed even when never used
 
 
-# ---------------------------------------------------------------- demo exploration
-
-CFG = {"explore": True, "explore_risk_pct": 0.5, "explore_max_open": 6, "explore_max_leverage": 5}
+# ---------------------------------------------------------------- demo = practice for live
 
 
-def test_explore_size_risks_half_a_percent():
-    margin, lev = pro.explore_size(10_000, 100.0, 98.0, 0.5, 5)     # stop 2% away
-    notional = margin * lev
-    assert notional * 0.02 == pytest.approx(50, rel=0.02)            # loses ~0.5% of 10k at the stop
-    assert lev * 0.02 <= 0.5                                          # stop within half the liquidation distance
-    assert margin <= 1_000 + 1
-    assert pro.explore_size(10_000, 100.0, 99.95, 0.5, 5) is None    # stop too tight to be real
-    assert pro.explore_size(10_000, 100.0, 60.0, 0.5, 5) is None     # stop too far
+class _TC:
+    def __init__(self, mode):
+        self.mode = mode
+
+    def load_config(self):
+        return {"mode": self.mode}
 
 
-def _idea(sym, side, stop, target, er, entry=0):
-    return {"symbol": sym, "market": "perp", "side": side, "setup": "x", "entry": entry, "stop": stop,
-            "target": target, "probability": 0.4, "expected_r": er, "taken": False, "why": ""}
+def test_practice_only_on_demo_with_trading_on():
+    cfg = dict(pro.DEFAULTS)
+    on = {"trading": True, "account": "demo"}
+    assert pro.practice_on(cfg, on, _TC("demo"))
+    assert not pro.practice_on(cfg, dict(on, trading=False), _TC("demo"))
+    assert not pro.practice_on(cfg, dict(on, account="live"), _TC("demo"))
+    assert not pro.practice_on(cfg, on, _TC("live"))
+    assert not pro.practice_on(dict(cfg, practice=False), on, _TC("demo"))
 
 
-def test_fallback_picks_best_valid_idea():
-    ideas = [_idea("BTCUSDT", "short", 71900, 66000, 0.76, 70800),   # best, valid at 69,400 (1.4:1 from here)
-             _idea("ETHUSDT", "long", 1900, 2100, 0.2)]
-    fb = pro.fallback_trade(ideas, {"BTCUSDT": 69400.0, "ETHUSDT": 1950.0}, set(), 10_000, CFG)
-    assert fb["symbol"] == "BTCUSDT" and fb["side"] == "short" and fb["intent"] == "explore" and fb["fallback"]
-    assert fb["stop"] == 71900 and fb["leverage"] >= 1
+def test_practice_text_has_no_quotas_and_no_system_trades():
+    t = pro.PRACTICE
+    assert "PRACTICE FOR LIVE" in t and '"test"' in t and "0.5-1%" in t
+    assert "AT LEAST ONE" not in t and "the system will place" not in t
+    assert not hasattr(pro, "fallback_trade") and not hasattr(pro, "explore_size")
+    assert pro.SCHEMA["properties"]["actions"]["items"]["properties"]["intent"]["enum"] == ["conviction", "test"]
 
 
-def test_fallback_skips_invalid_and_held():
-    ideas = [_idea("BTCUSDT", "short", 69000, 67000, 0.9),           # stop already below price: invalid
-             _idea("SOL", "long", 75, 90, 0.5),                       # held
-             _idea("ETHUSDT", "long", 1940, 1955, 0.4)]               # only 0.5:1 from here
-    assert pro.fallback_trade(ideas, {"BTCUSDT": 69400.0, "SOLUSDT": 80.0, "ETHUSDT": 1950.0},
-                              {"SOLUSDT"}, 10_000, CFG) is None
-
-
-def test_explore_only_on_demo(tmp_path, monkeypatch):
-    class TC:
-        def __init__(self, mode):
-            self.mode = mode
-
-        def load_config(self):
-            return {"mode": self.mode}
-    assert pro.explore_on(CFG, {"account": "demo"}, TC("demo"))
-    assert not pro.explore_on(CFG, {"account": "live"}, TC("demo"))
-    assert not pro.explore_on(CFG, {"account": "demo"}, TC("live"))
-    assert not pro.explore_on({**CFG, "explore": False}, {"account": "demo"}, TC("demo"))
+def test_risk_pct_of_a_trade():
+    a = {"margin_usdt": 500, "leverage": 4, "stop": 98}          # 2,000 notional, stop 2% away -> 40 USDT
+    assert pro.risk_pct(a, 100.0, 10_000) == 0.4
+    assert pro.risk_pct(dict(a, stop=None), 100.0, 10_000) is None
+    assert pro.risk_pct(a, None, 10_000) is None

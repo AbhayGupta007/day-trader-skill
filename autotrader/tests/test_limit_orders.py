@@ -70,7 +70,7 @@ def env(tmp_path, monkeypatch):
 
 LIM = {"type": "open", "symbol": "SOLUSDT", "market": "perp", "side": "long", "margin_usdt": 100, "leverage": 3,
        "stop": 90, "target": 110, "order_type": "limit", "limit_price": 95, "expires_minutes": 60,
-       "intent": "explore", "setup_type": "pullback", "_idea": {"symbol": "SOLUSDT", "side": "long", "probability": 0.4,
+       "intent": "test", "setup_type": "pullback", "_idea": {"symbol": "SOLUSDT", "side": "long", "probability": 0.4,
                                                                    "expected_r": 0.1, "setup_type": "pullback"}}
 
 
@@ -98,7 +98,7 @@ def test_fill_gets_protected_and_recorded(env):
     assert sorted(a["orderType"] for a in fu.algos) == ["STOP_MARKET", "TAKE_PROFIT_MARKET"]
     assert pending.load(tc) == []                                                               # finished
     t = json.loads(open(tmp / "trades.jsonl").read().splitlines()[0])
-    assert t["ts"] == 1_000 and t["intent"] == "explore" and t["probability"] == 0.4 and t["setup_type"] == "pullback"
+    assert t["ts"] == 1_000 and t["intent"] == "test" and t["risk_pct"] is not None and t["probability"] == 0.4 and t["setup_type"] == "pullback"
 
 
 def test_partial_fill_then_expiry_keeps_the_protected_part(env):

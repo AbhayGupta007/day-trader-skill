@@ -13,7 +13,7 @@ re-run backtests and read the knowledge pages. It does NOT trade in a review.
 It answers with:
   playbook      the full new playbook (markdown): what it trades, when, how it sizes, what it has dropped and why
   lessons       the cleaned list of lessons (merged, wrong ones removed) that replaces the old list
-  setups        a verdict per setup type: conviction / keep_exploring / drop, with the evidence
+  setups        a verdict per setup type: conviction / keep_testing / drop, with the evidence
   trade_notes   per trade: idea_wrong / timing_wrong / management_error / bad_luck / good_trade, and a note
   calibration   how its stated chances compare with what happened, and the correction it will apply
   summary       plain English for the owner
@@ -37,7 +37,7 @@ SCHEMA = {
         "setups": {"type": "array", "items": {
             "type": "object",
             "properties": {"setup_type": {"type": "string"},
-                           "verdict": {"type": "string", "enum": ["conviction", "keep_exploring", "drop"]},
+                           "verdict": {"type": "string", "enum": ["conviction", "keep_testing", "drop"]},
                            "conditions": {"type": "string"}, "evidence": {"type": "string"}},
             "required": ["setup_type", "verdict", "conditions", "evidence"], "additionalProperties": False}},
         "trade_notes": {"type": "array", "items": {
@@ -73,16 +73,21 @@ What to do:
    `how` says how each trade ended: stop, target, "closed by Claude" (your own decision), or "closed by owner
    (emergency stop)": those were closed by the account owner, not by you, so they say nothing about your exit
    management; judge only the idea and the entry (chart what the price did afterwards).
-2. Judge each setup type: `conviction` (enough evidence that it pays, in which conditions), `keep_exploring`
+This demo account is practice for live trading: everything you conclude here prepares the move to real money.
+Trades are labelled "conviction" (would be taken live) or "test" (taken to learn whether a setup works); risk_pct is
+the loss at the stop as % of equity (the plan: about 0.5% for tests, 0.5-1% for conviction).
+
+2. Judge each setup type: `conviction` (enough evidence that it pays, in which conditions), `keep_testing`
    (not enough trades yet or mixed), or `drop` (clearly loses). Be careful with small numbers: fewer than about
    15 trades of a type is weak evidence; use backtests (setup_test) to add evidence. Say in which market conditions
    (BTC trend, the coin's structure) a setup works or fails: the record stores the market each trade was opened in.
 3. Stacking: overlapping trades in the same direction are one market call (see "independent market calls" and
    "by stacking"). Judge whether stacking several same-direction trades helped or hurt, and set a rule for it.
-4. Calibration: compare the chances you stated with how often targets were really hit; write the correction you
+4. Sizing: did trades risk what the plan says (risk_pct: about 0.5% for tests, 0.5-1% for conviction)? Note any
+   drift. Calibration: compare the chances you stated with how often targets were really hit; write the correction you
    will apply (e.g. "my 45% calls hit 30%: subtract about 10 points").
 5. Rewrite the PLAYBOOK from scratch (markdown, at most about 600 words): the setups you trade with conviction and
-   exactly when; what you are still exploring; what you dropped and why; how you size and place stops; the
+   exactly when; what you are still testing; what you dropped and why; how you size and place stops; the
    calibration correction; and the mistakes you will avoid. It must follow from the evidence, not from hope.
 6. Clean your LESSONS: merge duplicates, remove lessons the results contradict, keep at most 20 short ones.
 `summary`: plain English for the account owner (at most 200 words): what worked, what did not, what changes."""

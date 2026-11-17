@@ -19,7 +19,7 @@ def test_perp_short_hits_target():
     assert o["how"] == "target" and o["win"]
     assert o["pnl_usdt"] == pytest.approx(68.0 - 1.36 - 0.5)
     assert o["r"] == pytest.approx(o["pnl_usdt"] / (0.02 * 2500), rel=1e-3)
-    assert o["entry"] == 69400 and o["exit"] == 66000 and o["intent"] == "explore"
+    assert o["entry"] == 69400 and o["exit"] == 66000 and o["intent"] == "test"   # old label counts as test
 
 
 def test_spot_long_hits_stop_with_base_fee_dust():
@@ -47,7 +47,7 @@ def test_scorecard_groups_and_calibration():
             O("conviction", "pullback", "stop", -1.0, 0.55), O("conviction", "pullback", "target", 1.5, 0.2)]
     sc = ledger.scorecard(outs, open_trades=2)
     assert sc["closed"] == 4 and sc["open"] == 2
-    assert sc["by_intent"]["explore"]["trades"] == 2 and sc["by_intent"]["explore"]["avg_r"] == 0.5
+    assert sc["by_intent"]["test"]["trades"] == 2 and sc["by_intent"]["test"]["avg_r"] == 0.5
     assert sc["by_setup_type"]["pullback"]["win_rate_pct"] == 50
     cal = {c["you_said"]: c for c in sc["calibration"]}
     assert cal["45-60%"]["trades"] == 3 and cal["45-60%"]["target_hit_pct"] == 33

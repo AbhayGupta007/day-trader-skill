@@ -95,7 +95,7 @@ def match(trade, fills, funding=0.0, price_of=None):
     elif target and sign * (exit_ - target) > 0:
         how = "target"
     return {"id": trade_id(trade), "symbol": trade["symbol"], "market": trade.get("market"), "side": trade.get("side"),
-            "intent": trade.get("intent", "conviction"), "fallback": bool(trade.get("fallback")),
+            "intent": intent_of(trade), "risk_pct": trade.get("risk_pct"),
             "setup_type": trade.get("setup_type") or "unlabelled", "setup": trade.get("setup"),
             "probability": trade.get("probability"), "expected_r": trade.get("expected_r"),
             "context": trade.get("context") or {}, "market_label": market_label(trade.get("context")),
@@ -229,6 +229,12 @@ def _rescore(o):
     return o
 
 
+def intent_of(t):
+    """'conviction' or 'test' (trades from the old exploration mode count as tests)."""
+    i = t.get("intent") or "conviction"
+    return "test" if i == "explore" else i
+
+
 def market_label(ctx):
     """A short name for the market a trade was opened in, e.g. 'BTC down, coin 4h down'."""
     if not ctx or ctx.get("btc_trend") is None:
@@ -274,10 +280,13 @@ def _group(rows):
     return {"trades": n, "wins": sum(o["win"] for o in rows), "win_rate_pct": round(100 * sum(o["win"] for o in rows) / n),
             "avg_r": round(sum(rs) / len(rs), 2) if rs else None, "total_r": round(sum(rs), 2) if rs else None,
             "pnl_usdt": round(sum(o["pnl_usdt"] for o in rows), 2),
-            "targets": sum(o["how"] == "target" for o in rows), "stops": sum(o["how"] == "stop" for o in rows)}
+            "targets": sum(o["how"] == "target" for o in rows), "stops": sum(o["how"] == "stop" for o in rows),
+            "avg_risk_pct": (round(sum(r) / len(r), 2) if (r := [o["risk_pct"] for o in rows if o.get("risk_pct")])
+                             else None)}
 
 
 def scorecard(outcomes, open_trades=0):
+    outcomes = [dict(o, intent=intent_of(o)) for o in outcomes]
     by = lambda key: {k: _group([o for o in outcomes if str(o.get(key)) == k])  # noqa: E731
                       for k in sorted({str(o.get(key)) for o in outcomes})}
     calib = []
@@ -317,6 +326,7 @@ def render(sc):
         if not sc.get(key):
             continue
         L.append(f"{title}: " + "; ".join(f"{k} {v['trades']} trades {v['win_rate_pct']}% win avg {v['avg_r']}R"
+                                         + (f" (risk {v['avg_risk_pct']}%/trade)" if v.get("avg_risk_pct") and key == "by_intent" else "")
                                          for k, v in sc[key].items()))
     mc = sc.get("market_calls") or {}
     if mc.get("calls"):
