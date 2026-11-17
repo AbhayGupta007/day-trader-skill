@@ -70,6 +70,9 @@ What to do:
    any that surprise you). For each, decide honestly: was the IDEA wrong, the TIMING wrong, the MANAGEMENT wrong
    (stop too tight, closed too early, held too long), or was it a sound trade that lost to normal BAD LUCK
    (or a GOOD TRADE that won for the right reasons)? Losing trades are not automatically mistakes.
+   `how` says how each trade ended: stop, target, "closed by Claude" (your own decision), or "closed by owner
+   (emergency stop)": those were closed by the account owner, not by you, so they say nothing about your exit
+   management; judge only the idea and the entry (chart what the price did afterwards).
 2. Judge each setup type: `conviction` (enough evidence that it pays, in which conditions), `keep_exploring`
    (not enough trades yet or mixed), or `drop` (clearly loses). Be careful with small numbers: fewer than about
    15 trades of a type is weak evidence; use backtests (setup_test) to add evidence. Say in which market conditions

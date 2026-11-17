@@ -369,10 +369,10 @@ class Engine:
         acct = snapshot()
         done = []
         for p in acct.get("perp", {}).get("positions", []):
-            done.append(execute({"type": "close", "symbol": p["symbol"], "market": "perp"}))
+            done.append(execute({"type": "close", "symbol": p["symbol"], "market": "perp", "by": "owner (emergency stop)"}))
         for h in acct.get("spot", {}).get("holdings", []):
             if h["value_usdt"] >= 5:
-                done.append(execute({"type": "close", "symbol": h["asset"] + "USDT", "market": "spot"}))
+                done.append(execute({"type": "close", "symbol": h["asset"] + "USDT", "market": "spot", "by": "owner (emergency stop)"}))
         pro.event(tc, "emergency", f"EMERGENCY STOP: trading OFF, closed {len(done)} positions",
                   results=[r.get("did") or r.get("why") for r in done])
         self.next_due["account"] = 0

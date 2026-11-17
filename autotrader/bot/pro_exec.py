@@ -262,6 +262,15 @@ def _flatten_perp(fu, broker, sym, f):
 
 # ---------------------------------------------------------------- actions
 
+def _note_close(tc, sym, market, by):
+    """Who closed a position (Claude, or the owner via the emergency stop), for the trade record."""
+    try:
+        with open(tc.tpath("closes.jsonl"), "a") as fh:
+            fh.write(json.dumps({"ts": tc.now_ms(), "symbol": sym, "market": market, "by": by}) + "\n")
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def execute(action):
     """Carry out one action. Returns a dict describing what happened (never raises)."""
     tc = load_tc()
@@ -337,6 +346,7 @@ def execute(action):
                                                          "reduceOnly": "true", "newOrderRespType": "RESULT",
                                                          "newClientOrderId": _cid("close")}, "/fapi/v1/order")
                 _cancel_perp_protection(fu, broker, sym)          # only after the position is gone
+                _note_close(tc, sym, "perp", action.get("by", "claude"))
                 return {"ok": True, "did": f"closed {sym} perp {amt:+g} at about {r.get('avgPrice') or price}",
                         "pnl_usdt": float(pos[0]["unRealizedProfit"])}
             if kind == "modify":
@@ -434,6 +444,7 @@ def execute(action):
                 r = _post(sp, broker, "/api/v3/order", {"symbol": sym, "side": "SELL", "type": "MARKET",
                                                         "quantity": fmt_qty(free, f), "newOrderRespType": "FULL",
                                                         "newClientOrderId": _cid("sell")}, "/api/v3/order")
+                _note_close(tc, sym, "spot", action.get("by", "claude"))
                 return {"ok": True, "did": f"sold {r.get('executedQty')} {base} for {float(r['cummulativeQuoteQty']):.2f} USDT"}
             if kind == "modify":
                 if have * price < f["min_notional"]:

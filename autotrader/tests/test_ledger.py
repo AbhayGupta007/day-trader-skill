@@ -86,3 +86,12 @@ def test_concurrent_updates_record_each_close_once(tmp_path, monkeypatch):
     with open(tmp_path / "outcomes.jsonl", "a") as fh:
         fh.write((tmp_path / "outcomes.jsonl").read_text())
     assert len(ledger.read_outcomes(tc)) == 1 and ledger.load_scorecard(tc)["closed"] == 1
+
+
+def test_closed_by_owner_or_claude():
+    o = {"symbol": "ETHUSDT", "how": "closed early", "closed": 1_000_000}
+    closes = [{"ts": 1_100_000, "symbol": "ETHUSDT", "by": "owner (emergency stop)"}]
+    assert ledger.closed_by(dict(o), closes)["how"] == "closed by owner (emergency stop)"
+    assert ledger.closed_by(dict(o), [dict(closes[0], by="claude")])["how"] == "closed by Claude"
+    assert ledger.closed_by(dict(o), [dict(closes[0], ts=9_000_000)])["how"] == "closed early"   # too far apart
+    assert ledger.closed_by(dict(o, how="stop"), closes)["how"] == "stop"

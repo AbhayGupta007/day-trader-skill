@@ -150,6 +150,17 @@ def _fills_spot(sp, tc, sym, start, now):
     return out
 
 
+def closed_by(o, closes):
+    """Turn 'closed early' into who closed it, from closes.jsonl (written when a close order is sent)."""
+    if o.get("how") != "closed early":
+        return o
+    hit = [c for c in closes if c["symbol"] == o["symbol"] and abs(c["ts"] - o["closed"]) <= 300_000]
+    if hit:
+        o["closed_by"] = hit[-1]["by"]
+        o["how"] = "closed by Claude" if hit[-1]["by"] == "claude" else f"closed by {hit[-1]['by']}"
+    return o
+
+
 def read_outcomes(tc):
     """Finished trades, each once (the first record of an id wins)."""
     seen, out = set(), []
@@ -201,6 +212,7 @@ def _update(tc, on_close):
             print(f"ledger: {t['symbol']}: {e}", file=sys.stderr)
             continue
         if o:
+            o = closed_by(o, read_jsonl(_path(tc, "closes.jsonl")))
             with open(_path(tc, "outcomes.jsonl"), "a") as fh:
                 fh.write(json.dumps(o) + "\n")
             new.append(o)
