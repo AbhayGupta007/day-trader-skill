@@ -1,360 +1,174 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Trading Desk</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<style>
-:root{--bg:#f5f6f8;--card:#fff;--ink:#1f2933;--muted:#6b7280;--line:#e5e7eb;--up:#1a9e6f;--down:#d1495b;--accent:#4f46e5;--warn:#b45309;--chip:#eef2ff}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#171a21;--ink:#e5e7eb;--muted:#9aa3b2;--line:#2a2f3a;--up:#34c38f;--down:#f0616d;--accent:#818cf8;--warn:#f59e0b;--chip:#1e2433}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-h1{font-size:16px;margin:0 8px 0 0}h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 10px}
-.pill{padding:4px 10px;border-radius:999px;font-weight:600;font-size:12px;background:var(--chip)}
-.on{background:var(--up);color:#fff}.off{background:var(--muted);color:#fff}.live{background:var(--down);color:#fff}
-button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;border-radius:8px;cursor:pointer}
-button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}button.danger{background:var(--down);color:#fff;border-color:var(--down)}
-button:disabled{opacity:.5;cursor:default}
-main{display:grid;grid-template-columns:repeat(12,1fr);gap:14px;padding:14px 16px;max-width:1500px;margin:0 auto}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
-.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
-@media(max-width:1000px){.c4,.c5,.c6,.c7,.c8{grid-column:span 12}}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600}
-.num{text-align:right;font-variant-numeric:tabular-nums}.up{color:var(--up)}.down{color:var(--down)}.muted{color:var(--muted)}.small{font-size:12px}
-.big{font-size:22px;font-weight:700}.row{display:flex;gap:16px;flex-wrap:wrap}.stat{min-width:120px}
-.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;background:var(--chip);margin:0 3px 3px 0}
-.scroll{max-height:340px;overflow:auto}.charts img{width:100%;border-radius:8px;border:1px solid var(--line);margin-bottom:8px;background:#fff}
-.mind{white-space:pre-wrap}.warnbox{border-left:3px solid var(--warn);padding:6px 10px;background:var(--chip);border-radius:6px;margin:8px 0}
-.busy{animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.4}}
-a{color:var(--accent)}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07090d">
+  <meta name="dashboard-token" content="__TOKEN__">
+  <title>Claude · Autonomous Trading Desk</title>
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<header>
-  <h1>Trading Desk</h1>
-  <span id="acct" class="pill">DEMO</span>
-  <span id="perm" class="pill off">TRADING OFF</span>
-  <span id="practice" class="pill" style="display:none" title="Demo = practice for live: Claude trades actively by its own judgment, sized like live; trades are labelled conviction or test">PRACTICE (demo)</span>
-  <button id="toggle" class="primary">Grant trading permission</button>
-  <button id="manage" style="display:none" title="Trading is OFF. Should Claude still be able to close the open trades and move their stops?">Claude may manage open trades: OFF</button>
-  <button id="switchAcct">Switch to LIVE</button>
-  <button id="runNow">Ask Claude now</button>
-  <button id="reviewNow" title="Claude studies its finished trades and rewrites its playbook (no trading)">Review now</button>
-  <button id="emergency" class="danger">Emergency stop</button>
-  <span id="claudeState" class="muted small"></span>
-  <span id="updated" class="muted small" style="margin-left:auto"></span>
-</header>
-<main>
-  <section class="card c4"><h2>Account</h2><div id="account"></div></section>
-  <section class="card c4"><h2>Performance</h2><canvas id="eq" height="150"></canvas><div id="perf" class="small"></div></section>
-  <section class="card c4"><h2>Trend of each coin (vs its 200-day average)</h2><div id="regime"></div></section>
+  <div class="ambient" aria-hidden="true"><i></i><i></i><i></i><canvas id="market-field"></canvas></div>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="/command" data-route="command" aria-label="Claude command center">
+        <span class="brand-mark"><i></i></span>
+        <span><b>CLAUDE</b><small>TRADING INTELLIGENCE</small></span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/command" data-route="command"><span>01</span><b>Command</b><small>Live operations</small></a>
+        <a href="/markets" data-route="markets"><span>02</span><b>Markets</b><small>Signals & structure</small></a>
+        <a href="/positions" data-route="positions"><span>03</span><b>Positions</b><small>Risk & execution</small></a>
+        <a href="/brain" data-route="brain"><span>04</span><b>AI Brain</b><small>Decisions & memory</small></a>
+        <a href="/research" data-route="research"><span>05</span><b>Research</b><small>Strategy laboratory</small></a>
+        <a href="/performance" data-route="performance"><span>06</span><b>Performance</b><small>Journal & calibration</small></a>
+        <a href="/system" data-route="system"><span>07</span><b>System</b><small>Health & safety</small></a>
+      </nav>
+      <div class="side-foot">
+        <div class="connection"><span class="signal-dot" id="connection-dot"></span><div><b id="connection-label">Connecting</b><small id="data-age">Awaiting telemetry</small></div></div>
+        <button class="nav-collapse" id="nav-collapse" aria-label="Collapse navigation">‹</button>
+      </div>
+    </aside>
 
-  <section class="card c7"><h2>Claude's mind</h2><div id="mind"></div></section>
-  <section class="card c5 charts"><h2>Charts</h2><div id="chartTabs" style="margin-bottom:8px"></div><div id="charts"></div></section>
+    <main class="workspace">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobile-menu" aria-label="Open navigation">☰</button>
+        <div class="page-identity"><span id="page-index">01</span><div><h1 id="page-title">Command Center</h1><p id="page-subtitle">Live autonomous operations</p></div></div>
+        <div class="ticker" id="ticker" aria-label="Live market ticker"></div>
+        <div class="top-actions">
+          <div class="status-chip demo hidden" id="practice-chip" title="Demo = practice for live: Claude trades actively by its own judgment, sized like live; trades are labelled conviction or test"><i></i><span>PRACTICE</span></div>
+          <div class="status-chip demo" id="account-chip"><i></i><span>DEMO</span></div>
+          <div class="status-chip off" id="permission-chip"><i></i><span>TRADING OFF</span></div>
+          <div class="session-timer" id="session-timer" title="When Claude last looked at the market and when it looks next"><b id="timer-next">next look —</b><small id="timer-last">last look —</small></div>
+          <div class="clock"><b id="clock-ist">--:--:--</b><small>IST</small></div>
+          <button class="icon-btn" id="control-button" title="Trading controls" aria-label="Open trading controls">⌘</button>
+          <button class="emergency" id="emergency-button"><span>EMERGENCY</span><b>STOP</b></button>
+        </div>
+      </header>
 
-  <section class="card c6"><h2>Open positions and orders</h2><div id="positions"></div></section>
-  <section class="card c6"><h2>Market overview</h2><div id="prices" class="scroll"></div></section>
+      <div class="notice hidden" id="global-notice" role="alert"></div>
+      <div class="loader" id="loader"><span></span><p>Synchronizing trading desk</p></div>
 
-  <section class="card c4"><h2>Scanner setups</h2><div id="scanner" class="scroll"></div></section>
-  <section class="card c4"><h2>Crowding and whales</h2><div id="crowd"></div></section>
-  <section class="card c4"><h2>News</h2><div id="news" class="scroll"></div></section>
+      <section class="page active" data-page="command">
+        <div class="hero-grid">
+          <article class="panel chart-panel span-8">
+            <div class="panel-head">
+              <div><span class="eyebrow">PRIMARY MARKET</span><h2 id="hero-symbol">BTC / USDT</h2></div>
+              <div class="chart-controls"><div class="segmented" id="chart-tabs"></div><div class="segmented timeframe-tabs" id="timeframe-tabs"></div></div>
+              <div class="market-price"><b id="hero-price">—</b><span id="hero-change">—</span></div>
+            </div>
+            <div class="chart-stage" id="hero-chart"><canvas id="candle-chart" aria-label="Interactive candlestick chart"></canvas><div class="chart-tooltip hidden" id="chart-tooltip"></div><div class="empty" id="chart-empty">Waiting for OHLC telemetry</div></div>
+            <div class="chart-foot" id="chart-context"></div>
+          </article>
 
-  <section class="card c12"><h2>Track record (every finished trade, from Binance)</h2><div id="record"></div></section>
+          <article class="panel account-panel span-4">
+            <div class="panel-head"><div><span class="eyebrow">ACCOUNT EQUITY</span><h2 id="equity">—</h2></div><span class="delta" id="equity-delta">—</span></div>
+            <canvas id="equity-spark" height="100"></canvas>
+            <div class="metric-grid" id="account-metrics"></div>
+            <div class="risk-orbit"><div class="risk-ring" id="risk-ring"><span><b id="risk-value">0.00%</b><small>OPEN RISK</small></span></div><div id="risk-copy"></div></div>
+          </article>
 
-  <section class="card c12"><h2>Playbook (written by Claude's self-review)</h2><div id="playbook"></div></section>
+          <article class="panel ai-panel span-5">
+            <div class="ai-orb-wrap"><div class="ai-orb" id="ai-orb"><i></i><i></i><i></i><span></span></div><div class="ai-state"><span class="eyebrow">AI STATUS</span><h2 id="ai-state">WAKING</h2><p id="ai-next">Connecting to session memory</p></div></div>
+            <div class="thought" id="ai-summary">No completed AI session has been loaded yet.</div>
+            <div class="tool-stream" id="active-tools"></div>
+            <button class="primary-action" id="ask-ai">Ask Claude to inspect now <span>↗</span></button>
+          </article>
 
-  <section class="card c7"><h2>Chart patterns (1h and 4h, perps)</h2><div id="patterns" class="scroll"></div></section>
-  <section class="card c5"><h2>Tools Claude uses</h2><div id="toolUse" class="scroll"></div></section>
+          <article class="panel positions-mini span-4">
+            <div class="panel-head"><div><span class="eyebrow">ACTIVE BOOK</span><h2>Positions</h2></div><a href="/positions" data-route="positions">View desk →</a></div>
+            <div id="positions-mini"></div>
+          </article>
 
-  <section class="card c7"><h2>Timeline</h2><div id="events" class="scroll"></div></section>
-  <section class="card c5"><h2>Learning</h2><div id="learning" class="scroll"></div></section>
+          <article class="panel span-3">
+            <div class="panel-head"><div><span class="eyebrow">MARKET STATE</span><h2>Regime pulse</h2></div></div>
+            <div id="regime-pulse"></div>
+          </article>
 
-  <section class="card c12"><h2>Session history</h2><div id="sessions"></div></section>
-</main>
-<script>
-const TOKEN = "__TOKEN__";
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt = (x, d=2) => x == null || isNaN(x) ? "-" : Number(x).toLocaleString(undefined, {maximumFractionDigits: d, minimumFractionDigits: d});
-const pct = x => x == null ? "-" : `<span class="${x >= 0 ? "up" : "down"}">${x >= 0 ? "+" : ""}${fmt(x)}%</span>`;
-const when = ms => ms ? new Date(ms).toLocaleString() : "-";
-const ago = ms => { if (!ms) return "-"; const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m/60)} h ago`; };
-let state = null, eqChart = null;
+          <article class="panel span-7">
+            <div class="panel-head"><div><span class="eyebrow">LIVE OPERATIONS</span><h2>Activity stream</h2></div><span class="live-label"><i></i> LIVE</span></div>
+            <div class="event-stream" id="command-events"></div>
+          </article>
 
-async function post(path, body) {
-  const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json", "X-Token": TOKEN}, body: JSON.stringify(body || {})});
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) alert((j.error || "failed") + (j.missing ? "\n\nStill needed:\n- " + j.missing.join("\n- ") : ""));
-  refresh();
-  return j;
-}
+          <article class="panel span-5">
+            <div class="panel-head"><div><span class="eyebrow">OPPORTUNITY RADAR</span><h2>Scanner hits</h2></div><span id="scan-count" class="counter">0</span></div>
+            <div class="scanner-list" id="command-scanner"></div>
+          </article>
+        </div>
+      </section>
 
-$("toggle").onclick = () => {
-  const p = state.permission;
-  if (!p.trading && !confirm(`Allow Claude to place trades on the ${p.account.toUpperCase()} account?`)) return;
-  post("/api/permission", {trading: !p.trading, account: p.account});
-};
-$("manage").onclick = () => {
-  const p = state.permission;
-  if (!p.manage_open && !confirm("Let Claude close the open trades and move their stop/target when it decides to?\n(It still cannot open new trades.)")) return;
-  post("/api/permission", {manage_open: !p.manage_open, account: p.account});
-};
-$("switchAcct").onclick = () => {
-  const p = state.permission;
-  if (p.account === "live") return post("/api/permission", {trading: false, account: "demo"});
-  const typed = prompt("Switching to the LIVE account means real money.\nType LIVE to confirm:");
-  if (typed === null) return;
-  post("/api/permission", {trading: false, account: "live", confirm: typed});
-};
-$("runNow").onclick = () => post("/api/session");
-$("reviewNow").onclick = () => { if (confirm("Run Claude's self-review now? It studies the finished trades and rewrites its playbook (takes a few minutes, uses your Claude plan).")) post("/api/review"); };
-$("emergency").onclick = () => { if (confirm("EMERGENCY STOP: turn trading off and close every position at market?")) post("/api/emergency"); };
+      <section class="page" data-page="markets">
+        <div class="page-grid">
+          <article class="panel span-12"><div class="panel-head"><div><span class="eyebrow">PERPETUAL MARKETS</span><h2>Market constellation</h2></div><span class="muted" id="market-updated">Live Binance telemetry</span></div><div class="market-grid" id="market-grid"></div></article>
+          <article class="panel span-7"><div class="panel-head"><div><span class="eyebrow">TECHNICAL STRUCTURE</span><h2>Trend and patterns</h2></div></div><div class="table-wrap" id="patterns-table"></div></article>
+          <article class="panel span-5"><div class="panel-head"><div><span class="eyebrow">DERIVATIVES</span><h2>Crowding & whale flow</h2></div></div><div id="crowding-list"></div></article>
+          <article class="panel span-5"><div class="panel-head"><div><span class="eyebrow">SIGNAL ENGINE</span><h2>Scanner board</h2></div></div><div class="table-wrap" id="scanner-board"></div></article>
+          <article class="panel span-7"><div class="panel-head"><div><span class="eyebrow">INTELLIGENCE FEED</span><h2>News affecting the market</h2></div></div><div class="news-grid" id="news-feed"></div></article>
+        </div>
+      </section>
 
-function renderHeader(d) {
-  const p = d.permission;
-  $("acct").textContent = p.account.toUpperCase(); $("acct").className = "pill " + (p.account === "live" ? "live" : "");
-  $("perm").textContent = p.trading ? "TRADING ON" : "TRADING OFF (suggestions only)"; $("perm").className = "pill " + (p.trading ? "on" : "off");
-  $("practice").style.display = d.practice ? "" : "none";
-  $("toggle").textContent = p.trading ? "Revoke trading permission" : "Grant trading permission";
-  $("switchAcct").textContent = p.account === "live" ? "Switch to DEMO" : "Switch to LIVE";
-  const hasOpen = !!((d.account?.perp?.positions || []).length || (d.account?.spot?.holdings || []).some(h => h.value_usdt >= 10) || (d.pending || []).length);
-  $("manage").style.display = !p.trading && hasOpen ? "" : "none";
-  $("manage").textContent = "Claude may manage open trades: " + (p.manage_open ? "ON" : "OFF");
-  $("manage").className = p.manage_open ? "primary" : "";
-  $("perm").textContent = p.trading ? "TRADING ON" : (p.manage_open && hasOpen ? "TRADING OFF (managing open trades only)" : "TRADING OFF (suggestions only)");
-  const c = d.claude || {};
-  const pu = (d.claude || {}).paused_until;
-  if (pu && pu > Date.now()) { $("claudeState").innerHTML = `<span class="down">Claude usage limit reached: resumes at ${new Date(pu).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}</span> <span class="muted">(stops, watchdog and data keep running)</span>`; $("runNow").disabled = true; $("reviewNow").disabled = true; $("updated").textContent = "updated " + new Date().toLocaleTimeString(); return; }
-  $("claudeState").innerHTML = d.claude_busy ? `<span class="busy">${d.busy_with === "review" ? "Claude is reviewing its trades..." : "Claude is analysing the market..."}</span>`
-    : `Claude: last look ${ago(c.last_session_at)}, next ${c.next_check_at ? "in " + Math.max(0, Math.round((c.next_check_at - Date.now())/60000)) + " min" : "soon"}`;
-  $("runNow").disabled = !!d.claude_busy; $("reviewNow").disabled = !!d.claude_busy;
-  $("updated").textContent = "updated " + new Date().toLocaleTimeString();
-}
+      <section class="page" data-page="positions">
+        <div class="page-grid">
+          <article class="panel span-12 risk-banner" id="risk-banner"></article>
+          <div class="span-12 position-cards" id="position-cards"></div>
+          <article class="panel span-7"><div class="panel-head"><div><span class="eyebrow">EXCHANGE PROTECTION</span><h2>Stops, targets & pending orders</h2></div></div><div class="table-wrap" id="protection-table"></div></article>
+          <article class="panel span-5"><div class="panel-head"><div><span class="eyebrow">EXECUTION PATH</span><h2>Order lifecycle</h2></div></div><div class="execution-path" id="execution-path"></div></article>
+        </div>
+      </section>
 
-function renderAccount(d) {
-  const a = d.account; if (!a) { $("account").innerHTML = "<span class='muted'>loading...</span>"; return; }
-  const c = d.claude || {}; const start = c.start_equity;
-  $("account").innerHTML = (d.account_error ? `<div class="small down">Last Binance read failed (${esc(d.account_error)}); showing the last good read.</div>` : "") + `<div class="big">${fmt(a.equity_usdt)} USDT</div>
-    <div class="small muted">${start ? "since start " + pct(100 * (a.equity_usdt / start - 1)) : ""}</div>
-    <table><tr><td>Spot USDT</td><td class="num">${fmt(a.spot?.usdt)}</td></tr>
-    <tr><td>Spot holdings</td><td class="num">${(a.spot?.holdings || []).map(h => esc(h.asset) + " " + fmt(h.value_usdt)).join(", ") || "none"}</td></tr>
-    <tr><td>Futures wallet</td><td class="num">${fmt(a.perp?.wallet_usdt)}</td></tr>
-    <tr><td>Futures available</td><td class="num">${fmt(a.perp?.available_usdt)}</td></tr>
-    <tr><td>Unrealised P&amp;L</td><td class="num">${pct(null) === "-" ? "" : ""}<span class="${(a.perp?.unrealized_pnl||0) >= 0 ? "up" : "down"}">${fmt(a.perp?.unrealized_pnl)}</span></td></tr></table>`;
-}
+      <section class="page" data-page="brain">
+        <div class="page-grid brain-layout">
+          <article class="panel span-4 brain-core"><div class="big-orb"><div class="ai-orb" id="brain-orb"><i></i><i></i><i></i><span></span></div></div><span class="eyebrow">DECISION ENGINE</span><h2 id="brain-status">OBSERVING</h2><p id="brain-timing">—</p><button class="primary-action" id="brain-run">Start market inspection <span>↗</span></button><button class="secondary-action" id="brain-review">Review completed trades</button></article>
+          <article class="panel span-8"><div class="panel-head"><div><span class="eyebrow">LATEST SESSION</span><h2>Decision narrative</h2></div><a href="/api/report" target="_blank">Full report ↗</a></div><div id="decision-narrative"></div></article>
+          <article class="panel span-6"><div class="panel-head"><div><span class="eyebrow">ACTIVE HYPOTHESES</span><h2>Ideas and watch levels</h2></div></div><div id="ideas-list"></div></article>
+          <article class="panel span-6"><div class="panel-head"><div><span class="eyebrow">LEARNING MEMORY</span><h2>Latest lessons</h2></div></div><div class="lesson-list" id="lessons-list"></div></article>
+          <article class="panel span-12"><div class="panel-head"><div><span class="eyebrow">SESSION ARCHIVE</span><h2>Recent AI decisions</h2></div></div><div class="session-timeline" id="session-timeline"></div></article>
+        </div>
+      </section>
 
-function renderPerf(d) {
-  const e = (d.equity || []).filter(x => x.equity);
-  const c = d.claude || {};
-  if (e.length) {
-    const e0 = c.start_equity || e[0].equity, b0 = c.start_btc || e[0].btc;
-    const labels = e.map(x => new Date(x.ts).toLocaleString());
-    const mine = e.map(x => 100 * (x.equity / e0 - 1)), btc = e.map(x => 100 * (x.btc / b0 - 1));
-    const ds = [{label: "Claude", data: mine, borderColor: "#4f46e5", pointRadius: 0, borderWidth: 2},
-                {label: "BTC held", data: btc, borderColor: "#9aa3b2", pointRadius: 0, borderWidth: 1.5}];
-    if (!eqChart) eqChart = new Chart($("eq"), {type: "line", data: {labels, datasets: ds},
-      options: {animation: false, plugins: {legend: {labels: {boxWidth: 12}}}, scales: {x: {display: false}, y: {ticks: {callback: v => v + "%"}}}}});
-    else { eqChart.data.labels = labels; eqChart.data.datasets[0].data = mine; eqChart.data.datasets[1].data = btc; eqChart.update(); }
-  }
-  const btcClose = (d.regimes || []).find(r => r.symbol === "BTCUSDT")?.close || d.regime?.btc_close || 0;
-  const b = d.benchmark || {}; const bEq = b.cash != null ? b.cash + (b.qty || 0) * btcClose : null;
-  $("perf").innerHTML = `Rule bot benchmark (paper, 1,000 USDT): ${bEq ? pct(100 * (bEq / 1000 - 1)) : "-"}`
-    + `<br>Claude sessions so far: ${c.sessions ?? 0}`;
-}
+      <section class="page" data-page="research">
+        <div class="page-grid">
+          <article class="panel span-12 research-pipeline"><div class="panel-head"><div><span class="eyebrow">STRATEGY LIFECYCLE</span><h2>Research pipeline</h2></div></div><div class="pipeline"><div class="done"><i>01</i><b>Idea</b><small>Hypothesis formed</small></div><span></span><div class="done"><i>02</i><b>Sandbox</b><small>Isolated code</small></div><span></span><div class="active"><i>03</i><b>Backtest</b><small>Costs included</small></div><span></span><div><i>04</i><b>Validation</b><small>Out of sample</small></div><span></span><div><i>05</i><b>Paper</b><small>Human approval</small></div></div></article>
+          <article class="panel span-7"><div class="panel-head"><div><span class="eyebrow">MEASURED EVIDENCE</span><h2>Research findings</h2></div></div><div class="finding-list" id="research-findings"></div></article>
+          <article class="panel span-5"><div class="panel-head"><div><span class="eyebrow">RECENT EXPERIMENTS</span><h2>Setup tests</h2></div></div><div id="setup-tests"></div></article>
+          <article class="panel span-12"><div class="panel-head"><div><span class="eyebrow">TOOL INTELLIGENCE</span><h2>How the AI investigates</h2></div><span id="tool-session-count" class="counter">0 sessions</span></div><div class="tool-grid" id="tool-grid"></div></article>
+        </div>
+      </section>
 
-function renderRegime(d) {
-  const rs = d.regimes || []; if (!rs.length) { $("regime").innerHTML = "<span class='muted'>loading...</span>"; return; }
-  $("regime").innerHTML = `<table><tr><th>Coin</th><th>Trend</th><th class="num">vs 200d</th><th class="num">7d</th><th class="num">30d</th></tr>` +
-    rs.map(r => `<tr title="turns ON above ${fmt(r.buy_above, r.close < 1 ? 5 : 2)}, OFF below ${fmt(r.sell_below, r.close < 1 ? 5 : 2)}; Mayer ${fmt(r.mayer)}">
-      <td><b>${esc(r.symbol.replace("USDT", ""))}</b></td><td class="${r.on ? "up" : "down"}">${r.on ? (r.distance_pct < 0 ? "up (in buffer)" : "up") : (r.distance_pct > 0 ? "down (in buffer)" : "down")}</td>
-      <td class="num">${pct(r.distance_pct)}</td><td class="num">${pct(r.chg_7d_pct)}</td><td class="num">${pct(r.chg_30d_pct)}</td></tr>`).join("") +
-    `</table><div class="small muted">A trend flips to up only when the price closes more than 2% above its 200-day average, and to down only when it closes more than 2% below. "In buffer" = within 2% of the average, keeping its last direction. Hover a row for its prices.</div>`;
-}
+      <section class="page" data-page="performance">
+        <div class="page-grid">
+          <article class="panel span-8"><div class="panel-head"><div><span class="eyebrow">ACCOUNT VS BENCHMARK</span><h2>Equity trajectory</h2></div><div class="legend"><span><i class="violet"></i>Claude</span><span><i></i>BTC</span></div></div><canvas class="performance-canvas" id="performance-chart"></canvas></article>
+          <article class="panel span-4"><div class="panel-head"><div><span class="eyebrow">TRACK RECORD</span><h2>Scorecard</h2></div></div><div id="scorecard"></div></article>
+          <article class="panel span-12"><div class="panel-head"><div><span class="eyebrow">TRADE JOURNAL</span><h2>Completed trades</h2></div></div><div class="table-wrap" id="trade-journal"></div></article>
+          <article class="panel span-12"><div class="panel-head"><div><span class="eyebrow">SELF REVIEW</span><h2>Current playbook</h2></div><button class="secondary-action compact" id="performance-review">Run review</button></div><div class="playbook" id="playbook"></div></article>
+        </div>
+      </section>
 
-function renderMind(d) {
-  const s = d.last_session; const c = d.claude || {};
-  if (!s) { $("mind").innerHTML = "<span class='muted'>No session yet. Press <b>Ask Claude now</b> or wait for the watcher.</span>"; return; }
-  const acts = (s.actions || []).map((a, i) => { const r = (s.results || [])[i] || {};
-    return `<tr><td><b>${esc(a.type)}</b> ${esc(a.symbol)} ${esc(a.market)} ${esc(a.side || "")}</td>
-      <td>${a.margin_usdt ? fmt(a.margin_usdt) + " x" + (a.leverage || 1) : ""}</td><td>${a.stop ? "stop " + fmt(a.stop) : ""} ${a.target ? "target " + fmt(a.target) : ""}</td>
-      <td class="small">${esc(a.strategy)}: ${esc(a.reason)}</td>
-      <td class="small">${r.ok ? "<span class='up'>placed</span>" : r.suggested ? "<span class='muted'>suggested</span>" : "<span class='down'>" + esc(r.why || "") + "</span>"}</td></tr>`; }).join("");
-  const tools = (s.tools || []).map(t => `<span class="tag" title="${esc(t.detail)}">${esc(t.tool)}</span>`).join("");
-  $("mind").innerHTML = `<div class="small muted">${when(s.ts)}: ${esc(s.reason)} (${s.seconds ?? "?"}s)</div>
-    <p class="mind">${esc(s.summary)}</p>
-    <details><summary>Market view</summary><p class="mind small">${esc(s.market_view)}</p></details>
-    <div class="small"><b>Looked at:</b> ${tools || "<span class='muted'>(not recorded)</span>"}</div>
-    ${(s.open_reviews || []).length ? `<div style="margin-top:8px"><b>Open trades and orders: decisions</b><table>` +
-      s.open_reviews.map(v => `<tr><td><b>${esc(v.symbol.replace("USDT", ""))}</b> <span class="muted">${esc(v.kind)}</span></td>
-        <td><span class="tag" style="${v.decision === "close" ? "background:var(--down);color:#fff" : v.decision === "adjust" ? "background:var(--accent);color:#fff" : ""}">${esc(v.decision)}</span></td>
-        <td class="small">${v.idea_still_valid ? "idea valid" : "<span class='down'>idea broken</span>"}${v.new_time_limit_hours ? ", +" + v.new_time_limit_hours + "h" : ""}</td>
-        <td class="small">${esc(v.note)}</td></tr>`).join("") + "</table>" +
-      (s.review_problems || []).map(p => `<div class="small down">⚠ ${esc(p)}</div>`).join("") + "</div>" : ""}
-    ${(s.ideas || []).length ? `<div style="margin-top:8px"><b>Trade ideas</b><table><tr><th></th><th>Idea</th><th class="num">Entry</th><th class="num">Stop</th><th class="num">Target</th><th class="num">Chance</th><th class="num">Exp. R</th><th>Why</th></tr>` +
-      s.ideas.map(i => `<tr><td>${i.taken ? "<span class='tag' style='background:var(--up);color:#fff'>taken</span>" : "<span class='tag'>passed</span>"}</td>
-        <td><b>${esc(i.symbol)}</b> ${esc(i.market)} <span class="${i.side === "long" ? "up" : "down"}">${esc(i.side)}</span><div class="small muted">${esc(i.setup)}</div></td>
-        <td class="num">${fmt(i.entry, i.entry < 1 ? 5 : 2)}</td><td class="num">${fmt(i.stop, i.stop < 1 ? 5 : 2)}</td><td class="num">${fmt(i.target, i.target < 1 ? 5 : 2)}</td>
-        <td class="num">${fmt(100 * i.probability, 0)}%</td><td class="num ${i.expected_r >= 0 ? "up" : "down"}">${i.expected_r >= 0 ? "+" : ""}${fmt(i.expected_r)}</td>
-        <td class="small">${esc(i.why)}</td></tr>`).join("") + "</table></div>" : ""}
-    ${acts ? `<table style="margin-top:8px"><tr><th>Action</th><th>Size</th><th>Levels</th><th>Why</th><th>Result</th></tr>${acts}</table>` : "<p class='muted'>No trade this session.</p>"}
-    <div class="small" style="margin-top:8px"><b>Watching:</b> ${(c.watch || []).map(w => `${esc(w.symbol)} ${w.above ? "&gt; " + fmt(w.above) : ""}${w.below ? "&lt; " + fmt(w.below) : ""} <span class="muted">(${esc(w.why)})</span>`).join("; ") || "nothing"}</div>
-    ${(s.errors || []).length ? `<div class="warnbox small">${s.errors.map(esc).join("<br>")}</div>` : ""}
-    <div class="small"><a href="/api/report" target="_blank">full report</a></div>`;
-}
+      <section class="page" data-page="system">
+        <div class="page-grid">
+          <article class="panel span-8"><div class="panel-head"><div><span class="eyebrow">OPERATIONAL HEALTH</span><h2>System matrix</h2></div><span class="live-label"><i></i> MONITORED</span></div><div class="health-grid" id="health-grid"></div></article>
+          <article class="panel span-4 safety-card"><span class="eyebrow">SAFETY STATE</span><div class="shield"><span>✓</span></div><h2 id="safety-title">Checking protection</h2><p id="safety-copy">Synchronizing exchange-side orders.</p></article>
+          <article class="panel span-7"><div class="panel-head"><div><span class="eyebrow">EVENT LOG</span><h2>Operational timeline</h2></div></div><div class="event-stream tall" id="system-events"></div></article>
+          <article class="panel span-5"><div class="panel-head"><div><span class="eyebrow">CONTROL PLANE</span><h2>Permissions</h2></div></div><div id="permission-controls"></div></article>
+          <article class="panel span-12"><div class="panel-head"><div><span class="eyebrow">LIVE READINESS</span><h2>Deployment gates</h2></div></div><div id="live-readiness"></div></article>
+        </div>
+      </section>
+    </main>
+  </div>
 
-let chartPick = null;
-function renderCharts(d) {
-  const items = [...(d.position_charts || []).map(f => ({label: "position " + f.replace("position_", "").replace("USDT.png", ""), file: f})),
-                 ...(d.coin_charts || []).map(c => ({label: c.symbol.replace("USDT", ""), file: c.file}))];
-  if (!items.length) { $("charts").innerHTML = "<span class='muted'>loading...</span>"; return; }
-  if (!chartPick || !items.find(i => i.file === chartPick)) chartPick = items[0].file;
-  $("chartTabs").innerHTML = items.map(i => `<button class="${i.file === chartPick ? "primary" : ""}" style="margin:0 4px 4px 0;padding:3px 9px" data-f="${esc(i.file)}">${esc(i.label)}</button>`).join("");
-  document.querySelectorAll("#chartTabs button").forEach(b => b.onclick = () => { chartPick = b.dataset.f; renderCharts(state); });
-  $("charts").innerHTML = `<img src="/charts/${encodeURIComponent(chartPick)}?t=${d.last?.coin_charts || d.last?.position_charts || Date.now()}" alt="${esc(chartPick)}">`;
-}
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+  <aside class="control-drawer" id="control-drawer" aria-hidden="true">
+    <div class="drawer-head"><div><span class="eyebrow">CONTROL PLANE</span><h2>Trading permissions</h2></div><button id="drawer-close" aria-label="Close">×</button></div>
+    <div id="drawer-content"></div>
+  </aside>
 
-function renderPositions(d) {
-  const a = d.account; if (!a) return;
-  const warn = (d.unprotected || []).length ? `<div style="background:var(--down);color:#fff;padding:8px;border-radius:6px;margin-bottom:8px"><b>⚠ Unprotected:</b> ${d.unprotected.map(esc).join("; ")}. Claude has been told; you can also close it from the Binance app.</div>` : "";
-  const rk = d.risk;
-  const riskBox = rk && rk.total.positions ? `<div style="border:1px solid var(--line);border-radius:6px;padding:8px;margin-bottom:8px">
-    <b>Combined risk</b> <span class="small muted">(if every stop is hit)</span>
-    <div style="display:flex;gap:16px;flex-wrap:wrap;margin:4px 0">
-      <div>Longs: <b>${rk.long.positions}</b> <span class="small muted">${fmt(rk.long.notional, 0)} USDT</span></div>
-      <div>Shorts: <b>${rk.short.positions}</b> <span class="small muted">${fmt(rk.short.notional, 0)} USDT</span></div>
-      <div>Result at stops: <b class="${rk.total.at_stop_usdt >= 0 ? "up" : "down"}">${rk.total.at_stop_usdt >= 0 ? "+" : ""}${fmt(rk.total.at_stop_usdt)} USDT (${fmt(rk.total.at_stop_pct)}%)</b></div>
-      <div>Give-back from now: <b class="down">${fmt(rk.total.give_back_usdt)} USDT (${fmt(rk.total.give_back_pct)}%)</b></div>
-    </div><div class="small muted">${esc(rk.text)}</div></div>` : "";
-  const pos = (a.perp?.positions || []).map(p => `<tr><td>${esc(p.symbol)}</td><td class="${p.side === "long" ? "up" : "down"}">${esc(p.side)} x${p.leverage}</td>
-    <td class="num">${fmt(p.qty, 4)}</td><td class="num">${fmt(p.entry)}</td><td class="num">${fmt(p.mark)}</td>
-    <td class="num ${p.pnl_usdt >= 0 ? "up" : "down"}">${fmt(p.pnl_usdt)}</td><td class="num">${fmt(p.liquidation)}</td></tr>`).join("");
-  const spot = (a.spot?.holdings || []).map(h => `<tr><td>${esc(h.asset)} (spot)</td><td class="up">long</td><td class="num">${fmt(h.qty, 6)}</td><td></td><td class="num">${fmt(h.price)}</td><td class="num">${fmt(h.value_usdt)}</td><td></td></tr>`).join("");
-  const orders = [...(a.perp?.stops_and_targets || []).map(o => `${esc(o.symbol)} ${esc(o.type)} ${esc(o.side)} @ ${fmt(+o.trigger)}`),
-                  ...(a.spot?.open_orders || []).map(o => `${esc(o.symbol)} ${esc(o.type)} ${esc(o.side)} ${o.stop && +o.stop ? "stop " + fmt(+o.stop) : ""} ${o.price && +o.price ? "@ " + fmt(+o.price) : ""}`)];
-  $("positions").innerHTML = warn + riskBox + ((pos || spot) ? `<table><tr><th>Market</th><th>Side</th><th class="num">Qty</th><th class="num">Entry</th><th class="num">Mark</th><th class="num">P&amp;L</th><th class="num">Liq.</th></tr>${pos}${spot}</table>` : "<p class='muted'>No open positions.</p>");
-  const pend = d.pending || [];
-  if (pend.length) $("positions").innerHTML += `<div style="margin-top:8px"><b>Pending limit entries</b> <span class="small muted">(rest on Binance until the price comes to them; stop and target are placed on fill)</span><table>
-    <tr><th>Coin</th><th>Side</th><th class="num">Limit</th><th class="num">Stop</th><th class="num">Target</th><th class="num">Filled</th><th class="num">Expires in</th><th></th></tr>` +
-    pend.map(p => `<tr><td>${esc(p.symbol)}</td><td class="${p.side === "long" ? "up" : "down"}">${esc(p.side)} x${p.leverage}</td>
-      <td class="num">${fmt(p.limit, p.limit < 1 ? 5 : 2)}</td><td class="num">${fmt(p.stop, p.stop < 1 ? 5 : 2)}</td><td class="num">${fmt(p.target, p.target < 1 ? 5 : 2)}</td>
-      <td class="num">${p.filled_qty ? fmt(p.filled_qty, 4) + " / " + p.qty : "0"}</td><td class="num">${Math.floor(p.minutes_left / 60)}h ${p.minutes_left % 60}m</td>
-      <td><button class="small cancelPend" data-s="${esc(p.symbol)}">Cancel</button></td></tr>`).join("") + "</table></div>";
-  $("positions").innerHTML += `<div class="small" style="margin-top:6px"><b>Stops / targets on Binance:</b> ${orders.join("; ") || "none"}</div>`;
-  document.querySelectorAll(".cancelPend").forEach(b => b.onclick = () => { if (confirm("Cancel the pending " + b.dataset.s + " entry?")) post("/api/cancel", {symbol: b.dataset.s}); });
-}
+  <div class="modal-backdrop" id="modal-backdrop"></div>
+  <div class="modal" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-icon" id="modal-icon">!</div><h2 id="modal-title">Confirm action</h2><p id="modal-copy"></p><div class="modal-actions"><button class="secondary-action" id="modal-cancel">Cancel</button><button class="danger-action" id="modal-confirm">Confirm</button></div>
+  </div>
 
-function renderPrices(d) {
-  $("prices").innerHTML = `<table><tr><th>Perp</th><th class="num">Price</th><th class="num">24h</th><th class="num">Vol (M$)</th></tr>` +
-    (d.prices || []).map(p => `<tr><td>${esc(p.symbol)}</td><td class="num">${fmt(p.price, p.price < 1 ? 5 : 2)}</td><td class="num">${pct(p.change_pct)}</td><td class="num">${fmt(p.volume_musd, 0)}</td></tr>`).join("") + "</table>";
-}
-
-function renderScanner(d) {
-  const s = d.scanner; if (!s) { $("scanner").innerHTML = "<span class='muted'>loading (runs every 30 min)...</span>"; return; }
-  $("scanner").innerHTML = `<div class="small muted">${s.hits.length} setups on ${s.scanned} perps (daily bars)</div><table>` +
-    s.hits.map(h => `<tr><td>${esc(h.symbol)}</td><td>${esc(h.setup)}</td><td class="${h.side === "long" ? "up" : "down"}">${esc(h.side)}</td></tr>`).join("") + "</table>";
-}
-
-function renderCrowd(d) {
-  const w = {}; (d.whales || []).forEach(x => w[x.symbol] = x);
-  const rows = (d.analyst || []).map(r => { const x = w[r.symbol];
-    return `<tr><td><b>${esc((r.symbol || "").replace("USDT", ""))}</b></td>
-      <td class="small">funding ${fmt(r.funding_pct_8h, 4)}%; ${esc(r.oi_read)}<br>${esc(r.positioning_read)}
-      ${x ? `<br><span class="muted">whales 10 min: takers bought ${fmt(x.buy_musd)}M vs sold ${fmt(x.sell_musd)}M; ${x.prints} prints over $${x.big_usd >= 1e6 ? "1M" : "250k"}</span>` : ""}</td></tr>`; }).join("");
-  $("crowd").innerHTML = `<div class="scroll"><table>${rows || "<tr><td class='muted'>loading...</td></tr>"}</table></div>`;
-}
-
-function renderNews(d) {
-  $("news").innerHTML = (d.news || []).map(n => `<div style="margin-bottom:8px"><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>
-    <div class="small muted">${esc(n.source)} · ${when(n.ts)} ${(n.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div></div>`).join("") || "<span class='muted'>loading...</span>";
-}
-
-function renderEvents(d) {
-  $("events").innerHTML = `<table>` + (d.events || []).map(e => `<tr><td class="small muted" style="white-space:nowrap">${new Date(e.ts).toLocaleTimeString()}</td>
-    <td><span class="tag">${esc(e.kind)}</span></td><td class="small">${esc(e.text)}${e.detail ? `<div class="muted">${esc(e.detail)}</div>` : ""}${e.reason ? `<div class="muted">${esc(e.reason)}</div>` : ""}</td></tr>`).join("") + "</table>";
-}
-
-function renderRecord(d) {
-  const t = d.track_record; if (!t) return;
-  if (!t.closed) { $("record").innerHTML = `<span class="muted">No finished trades yet${t.open ? ` (${t.open} open, results appear when they close)` : ""}.</span>`; return; }
-  const R = x => x == null ? "-" : `<span class="${x >= 0 ? "up" : "down"}">${x >= 0 ? "+" : ""}${fmt(x)}R</span>`;
-  const tbl = (title, g) => `<div><b>${title}</b><table><tr><th></th><th class="num">Trades</th><th class="num">Win</th><th class="num">Avg</th><th class="num">Total</th><th class="num">USDT</th></tr>` +
-    Object.entries(g).map(([k, v]) => `<tr><td class="small">${esc(k.replace("USDT", ""))}</td><td class="num">${v.trades}</td><td class="num">${v.win_rate_pct}%</td><td class="num">${R(v.avg_r)}</td><td class="num">${R(v.total_r)}</td><td class="num">${pct(v.pnl_usdt).replace("%", "")}</td></tr>`).join("") + "</table></div>";
-  const a = t.all;
-  $("record").innerHTML = `<div style="margin-bottom:8px">${t.closed} finished (${t.open} open): win rate <b>${a.win_rate_pct}%</b>, average ${R(a.avg_r)}, total ${R(a.total_r)},
-      <b class="${a.pnl_usdt >= 0 ? "up" : "down"}">${a.pnl_usdt >= 0 ? "+" : ""}${fmt(a.pnl_usdt)} USDT</b>; ${a.targets} hit target, ${a.stops} hit stop</div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
-      ${tbl("By intent", t.by_intent)}${tbl("By setup type", t.by_setup_type)}${t.by_stack ? tbl("By stacking", t.by_stack) : ""}${tbl("By side", t.by_side)}${tbl("By coin", t.by_symbol)}
-      <div><b>Are Claude's odds honest?</b><table><tr><th>It said</th><th class="num">Target really hit</th><th class="num">Trades</th></tr>` +
-      (t.calibration.map(c => `<tr><td>${c.avg_said_pct}%</td><td class="num">${c.target_hit_pct}%</td><td class="num">${c.trades}</td></tr>`).join("") || "<tr><td colspan=3 class='muted'>not enough trades yet</td></tr>") + `</table></div>
-    </div>
-    ${t.market_calls && t.market_calls.calls ? `<div style="margin-top:8px"><b>Independent market calls</b> <span class="small muted">(overlapping same-direction trades counted once)</span>:
-      ${t.market_calls.calls} calls, ${t.market_calls.won} won (${t.market_calls.win_rate_pct}%), ${t.market_calls.stacked_calls} stacked</div>` : ""}
-    <div style="margin-top:8px"><b>Latest</b><table>` + t.recent.map(o => `<tr><td class="small muted">${when(o.closed)}</td><td><b>${esc(o.symbol.replace("USDT", ""))}</b> <span class="${o.side === "long" ? "up" : "down"}">${esc(o.side)}</span></td>
-      <td class="small"><span class="tag">${esc(o.intent)}</span> ${esc(o.setup_type)}</td><td class="small">${esc(o.how)}</td><td class="num">${R(o.r)}</td>
-      <td class="num">${pct(o.pnl_usdt).replace("%", "")}</td><td class="small muted">${o.hours}h${o.probability != null ? ", said " + Math.round(100 * o.probability) + "%" : ""}</td></tr>`).join("") + "</table></div>";
-}
-
-function renderPlaybook(d) {
-  const r = d.review || {};
-  const status = `<div class="small muted" style="margin-bottom:8px">Last review: ${r.last_at ? when(r.last_at) : "never"} ·
-    ${r.closed_since || 0} trades finished since then · ${r.due ? "<b>review due: " + esc(r.due) + "</b>" : "next review: weekly with 5+ new finished trades, or at 20"}</div>`;
-  const verdicts = (r.verdicts || []).length ? `<table><tr><th>Setup</th><th>Verdict</th><th>When</th><th>Evidence</th></tr>` + r.verdicts.map(v => `<tr>
-      <td><b>${esc(v.setup_type)}</b></td><td><span class="tag" style="${v.verdict === "conviction" ? "background:var(--up);color:#fff" : v.verdict === "drop" ? "background:var(--down);color:#fff" : ""}">${esc(v.verdict.replace("_", " "))}</span></td>
-      <td class="small">${esc(v.conditions)}</td><td class="small muted">${esc(v.evidence)}</td></tr>`).join("") + "</table>" : "";
-  const last = r.last ? `<div style="margin:8px 0"><b>Last review said:</b> ${esc(r.last.summary || "")}<div class="small muted">${esc(r.last.calibration || "")}</div></div>` : "";
-  $("playbook").innerHTML = status + last + verdicts + (d.playbook
-    ? `<details style="margin-top:8px"><summary><b>The full playbook</b></summary><div class="small" style="white-space:pre-wrap;margin-top:6px">${esc(d.playbook.replace(/^<!--.*-->\n/, ""))}</div></details>`
-    : "<div class='muted'>No playbook yet. The first review writes it once enough trades have finished (or press Review now).</div>");
-}
-
-function renderPatterns(d) {
-  const p = d.patterns; if (!p) { $("patterns").innerHTML = "<span class='muted'>loading (runs every 15 min)...</span>"; return; }
-  const dp = x => x < 1 ? 5 : 2;
-  $("patterns").innerHTML = `<table><tr><th>Coin</th><th>Swing structure</th><th>Recent pattern breakouts (last 12 bars)</th><th>Candles</th></tr>` +
-    p.map(r => `<tr><td><b>${esc(r.symbol.replace("USDT", ""))}</b> <span class="muted">${esc(r.tf)}</span></td>
-      <td class="small ${/^up/.test(r.structure) ? "up" : /^down/.test(r.structure) ? "down" : ""}">${esc(r.structure)}</td>
-      <td class="small">${r.chart.map(c => `<div><span class="${c.side === "long" ? "up" : "down"}">${esc(c.label)}</span> ${c.bars_ago} bars ago at ${fmt(c.close, dp(c.close))}
-        <span class="muted">stop ${fmt(c.stop, dp(c.stop))}, target ${fmt(c.target, dp(c.target))}; ${esc(c.status)}</span></div>`).join("") || "<span class='muted'>none</span>"}</td>
-      <td class="small">${r.candles.map(esc).join("<br>") || "<span class='muted'>none</span>"}</td></tr>`).join("") + "</table>";
-}
-
-function renderToolUse(d) {
-  const u = d.tool_usage || {tools: [], sessions: 0};
-  const max = Math.max(1, ...u.tools.map(t => t.sessions));
-  $("toolUse").innerHTML = `<div class="small muted">Across all ${u.sessions} sessions: in how many sessions Claude called each tool. <span class="tag">auto</span> = its results reach Claude every session anyway; <span class="tag">in pre-trade</span> = runs inside the pre-trade check.</div><table>` +
-    u.tools.map(t => `<tr><td class="small ${t.sessions || t.auto ? "" : "muted"}">${esc(t.tool)} ${t.auto ? `<span class="tag" title="${esc(t.auto)}">auto</span>` : ""}${t.inside ? `<span class="tag">in pre-trade</span>` : ""}</td>
-      <td style="width:45%"><div style="height:8px;border-radius:4px;background:var(--accent, #7a5af8);opacity:${t.sessions ? 0.85 : 0.15};width:${Math.max(3, 100 * t.sessions / max)}%"></div></td>
-      <td class="num small">${t.sessions}</td><td class="small muted" style="white-space:nowrap">${t.last ? when(t.last) : ""}</td></tr>`).join("") + "</table>" +
-    ((d.setup_tests || []).length ? `<div style="margin-top:8px"><b>Claude's latest backtests</b><table>` + d.setup_tests.map(x => `<tr>
-      <td class="small">${esc((x.symbol || "").replace("USDT", ""))} ${esc(x.tf)} ${esc(x.trigger)} ${esc(x.side)}${x.trend !== "any" ? " (trend " + esc(x.trend) + ")" : ""}</td>
-      <td class="num small">${x.trades} trades</td><td class="num small ${x.expectancy_r > 0 ? "up" : "down"}">${x.expectancy_r == null ? "-" : (x.expectancy_r > 0 ? "+" : "") + x.expectancy_r.toFixed(2) + "R"}</td>
-      <td class="small muted">${x.random_entries ? "beats " + x.random_entries.beats_random_pct + "% of random" : ""}</td></tr>`).join("") + "</table></div>" : "");
-}
-
-function renderLearning(d) {
-  const c = d.claude || {}; const r = d.research || {};
-  $("learning").innerHTML = `<b>Claude's lessons</b><ul class="small">${(c.lessons || []).slice().reverse().map(l => `<li>${esc(l.lesson)}</li>`).join("") || "<li class='muted'>none yet</li>"}</ul>
-    <b>What the research measured</b><ul class="small">${(r.findings || []).map(f => `<li>${esc(f)}</li>`).join("")}</ul>`;
-}
-
-function renderSessions(d) {
-  $("sessions").innerHTML = `<table><tr><th>When</th><th>Why</th><th>Decision</th><th>Looked at</th></tr>` + (d.sessions || []).map(s => `<tr>
-    <td class="small" style="white-space:nowrap">${when(s.ts)}</td><td class="small">${esc(s.reason)}</td>
-    <td class="small">${(s.actions || []).map(a => esc(a.type + " " + a.symbol + " " + (a.side || "")) + (a.intent && a.type === "open" ? ` <span class="tag">${esc(a.intent === "explore" ? "test" : a.intent)}</span>` : "")).join(", ") || "no trade"}
-      ${(s.ideas || []).length ? `<div class="muted">ideas: ${s.ideas.map(i => esc(i.symbol.replace("USDT", "") + " " + i.side + " " + (i.expected_r >= 0 ? "+" : "") + i.expected_r.toFixed(2) + "R" + (i.taken ? " (taken)" : ""))).join(", ")}</div>` : ""}
-      <div class="muted">${esc((s.summary || "").slice(0, 220))}</div></td>
-    <td class="small">${(s.tools || []).map(t => esc(t.tool)).join(", ")}</td></tr>`).join("") + "</table>";
-}
-
-async function refresh() {
-  try {
-    const d = await (await fetch("/api/state")).json(); state = d;
-    renderHeader(d); renderAccount(d); renderPerf(d); renderRegime(d); renderMind(d); renderCharts(d);
-    renderPositions(d); renderPrices(d); renderScanner(d); renderCrowd(d); renderNews(d); renderEvents(d); renderLearning(d); renderPatterns(d); renderToolUse(d); renderRecord(d); renderPlaybook(d); renderSessions(d);
-  } catch (e) { $("updated").textContent = "connection lost: is the tool running?"; }
-}
-refresh(); setInterval(refresh, 5000);
-</script>
+  <div class="toast-stack" id="toasts" aria-live="polite"></div>
+  <script src="/app.js"></script>
 </body>
 </html>

@@ -62,7 +62,8 @@ class FakeFutures:
 
 
 @pytest.fixture
-def fake(monkeypatch):
+def fake(monkeypatch, tmp_path):
+    monkeypatch.setenv("TRADER_DIR", str(tmp_path))      # never write test events/closes into the real trader/ folder
     tc = load_tc()
     monkeypatch.setattr(tc, "price", lambda s, m="spot": 100.0)
     monkeypatch.setattr(pro_exec, "flt", lambda s, m: {"step": 0.001, "tick": 0.01, "min_notional": 5})
@@ -233,7 +234,7 @@ def test_only_one_watcher(tmp_path, monkeypatch):
 
 def test_dashboard_refuses_foreign_host(tmp_path, monkeypatch):
     monkeypatch.setenv("TRADER_DIR", str(tmp_path))
-    from autotrader.dashboard import server
+    from autotrader.dashboard import web as server
 
     class Eng:
         def get(self):

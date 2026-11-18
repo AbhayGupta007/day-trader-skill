@@ -4,7 +4,7 @@ import shutil
 
 import pytest
 
-from autotrader.bot import brain, guard, loop
+from autotrader.bot import guard, loop
 from autotrader.bot.skills import skill, tc as load_tc
 
 LIM = {"allowed_modes": ["watch", "demo"], "allowed_symbols": ["BTCUSDT"], "max_alloc_pct": 60,
@@ -65,62 +65,6 @@ def test_guard_refuses_tampered_files(tmp_path, monkeypatch):
 
 def test_real_guard_is_sealed_and_matches():
     assert guard.verify()
-
-
-# ---------------------------------------------------------------- brain
-
-def envelope(ans):
-    return json.dumps({"type": "result", "is_error": False, "structured_output": ans, "result": ""})
-
-
-def test_brain_parse_and_validate():
-    ok = brain.parse(envelope({"decision": "reduce", "size_factor": 0.5, "confidence": "medium",
-                               "reasoning": "crowded", "risks": ["funding high"]}))
-    assert ok["size_factor"] == 0.5
-    assert brain.parse(envelope({"decision": "veto", "size_factor": 0.9, "confidence": "low", "reasoning": "",
-                                 "risks": []}))["size_factor"] == 0.0
-    assert brain.parse(envelope({"decision": "follow", "size_factor": 0.1, "confidence": "low", "reasoning": "",
-                                 "risks": []}))["size_factor"] == 1.0
-    in_result = json.dumps({"is_error": False, "result": json.dumps({"decision": "follow", "size_factor": 1,
-                                                                     "confidence": "high", "reasoning": "",
-                                                                     "risks": []})})
-    assert brain.parse(in_result)["decision"] == "follow"
-    for bad in ({"decision": "double", "size_factor": 1}, {"decision": "reduce", "size_factor": 2.0}):
-        with pytest.raises(ValueError):
-            brain.parse(envelope(bad))
-
-
-def test_brain_can_only_shrink_entries_and_never_touches_exits():
-    buy = {"kind": "buy", "value": 400.0}
-    half = {"decision": "reduce", "size_factor": 0.5}
-    assert brain.apply(half, buy)[0]["value"] == 200.0
-    assert brain.apply({"decision": "veto", "size_factor": 0.0}, buy)[0]["kind"] == "hold"
-    assert brain.apply({"decision": "reduce", "size_factor": 5.0}, buy)[0]["value"] == 400.0   # clipped, never more
-    sell = {"kind": "sell", "value": 400.0}
-    assert brain.apply({"decision": "veto", "size_factor": 0.0}, sell)[0] == sell
-
-
-def test_brain_failures_fall_back_to_rules():
-    def boom(cmd):
-        raise OSError("no such file")
-    review, err = brain.ask({"x": 1}, runner=boom)
-    assert review is None and "could not run" in err
-    review, err = brain.ask({"x": 1}, runner=lambda cmd: "not json")
-    assert review is None and "unusable" in err
-    review, err = brain.ask({"x": 1}, runner=lambda cmd: json.dumps({"is_error": True, "result": "limit"}))
-    assert review is None
-
-
-def test_brain_command_disables_every_tool():
-    seen = {}
-
-    def spy(cmd):
-        seen["cmd"] = cmd
-        return envelope({"decision": "follow", "size_factor": 1, "confidence": "high", "reasoning": "", "risks": []})
-    brain.ask({"x": 1}, runner=spy)
-    cmd = seen["cmd"]
-    assert cmd[cmd.index("--tools") + 1] == ""
-    assert "--json-schema" in cmd and "--no-session-persistence" in cmd
 
 
 # ---------------------------------------------------------------- rules, news veto, ledger
@@ -199,20 +143,15 @@ def test_full_tick_in_watch_mode_offline(tmp_path, monkeypatch):
             "news": {"items_24h": 0, "headlines": [], "veto_tags": [], "veto_because": []}}
     monkeypatch.setattr(loop, "gather", lambda cfg, tc_, now=None: (fake, [], ["data"]))
     monkeypatch.setattr(loop, "shadow_basis", lambda st, tc_, now=None: None)
-    runner = lambda cmd: envelope({"decision": "reduce", "size_factor": 0.5, "confidence": "medium",  # noqa: E731
-                                   "reasoning": "test", "risks": []})
-    rec, report = loop.tick(mode="watch", use_brain=True, brain_runner=runner)
-    assert rec["final"]["kind"] == "buy" and abs(rec["final"]["value"] - rec["rules"]["value"] / 2) < 1e-6
+    rec, report = loop.tick(mode="watch")
+    assert rec["final"]["kind"] == "buy" and rec["final"]["value"] == rec["rules"]["value"]   # rules only
     assert rec["guard_check"]["ok"] and rec["execution"]["shadow"]
-    assert "brain reduced" in rec["brain"]["effect"]
-    assert "shadow" not in rec["context"]                                    # kept out of the context the brain reads
+    assert "shadow" not in rec["context"]                                    # logged only, never part of the rules
     assert os.path.exists(tmp_path / "bot" / "journal.jsonl") and "Bot report" in report
     st_ = json.load(open(tmp_path / "bot" / "state.json"))
     assert st_["qty"] > 0 and st_["cash"] < 1000
-    rec2, _ = loop.tick(mode="watch", use_brain=False)       # next day, rules only: buys the rest up to the target
-    assert rec2["final"]["kind"] == "buy"
-    rec3, _ = loop.tick(mode="watch", use_brain=False)       # at the target now
-    assert rec3["final"]["kind"] == "hold"
+    rec2, _ = loop.tick(mode="watch")                        # at the target now
+    assert rec2["final"]["kind"] == "hold"
 
 
 def test_shadow_basis_logs_and_scores_without_trading(monkeypatch):
@@ -234,5 +173,3 @@ def test_shadow_basis_logs_and_scores_without_trading(monkeypatch):
     later = loop.shadow_basis(st, tc)
     assert later["track_record"]["7d"]["n"] == 2 and later["track_record"]["30d"]["n"] == 2
     assert later["track_record"]["30d"]["avg_pct"] > 0
-    prompt = brain.build_prompt({"market": {"price": 1}})
-    assert "track_record" not in prompt and "premium_pct" not in prompt      # live shadow readings never reach the brain

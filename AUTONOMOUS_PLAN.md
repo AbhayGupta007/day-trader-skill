@@ -14,7 +14,7 @@ Status (2026-11-18, branch `crypto`):
 | 4 Risk guard, execution, demo loop | done; demo soak running (see "Where it stands") |
 | 5 Learning loop | mostly done: trade ledger, scorecard, calibration, self-review and playbook. Left: retraining our own models on live results |
 | 6 Validation and readiness report | not started (needs ~30+ finished demo trades) |
-| 7 Controlled self-improvement | partly: Claude researcher + sandboxed lab exist |
+| 7 Controlled self-improvement | partly: weekly self-review rewrites the playbook; sandboxed lab for strategy tests (the separate Claude researcher was retired 2026-11-18) |
 | 8 Staged live rollout | not started: live order path, enforced live limits, server |
 
 **What is built (all tested: 175 engine tests + 83 skill tests):**
@@ -24,6 +24,13 @@ Status (2026-11-18, branch `crypto`):
 - **The trading desk** (`python -m autotrader.dashboard`): one command starts the market engine (prices,
   account, scanner, news, crowding, whales, patterns, charts), the watcher that wakes Claude, and a local
   dashboard. Details in `autotrader/bot/README.md`.
+- **One dashboard** (`python -m autotrader.dashboard`, port 8766; the old page was removed 2026-11-18): all in
+  `autotrader/dashboard` (page: web.py + index.html/app.js/styles.css; engine.py; API server.py) (typed LIVE confirmation, token on
+  every action, one instance at a time), with an interactive chart from live Binance bars, a live next-look/last-look
+  timer, the track record by intent and setup, the self-review verdicts and Claude's decisions on open trades.
+- **Rule-bot benchmark** is rules only (its old AI reviewer was removed 2026-11-18).
+- **Chart images** (`autotrader/charting.py`, Pillow instead of matplotlib): the charts Claude reads and the pattern
+  gallery; the price scale always includes the stop, target and EMA lines, and lines are clipped to the chart.
 - **Claude as the trader** (`bot/pro.py`): wakes on its own schedule, watched price crossings, position changes,
   big BTC moves, a passed trade time limit, or when the owner grants permission. Each session it gets the market
   overview, its account, the combined risk of its positions, every open trade and resting order with the plan it
@@ -125,7 +132,7 @@ Claude as a discretionary trader, with these findings given to it every session 
 **Who learns:** Claude's model never changes; it learns through memory: the trade ledger
 and scorecard (every session), the weekly self-review that rewrites its playbook and lessons,
 and the decisions recorded on every open trade. The system learns through
-the Claude researcher + lab (new strategies added only if they pass testing). Our own
+the sandboxed lab (new strategies added only if they pass testing). Our own
 models learn by retraining on new data.
 
 **Dashboard** (local web page; starting the tool starts it): control bar (status,

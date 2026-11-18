@@ -99,3 +99,13 @@ def test_trading_session_reads_playbook_and_verdicts(tmp_path, monkeypatch):
     pro.run_session("test", runner=lambda cmd: seen.setdefault("p", cmd[-1]) and json.dumps({"structured_output": ans}))
     assert "ONLY-SHORT-BREAKDOWNS-IN-DOWNTRENDS" in seen["p"] and '"verdict": "drop"' in seen["p"]
     assert "reversal" in seen["p"] and "Your playbook" in seen["p"]
+
+
+def test_review_without_claude_reports_it_and_changes_nothing(tmp_path, monkeypatch):
+    """The real path (no test runner) must check for the claude CLI itself and fail cleanly."""
+    monkeypatch.setenv("TRADER_DIR", str(tmp_path))
+    monkeypatch.setattr(ledger, "update", lambda tc=None, on_close=None: [])
+    monkeypatch.setattr(review.shutil, "which", lambda name: None)
+    rec = review.run_review("test")
+    assert any("claude CLI not found" in e for e in rec["errors"])
+    assert not (tmp_path / "playbook.md").exists()

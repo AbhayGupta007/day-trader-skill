@@ -1,7 +1,6 @@
 """python -m autotrader.bot <command>
 
-  tick [--mode watch|demo] [--no-brain]   run one decision cycle of the rule bot (the benchmark)
-  research [--topic "..."]                a Claude research session (sandbox + lab only)
+  tick [--mode watch|demo]                run one decision cycle of the rule bot (the benchmark, rules only)
   pro run | pro session | pro status      Claude as the trader on Binance Demo (see bot/pro.py)
   status                                  the bot's ledger and last decision
   journal [-n 10]                         recent decisions
@@ -21,11 +20,9 @@ from .skills import tc as load_tc
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices=["tick", "research", "pro", "status", "journal", "seal", "stop", "resume"])
+    p.add_argument("cmd", choices=["tick", "pro", "status", "journal", "seal", "stop", "resume"])
     p.add_argument("sub", nargs="?", choices=["run", "session", "status", "review"], help="for pro")
-    p.add_argument("--topic")
     p.add_argument("--mode", choices=["watch", "demo"])
-    p.add_argument("--no-brain", action="store_true")
     p.add_argument("-n", type=int, default=10)
     a = p.parse_args(argv)
     if a.cmd == "pro":
@@ -93,15 +90,7 @@ def main(argv=None):
             f = r["final"]
             print(tc.fmt_ms(r["ts"]), r["mode"], f["kind"].upper(), f"{f.get('value', 0):.2f}", "-", f.get("note", ""))
         return 0
-    if a.cmd == "research":
-        from . import researcher
-        ans, err = researcher.run(topic=a.topic, model=load_cfg(tc).get("brain_model"))
-        if err:
-            print(f"Research session failed: {err}")
-            return 1
-        print(researcher.render(ans, "today"))
-        return 0
-    rec, report = tick(mode=a.mode, use_brain=not a.no_brain)
+    rec, report = tick(mode=a.mode)
     print(report)
     return 1 if rec["errors"] else 0
 

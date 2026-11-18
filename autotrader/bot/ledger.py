@@ -212,6 +212,7 @@ def _update(tc, on_close):
             print(f"ledger: {t['symbol']}: {e}", file=sys.stderr)
             continue
         if o:
+            o = trailed(o, read_jsonl(_path(tc, "journal.jsonl")), int(t["ts"]))
             o = closed_by(o, read_jsonl(_path(tc, "closes.jsonl")))
             o["time_limit_hours"] = t.get("time_limit_hours")
             o["management"] = [{k: v.get(k) for k in ("ts", "decision", "idea_still_valid", "note", "pnl_usdt",
@@ -224,6 +225,34 @@ def _update(tc, on_close):
             if on_close:
                 on_close(o)
     return new
+
+
+def stop_moves(journal, symbol, market, start, end):
+    """Stops Claude moved to (successful modify actions) on this coin between start and end, oldest first."""
+    out = []
+    for s in journal:
+        if not start <= int(s.get("ts", 0)) <= end:
+            continue
+        for a, r in zip(s.get("actions") or [], s.get("results") or []):
+            if (a.get("type") == "modify" and a.get("symbol") == symbol and a.get("market", market) == market
+                    and a.get("stop") and (r or {}).get("ok")):
+                out.append(float(a["stop"]))
+    return out
+
+
+def trailed(o, journal, opened_ts):
+    """A trade that left at a stop Claude had moved (not the original one) is a 'trailed stop', not 'closed early'.
+    R stays measured against the original stop (the risk actually taken at entry)."""
+    if o.get("how") != "closed early":
+        return o
+    moves = stop_moves(journal, o["symbol"], o.get("market"), opened_ts, int(o["closed"]) + 60_000)
+    if not moves:
+        return o
+    final = moves[-1]
+    sign = 1 if o.get("side") == "long" else -1
+    if abs(o["exit"] - final) / final <= 0.004 or sign * (o["exit"] - final) < 0:
+        o = dict(o, how="trailed stop", final_stop=final)
+    return o
 
 
 def _rescore(o):
@@ -286,6 +315,7 @@ def _group(rows):
             "avg_r": round(sum(rs) / len(rs), 2) if rs else None, "total_r": round(sum(rs), 2) if rs else None,
             "pnl_usdt": round(sum(o["pnl_usdt"] for o in rows), 2),
             "targets": sum(o["how"] == "target" for o in rows), "stops": sum(o["how"] == "stop" for o in rows),
+            "trailed_stops": sum(o["how"] == "trailed stop" for o in rows),
             "avg_risk_pct": (round(sum(r) / len(r), 2) if (r := [o["risk_pct"] for o in rows if o.get("risk_pct")])
                              else None)}
 
@@ -297,7 +327,7 @@ def scorecard(outcomes, open_trades=0):
     calib = []
     for lo, hi in BUCKETS:
         rows = [o for o in outcomes if o.get("probability") is not None and lo <= o["probability"] < hi
-                and o["how"] in ("target", "stop")]
+                and o["how"] in ("target", "stop", "trailed stop")]   # trailed stop: target not reached
         if rows:
             calib.append({"you_said": f"{int(lo * 100)}-{min(int(hi * 100), 100)}%",
                           "avg_said_pct": round(100 * sum(o["probability"] for o in rows) / len(rows)),
@@ -324,7 +354,8 @@ def render(sc):
         return f"No finished trades yet ({sc['open']} still open)."
     g = sc["all"]
     L = [f"{sc['closed']} finished trades ({sc['open']} open): win rate {g['win_rate_pct']}%, average {g['avg_r']}R, "
-         f"total {g['total_r']}R, {g['pnl_usdt']:+.2f} USDT; {g['targets']} hit target, {g['stops']} hit stop"]
+         f"total {g['total_r']}R, {g['pnl_usdt']:+.2f} USDT; {g['targets']} hit target, {g['stops']} hit stop, "
+         f"{g.get('trailed_stops', 0)} left at a trailed stop"]
     for title, key in (("by intent", "by_intent"), ("by setup type", "by_setup_type"), ("by side", "by_side"),
                        ("by coin", "by_symbol"), ("by market when opened", "by_market"),
                        ("by stacking (same-direction trades already open)", "by_stack")):

@@ -7,6 +7,7 @@ from http.server import ThreadingHTTPServer
 import pytest
 
 from autotrader.dashboard import server
+from autotrader.dashboard import web as page_server
 
 
 class FakeEngine:
@@ -28,7 +29,7 @@ class FakeEngine:
 def srv(tmp_path, monkeypatch):
     monkeypatch.setenv("TRADER_DIR", str(tmp_path))
     eng = FakeEngine()
-    httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.make_handler(eng))
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), page_server.make_handler(eng))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{httpd.server_address[1]}", eng, tmp_path
     httpd.shutdown()
@@ -88,6 +89,7 @@ def test_session_and_emergency_buttons(srv):
     assert ("emergency",) in eng.calls and any(c[0] == "session" for c in eng.calls)
 
 
-def test_charts_cannot_escape_the_chart_folder(srv):
+def test_no_file_can_be_fetched_outside_the_page(srv):
     url, _, _ = srv
     assert call(url + "/charts/..%2F..%2F.env")[0] == 404
+    assert call(url + "/..%2F..%2F.env")[0] == 404

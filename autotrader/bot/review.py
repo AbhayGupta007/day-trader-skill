@@ -24,6 +24,7 @@ lessons_archive.jsonl (old lessons are archived, never lost).
 
 import json
 import os
+import shutil
 import time
 
 from . import ledger, pro
@@ -184,7 +185,7 @@ def _run_review(tc, reason, runner):
         if runner is not None:
             out = runner(cmd)
         else:
-            if not pro.brain.available():
+            if not shutil.which("claude"):
                 raise RuntimeError("claude CLI not found")
             out = pro._stream_claude(cmd, dict(os.environ, TRADER_DIR=pd), cfg["review_timeout_s"], on_tool)
         ans, tools, _ = pro.parse_stream(out, on_tool if runner is not None else None)

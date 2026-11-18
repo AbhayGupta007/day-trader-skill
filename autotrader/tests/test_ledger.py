@@ -116,3 +116,19 @@ def test_finished_trade_carries_its_management_history(tmp_path, monkeypatch):
     monkeypatch.setattr(ledger, "_funding_perp", lambda fu, s, a, b: 0.0)
     o = ledger.update(tc)[0]
     assert o["time_limit_hours"] == 24 and [m["decision"] for m in o["management"]] == ["keep", "adjust"]
+
+
+def test_exit_at_a_moved_stop_is_a_trailed_stop_not_closed_early():
+    o = {"symbol": "ETHUSDT", "market": "perp", "side": "short", "how": "closed early", "exit": 1776.4,
+         "closed": 2_000_000, "entry": 1815.0}
+    journal = [{"ts": 1_100_000, "actions": [{"type": "modify", "symbol": "ETHUSDT", "market": "perp", "stop": 1803}],
+                "results": [{"ok": True}]},
+               {"ts": 1_500_000, "actions": [{"type": "modify", "symbol": "ETHUSDT", "market": "perp", "stop": 1776}],
+                "results": [{"ok": True}]},
+               {"ts": 1_600_000, "actions": [{"type": "modify", "symbol": "ETHUSDT", "market": "perp", "stop": 1760}],
+                "results": [{"ok": False}]}]                                    # a refused move does not count
+    out = ledger.trailed(o, journal, 1_000_000)
+    assert out["how"] == "trailed stop" and out["final_stop"] == 1776
+    assert ledger.trailed(dict(o, exit=1760.0), journal, 1_000_000)["how"] == "closed early"   # closed by hand below it
+    assert ledger.trailed(dict(o, exit=1790.0), journal, 1_000_000)["how"] == "trailed stop"   # gapped through it
+    assert ledger.trailed(dict(o, how="target"), journal, 1_000_000)["how"] == "target"         # others untouched

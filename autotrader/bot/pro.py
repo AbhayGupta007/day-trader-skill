@@ -21,10 +21,11 @@ How it works
 
 import json
 import os
+import shutil
 import subprocess
 import time
 
-from . import brain, exposure, guard, ledger, pending
+from . import exposure, guard, ledger, pending
 from .pro_exec import execute, snapshot
 from .skills import ROOT, tc as load_tc
 
@@ -187,7 +188,8 @@ Every session:
 4. Write down your best trade ideas in `ideas` (usually 2-5), each with entry, stop, target, your honest
    probability that the target is hit before the stop, and expected_r = probability x reward/risk - (1 - probability)
    minus about 0.1R for costs. Mark which ones you take.
-5. Take the ideas with a positive expected value. When you are less sure, take a SMALL position with a stop rather
+5. Take the ideas with a positive expected value (on the demo in practice mode, test trades follow the practice
+   rules below instead). When you are less sure, take a SMALL position with a stop rather
    than none. Use `actions` to execute: margin_usdt is the USDT you commit; with leverage L the position is
    margin_usdt x L. Stops are your choice; a stop on Binance protects you while nobody is watching.
 
@@ -429,6 +431,17 @@ something, while opportunities you skip teach nothing. So do not wait for perfec
 - It is fine to take no trade when nothing is worth taking or testing; say why in the summary.
 When live trading starts, only your conviction record will count; the test trades show which setups deserve to
 become conviction trades."""
+
+
+PRACTICE_PLAYBOOK_NOTE = (
+    "PRACTICE MODE - how to use this playbook today: its filters (minimum probability or EV, dropped setups, the "
+    "counter-trend ban, stacking limits) bind CONVICTION trades only. For TEST trades they are not reasons to skip. "
+    "Invalid reasons to skip a test trade: 'the pre-trade check failed' or 'base rate below break-even' (normal for any "
+    "entry), 'negative EV by my estimate' (unknown edge is what tests measure), 'the playbook dropped it', 'it would "
+    "hedge/offset my other position' (a long on a strong coin while short a weak one is a relative-strength test, "
+    "judged on its own), 'it stacks on the same bet'. Valid reasons: no real chart level for entry, stop or target; "
+    "stop inside normal noise; reward:risk under about 1.5 after costs; the entry needs a big move first. Take your "
+    "best one or two test ideas unless each has a valid flaw that you name.")
 
 
 def practice_on(cfg, perm, tc):
@@ -867,6 +880,8 @@ def _run_session(tc, reason, runner):
     pb = os.path.join(pdir(tc), "playbook.md")
     if os.path.exists(pb):
         sc_txt += "Your playbook (from your last self-review):\n" + open(pb).read()[:6000] + "\n\n"
+        if practice_on(cfg, permission(tc), tc):
+            sc_txt += PRACTICE_PLAYBOOK_NOTE + "\n\n"
     if st.get("setup_verdicts"):
         sc_txt += "Setup verdicts from that review: " + json.dumps(
             [{k: v.get(k) for k in ("setup_type", "verdict", "conditions")} for v in st["setup_verdicts"]]) + "\n\n"
@@ -913,7 +928,7 @@ def _run_session(tc, reason, runner):
         if runner is not None:
             out = runner(cmd)
         else:
-            if not brain.available():
+            if not shutil.which("claude"):
                 raise RuntimeError("claude CLI not found")
             out = _stream_claude(cmd, dict(os.environ, TRADER_DIR=pdir(tc)), cfg["session_timeout_s"], on_tool)
         ans, tools, envl = parse_stream(out, on_tool if runner is not None else None)
@@ -998,6 +1013,30 @@ def _run_session(tc, reason, runner):
     return rec
 
 
+def claude_token(path=None):
+    """The long-lived Claude sign-in from `claude setup-token`, if the owner put it in .env as
+    CLAUDE_CODE_OAUTH_TOKEN=... (never logged; Claude itself is denied reading .env)."""
+    path = path or os.path.join(ROOT, ".env")
+    try:
+        with open(path) as fh:
+            for line in fh:
+                key, sep, value = line.strip().partition("=")
+                if sep and key.strip().removeprefix("export ").strip() == "CLAUDE_CODE_OAUTH_TOKEN":
+                    return value.strip().strip('"').strip("'") or None
+    except OSError:
+        return None
+    return None
+
+
+def with_claude_token(env, path=None):
+    """Pass the long-lived token to the Claude CLI so unattended sessions survive the normal sign-in expiry."""
+    env = dict(os.environ) if env is None else env
+    if env.get("CLAUDE_CODE_OAUTH_TOKEN"):
+        return env
+    token = claude_token(path)
+    return dict(env, CLAUDE_CODE_OAUTH_TOKEN=token) if token else env
+
+
 def _stream_claude(cmd, env, timeout, on_tool):
     """Run Claude Code and read its stream, reporting each tool call as it happens.
     The timeout holds even if Claude goes silent (the reading happens in a thread), and stderr goes to a file so
@@ -1006,7 +1045,8 @@ def _stream_claude(cmd, env, timeout, on_tool):
     import threading
     lines = []
     with tempfile.TemporaryFile("w+") as err:
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=err, text=True, cwd=ROOT, env=env)
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=err, text=True, cwd=ROOT,
+                                env=with_claude_token(env))
 
         def reader():
             for line in proc.stdout:
@@ -1192,7 +1232,7 @@ def _benchmark_tick(say):
     import sys
     env = dict(os.environ, TRADER_DIR=os.path.join(ROOT, "trader"))
     try:
-        r = subprocess.run([sys.executable, "-m", "autotrader.bot", "tick", "--mode", "watch", "--no-brain"],
+        r = subprocess.run([sys.executable, "-m", "autotrader.bot", "tick", "--mode", "watch"],
                            cwd=ROOT, env=env, capture_output=True, text=True, timeout=900)
         lines = [ln for ln in r.stdout.splitlines() if ln.strip()]
         say(f"benchmark (rule bot, watch only) {'done' if r.returncode == 0 else 'had problems'}: "

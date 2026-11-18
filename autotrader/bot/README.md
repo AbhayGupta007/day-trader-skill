@@ -5,11 +5,19 @@ cd "/mnt/data/Insta bot/day-trader-skill"
 autotrader/.venv/bin/python -m autotrader.dashboard
 ```
 
-This starts the whole tool and opens the dashboard at http://127.0.0.1:8765 (only reachable from this computer).
-Ctrl+C (or closing the terminal) stops it: open positions keep their stops and targets on Binance, and **resting
+This starts the whole tool and opens the dashboard at http://127.0.0.1:8766 (only reachable from this computer).
+Ctrl+C stops it cleanly: open positions keep their stops and targets on Binance, and **resting
 limit orders are cancelled**, because nobody would place the stop of a fill while the tool is off. Only one copy
 can run at a time. (`python -m autotrader.bot pro run` runs Claude without the dashboard, but checks resting orders
 only once a minute and has no stop watchdog: use the dashboard.)
+
+There is one dashboard, all in `autotrader/dashboard` (page, engine and API). Its pages:
+Command, Markets, Positions, AI Brain (Claude's decisions), Research, Performance, System. See
+`autotrader/dashboard/README.md`. Do not kill the process: a killed dashboard cannot cancel resting limit orders.
+
+**Staying signed in:** Claude sessions run unattended, and a normal Claude sign-in expires. Run `claude setup-token`
+once and put the token it prints into `.env` as `CLAUDE_CODE_OAUTH_TOKEN=...` (git-ignored; never paste it into a
+chat). The trader and the self-review pass it to the Claude CLI; Claude itself cannot read `.env`.
 
 ## Your controls
 
@@ -90,13 +98,12 @@ The sections below describe the parts underneath.
 
 One daily decision cycle that uses the 11 skills, the strategy that has
 done best in testing (hold BTC above its 200-day average, else USDT; while
-holding, keep only half once BTC trades above 2.4x that average), the
-Claude brain (follow / reduce / veto entries only) and a locked guard.
+holding, keep only half once BTC trades above 2.4x that average) and a locked guard.
+It is rules only (no AI review), so Claude's trading can be compared with plain rules.
 
 ```bash
 PY=autotrader/.venv/bin/python
-$PY -m autotrader.bot tick                 # one cycle, watch mode (no orders), brain on
-$PY -m autotrader.bot tick --no-brain
+$PY -m autotrader.bot tick                 # one cycle, watch mode (no orders)
 $PY -m autotrader.bot tick --mode demo     # real orders on Binance Demo (needs .env demo keys)
 $PY -m autotrader.bot status               # ledger + last report
 $PY -m autotrader.bot journal -n 20        # recent decisions
@@ -124,7 +131,6 @@ itself, run from the dashboard (`python -m autotrader.dashboard`). This rule bot
 | trim / trim_hi / trim_reset / trim_to | true / 2.4 / 1.6 / 0.5 | hold only half above 2.4x the average, full again below 1.6x |
 | cash_yield_mode / cash_yield_apy_pct | off / 0 | `paper` = simulated interest on idle USDT at your rate (Binance Demo has no Simple Earn; real deposits come with live trading) |
 | disaster_stop_pct | 15 | exchange-side stop under the position while the bot is off |
-| use_brain / brain_daily_calls | true / 3 | the Claude review and its daily budget |
 | notify | true | desktop notification when something happens |
 
 ## Safety design
@@ -133,7 +139,6 @@ itself, run from the dashboard (`python -m autotrader.dashboard`). This rule bot
   changes without `seal`, the bot drops to watch mode. Spot only, no leverage,
   whitelist, max allocation, max order, required disaster stop, orders per day,
   kill switch, drawdown breaker. Exits are never blocked.
-- **Brain** can only follow, reduce or veto an entry. Code enforces it.
 - **News veto** blocks new entries on a hack or outage naming the coin or
   Binance, or a stablecoin depeg. Never blocks exits.
 - **Reconciliation** (demo mode, every run, before deciding): the bot's ledger is
@@ -151,18 +156,7 @@ itself, run from the dashboard (`python -m autotrader.dashboard`). This rule bot
 - **Live trading is not allowed** by the locked limits. Adding it is a human edit
   plus a new seal, after the readiness gates in AUTONOMOUS_PLAN.md.
 
-## Run the rule bot every day (optional, not needed)
+## Running it every day
 
-The dashboard already runs this rule bot once a day as the benchmark. The timer below is only for running it
-without the dashboard; it changes your system, so it is your decision.
-
-```bash
-mkdir -p ~/.config/systemd/user
-cp autotrader/bot/deploy/autotrader-bot.* ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now autotrader-bot.timer
-systemctl --user list-timers autotrader-bot.timer      # next run
-journalctl --user -u autotrader-bot.service            # logs
-```
-
-`Persistent=true` runs a missed tick at the next boot if the PC was off.
+The dashboard runs this rule bot once a day as the benchmark; nothing else is needed. (Service files for a server
+come with the move to a server.)

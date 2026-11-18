@@ -9,7 +9,7 @@ Order of work, using the 11 skills:
   6. news       Binance announcements + crypto RSS; hack/depeg/outage news vetoes new entries
   7. rules      target allocation -> buy / sell / hold
   8. exit       the disaster stop (a far stop held on the exchange while the bot is off)
-  9. brain      Claude may follow, reduce or veto an entry; never increase, never block an exit
+  9. (no AI review: the benchmark is rules only, so Claude's trading can be compared with plain rules)
  10. guard      locked limits: allocation, order size, stop, orders per day, kill switch, drawdown
  11. broker     watch: shadow fill only. demo: market order + exchange-side stop on Binance Demo
  12. alerts     desktop notification when something happens
@@ -27,7 +27,7 @@ import time
 import numpy as np
 
 from ..regime import regime_trim_target, sma_band_state
-from . import brain, guard, safety
+from . import guard, safety
 from .skills import skill, tc as load_tc
 
 DEFAULTS = {
@@ -45,9 +45,6 @@ DEFAULTS = {
     "cash_yield_apy_pct": 0.0,       # the rate to simulate; set it to Binance's current USDT rate yourself
     "min_rebalance_pct": 5.0,        # ignore changes smaller than this share of its equity
     "disaster_stop_pct": 15.0,
-    "use_brain": True,
-    "brain_daily_calls": 3,
-    "brain_model": None,
     "notify": True,
     "news_veto_tags": ["hack", "stablecoin", "outage"],
 }
@@ -68,7 +65,7 @@ def load_state(tc, cfg):
     st = tc.read_json(os.path.join(bot_dir(tc), "state.json"), None)
     if not st:
         st = {"cash": float(cfg["capital"]), "qty": 0.0, "avg_cost": 0.0, "peak_equity": float(cfg["capital"]),
-              "orders": {}, "brain_calls": {}, "regime_on": None, "stop_order_id": None,
+              "orders": {}, "regime_on": None, "stop_order_id": None,
               "realised_pnl": 0.0, "created": tc.now_ms()}
     return st
 
@@ -185,7 +182,7 @@ SHADOW_H = (7, 14, 30)
 def shadow_basis(st, tc, now=None):
     """Forward test of the one hint from the signal study: a perp premium in the
     top 5% of its past year. Logged and scored, never traded, never shown to
-    the brain. Mutates st["shadow"]; returns a summary for the report."""
+    the rules. Mutates st["shadow"]; returns a summary for the report."""
     sh = st.setdefault("shadow", {"events": []})
     out = {}
     for sym in SHADOW_COINS:
@@ -393,7 +390,7 @@ def book_sale(st, res, fills, cfg):
 
 # ---------------------------------------------------------------- the tick
 
-def tick(mode=None, use_brain=None, now=None, brain_runner=None, exchange=None):
+def tick(mode=None, now=None, exchange=None):
     """Run one cycle under a lock: two ticks at once could double an order."""
     tc = load_tc()
     os.makedirs(bot_dir(tc), exist_ok=True)
@@ -404,18 +401,16 @@ def tick(mode=None, use_brain=None, now=None, brain_runner=None, exchange=None):
             msg = "Another tick is already running. Nothing done."
             return {"errors": [msg], "final": {"kind": "hold"}}, msg + "\n"
         try:
-            return _tick(mode, use_brain, now, brain_runner, exchange)
+            return _tick(mode, now, exchange)
         finally:
             fcntl.flock(lock, fcntl.LOCK_UN)
 
 
-def _tick(mode, use_brain, now, brain_runner, exchange):
+def _tick(mode, now, exchange):
     tc = load_tc()
     cfg = load_cfg(tc)
     if mode:
         cfg["mode"] = mode
-    if use_brain is not None:
-        cfg["use_brain"] = use_brain
     t0 = tc.now_ms(now)
     day = tc.utc_day(t0)
     st = load_state(tc, cfg)
@@ -455,7 +450,7 @@ def _tick(mode, use_brain, now, brain_runner, exchange):
     rec["skills_used"] += used
     rec["context"] = ctx
 
-    # 6b. shadow forward test (logged only: not in the rules, not shown to the brain)
+    # 6b. shadow forward test (logged only: not in the rules)
     try:
         rec["shadow"] = shadow_basis(st, tc, now)
     except Exception as e:  # noqa: BLE001
@@ -480,23 +475,7 @@ def _tick(mode, use_brain, now, brain_runner, exchange):
         stop_price = round(ctx["price"] * (1 - cfg["disaster_stop_pct"] / 100), 2)
     rec["disaster_stop"] = stop_price
 
-    # 9. brain
-    calls = st["brain_calls"].get(day, 0)
-    review, why = None, "brain off"
-    if cfg["use_brain"] and calls < cfg["brain_daily_calls"]:
-        review, err = brain.ask({"proposal": act, "market": ctx, "bot": {
-            "equity": act["equity"], "btc_value": act["position_value"], "cash": st["cash"],
-            "mode": cfg["mode"]}}, model=cfg.get("brain_model"), runner=brain_runner)
-        st["brain_calls"] = {day: calls + 1}
-        if err:
-            why = f"brain unavailable ({err}): rules only"
-            rec["errors"].append(f"brain: {err}")
-        else:
-            rec["skills_used"].append("brain")
-    elif cfg["use_brain"]:
-        why = "brain call budget for today used up: rules only"
-    final, applied = brain.apply(review, act) if review else (act, why)
-    rec["brain"] = {"review": review, "effect": applied}
+    final = act                                 # rules only: no AI review in the benchmark
     rec["final"] = dict(final)
 
     # 10. locked guard
@@ -589,14 +568,6 @@ def render(rec, cfg, tc):
          f"{g.get('target_fraction', 0):.0%} of the bot's BTC allocation"
          f"{' (euphoria trim active)' if g.get('trimmed') else ''}.",
          f"- Rules proposed: {rec['rules']['kind'].upper()} ({rec['rules'].get('note', '')}).", ""]
-    rv = rec["brain"]["review"]
-    L += ["## The brain", ""]
-    if rv:
-        L += [f"- **{rv['decision'].upper()}** ({rv['confidence']} confidence): {rv['reasoning']}"]
-        L += [f"- Risk: {r}" for r in rv["risks"]]
-        if rv.get("lesson"):
-            L.append(f"- Lesson: {rv['lesson']}")
-    L += [f"- Effect: {rec['brain']['effect']}", ""]
     if "guard_check" in rec:
         gc = rec["guard_check"]
         L += ["## Locked guard", "", "- PASS" if gc["ok"] else "- BLOCK: " + "; ".join(gc["reasons"]), ""]

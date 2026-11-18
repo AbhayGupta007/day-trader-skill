@@ -1,31 +1,8 @@
-import json
 import os
 
 import pytest
 
-from autotrader.bot import researcher
 from autotrader.research import lab
-
-
-def test_permissions_are_minimal(tmp_path):
-    seen = {}
-
-    def spy(cmd):
-        seen["cmd"] = cmd
-        return json.dumps({"structured_output": {"summary": "s", "tests": [], "best_candidate": "none",
-                                                 "next_ideas": [], "lessons": []}, "num_turns": 1})
-    ans, err = researcher.run(runner=spy, reports=str(tmp_path))
-    cmd = seen["cmd"]
-    assert err is None and ans["summary"] == "s"
-    assert cmd[cmd.index("--permission-mode") + 1] == "dontAsk"            # nothing outside the allow list
-    assert cmd[cmd.index("--tools") + 1] == "Read,Bash,Write,Edit"
-    allowed = cmd[cmd.index("--allowedTools") + 1: cmd.index("--disallowedTools")]
-    bash = [a for a in allowed if a.startswith("Bash(")]
-    assert bash == [f"Bash({researcher.LAB} *)"]                           # one command only
-    assert all(a.startswith(("Read(", "Bash(")) or "research/sandbox/" in a for a in allowed)
-    denied = cmd[cmd.index("--disallowedTools") + 1: cmd.index("--permission-mode")]
-    assert "Read(.env)" in denied and "Read(trader/**)" in denied
-    assert "--strict-mcp-config" in cmd
 
 
 def test_lab_blocks_unsafe_strategy_code():

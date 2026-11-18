@@ -112,7 +112,7 @@ def env(tmp_path, monkeypatch):
 
 
 def run(fx, mode="demo"):
-    return loop.tick(mode=mode, use_brain=False, exchange=fx)[0]
+    return loop.tick(mode=mode, exchange=fx)[0]
 
 
 def ledger(tmp):
@@ -211,7 +211,7 @@ def test_only_one_tick_at_a_time(env):
     tmp, _ = env
     with open(tmp / "bot" / "tick.lock", "w") as fh:
         fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        rec, msg = loop.tick(mode="demo", use_brain=False, exchange=FakeBinance())
+        rec, msg = loop.tick(mode="demo", exchange=FakeBinance())
     assert "already running" in msg
 
 

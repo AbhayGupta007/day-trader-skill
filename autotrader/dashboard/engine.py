@@ -4,7 +4,7 @@ and runs the watcher that wakes Claude.
 Threads:
   overview  refreshes market data with the skills on staggered intervals
             (prices 1 min, account 1 min, whales 5 min, news/analyst/patterns 15 min,
-            scanner 30 min, regime 30 min, position charts 15 min, equity 15 min)
+            scanner 30 min, regime 30 min, equity 15 min)
   watcher   checks Claude's wake-up triggers every minute (pro.triggers) and runs
             a session when one fires; sessions follow the permission switch
 """
@@ -15,14 +15,13 @@ import threading
 import time
 
 from ..bot import exposure, ledger, pro, review
-from ..bot.chart import render
 from ..bot.patterns import detect
 from ..bot.pro_exec import crypto_perps, execute, snapshot
 from ..bot.skills import skill, tc as load_tc
 from ..regime import regime_trim_target
 
 INTERVALS = {"prices": 60, "account": 60, "whales": 300, "news": 900, "analyst": 900, "scanner": 1800,
-             "regime": 1800, "charts": 900, "equity": 900, "patterns": 900, "ledger": 300}
+             "regime": 1800, "equity": 900, "patterns": 900, "ledger": 300}
 
 
 class Engine:
@@ -151,31 +150,6 @@ class Engine:
                             "big_buy_musd": round(sum(x["usd"] for x in big if x["side"] == "buy") / 1e6, 2),
                             "big_sell_musd": round(sum(x["usd"] for x in big if x["side"] == "sell") / 1e6, 2)})
             self.put("whales", out)
-        elif key == "charts":
-            acct = self.get().get("account") or snapshot()
-            made = []
-            for p in acct.get("perp", {}).get("positions", []):
-                stops = [o for o in acct["perp"].get("stops_and_targets", []) if o["symbol"] == p["symbol"]]
-                levels = [(p["entry"], "entry", "#1f2933")]
-                for o in stops:
-                    kind = "stop" if "STOP" in str(o["type"]) else "target"
-                    levels.append((float(o["trigger"]), kind, "#d1495b" if kind == "stop" else "#1a9e6f"))
-                if p.get("liquidation"):
-                    levels.append((p["liquidation"], "liquidation", "#8a2be2"))
-                try:
-                    made.append(os.path.basename(render(p["symbol"], "4h", 120, "perp", levels=levels,
-                                                        name=f"position_{p['symbol']}.png")))
-                except Exception:  # noqa: BLE001
-                    continue
-            self.put("position_charts", made)
-            coin_charts = []
-            for s in self.coins:                                 # a 4h chart of every watched coin
-                try:
-                    coin_charts.append({"symbol": s, "file": os.path.basename(
-                        render(s, "4h", 150, "perp", name=f"market_{s}.png"))})
-                except Exception:  # noqa: BLE001
-                    continue
-            self.put("coin_charts", coin_charts)
         elif key == "patterns":
             out = []
             for s in self.coins:
@@ -295,7 +269,6 @@ class Engine:
         finally:
             self.put("claude_busy", False)
             self.next_due["account"] = 0
-            self.next_due["charts"] = 0
         return True
 
     def run_review(self, reason):

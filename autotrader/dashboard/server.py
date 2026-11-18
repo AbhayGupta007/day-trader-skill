@@ -1,11 +1,9 @@
-"""Local web server for the dashboard (127.0.0.1 only).
+"""The dashboard's API (127.0.0.1 only). The page is served by web.py in front of this API.
 
-  python -m autotrader.dashboard            # starts the tool and opens http://127.0.0.1:8765
+  python -m autotrader.dashboard            # starts the tool and opens http://127.0.0.1:8766
 
-GET  /                 the page
 GET  /api/state        everything the page shows
 GET  /api/report       the last Claude session report (markdown)
-GET  /charts/<file>    chart images
 POST /api/permission   {"trading": bool, "account": "demo"|"live", "confirm": "LIVE"}
 POST /api/session      run a Claude session now
 POST /api/emergency    emergency stop
@@ -19,13 +17,11 @@ import json
 import os
 import secrets
 import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 
 from ..bot import ledger, pending, pro, review
 from ..bot.skills import ROOT, tc as load_tc
-from .engine import Engine
 
-HERE = os.path.dirname(os.path.abspath(__file__))
 TOKEN = secrets.token_hex(16)
 
 
@@ -84,9 +80,6 @@ def make_handler(engine):
             if not self._local():
                 return self._send(403, {"error": "wrong host"})
             path = self.path.split("?")[0]
-            if path == "/":
-                html = open(os.path.join(HERE, "index.html")).read().replace("__TOKEN__", TOKEN)
-                return self._send(200, html, "text/html; charset=utf-8")
             if path == "/api/state":
                 d = engine.get()
                 st = pro.load_state(tc)
@@ -121,12 +114,6 @@ def make_handler(engine):
             if path == "/api/report":
                 p = os.path.join(pro.pdir(tc), "last_report.md")
                 return self._send(200, open(p).read() if os.path.exists(p) else "No session yet.", "text/plain; charset=utf-8")
-            if path.startswith("/charts/"):
-                name = os.path.basename(path)
-                p = os.path.join(pro.pdir(tc), "charts", name)
-                if name.endswith(".png") and os.path.exists(p):
-                    return self._send(200, open(p, "rb").read(), "image/png")
-                return self._send(404, {"error": "no such chart"})
             return self._send(404, {"error": "not found"})
 
         def do_POST(self):
@@ -230,41 +217,6 @@ def _research_summary():
     reports = os.path.join(ROOT, "autotrader", "research", "sandbox", "reports")
     sessions = sorted(f for f in os.listdir(reports) if f.endswith(".md")) if os.path.isdir(reports) else []
     return {"findings": findings, "research_sessions": sessions[-5:]}
-
-
-def serve(port=8765, open_browser=True):
-    os.environ["TRADER_DIR"] = os.path.join(ROOT, "trader", "pro")
-    os.makedirs(os.environ["TRADER_DIR"], exist_ok=True)
-    _lock = pro.instance_lock(load_tc(), "the dashboard")  # noqa: F841  held while the dashboard runs
-    engine = Engine()
-    engine.start()
-    srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(engine))
-    url = f"http://127.0.0.1:{port}"
-    print(f"Dashboard: {url}   (Ctrl+C to stop; open positions keep their stops on Binance)")
-    pro.event(load_tc(), "start", "tool started")
-    if open_browser:
-        try:
-            import webbrowser
-            threading.Timer(1.0, lambda: webbrowser.open(url)).start()
-        except Exception:  # noqa: BLE001
-            pass
-    import signal
-
-    def _stop(*_):
-        raise KeyboardInterrupt
-    for sig in (signal.SIGTERM, signal.SIGHUP):          # closing the terminal stops it the same way as Ctrl+C
-        try:
-            signal.signal(sig, _stop)
-        except (ValueError, OSError, AttributeError):
-            pass
-    try:
-        srv.serve_forever()
-    except KeyboardInterrupt:
-        engine.stop.set()
-        print("\nStopping...")
-        print(shutdown_pending(load_tc()))
-        pro.event(load_tc(), "stop", "tool stopped")
-        print("Stopped. Open positions keep their stops and targets on Binance.")
 
 
 def shutdown_pending(tc):

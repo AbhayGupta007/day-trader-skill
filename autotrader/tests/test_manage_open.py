@@ -64,7 +64,6 @@ def _session(tmp_path, monkeypatch, perm):
 
 
 def test_session_manage_only(tmp_path, monkeypatch):
-    pro.set_permission(load_tc(), trading=False)
     done, rec, prompt = _session(tmp_path, monkeypatch, {"trading": False, "manage_open": True})
     assert done == ["modify", "close"]                                       # the new SOL trade was not placed
     assert rec["results"][1]["suggested"] and "MANAGE OPEN TRADES" in prompt

@@ -108,6 +108,7 @@ trades on Binance Demo once you grant permission. Every trade's real result is
 recorded and a weekly self-review turns them into Claude's playbook. The demo is
 practice for live trading. See `autotrader/bot/README.md` (how to run it) and
 `AUTONOMOUS_PLAN.md` (status and plan).
+It opens at http://127.0.0.1:8766.
 
 ## The research engine
 

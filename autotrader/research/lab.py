@@ -1,4 +1,4 @@
-"""The research lab: the only command the Claude researcher may run.
+"""The research lab: the research findings Claude reads every session, and sandboxed strategy tests.
 
   python -m autotrader.research.lab findings
   python -m autotrader.research.lab test-signal autotrader/research/sandbox/my_idea.py [--params '{"n": 20}']
