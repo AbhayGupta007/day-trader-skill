@@ -33,6 +33,16 @@ Status (2026-11-18, branch `crypto`):
 - **Demo = practice for live** (owner's objective, 2026-11-18): no quotas and no system-placed trades. Claude trades
   actively by its own judgment, labels each trade `conviction` (would do it live) or `test` (taken to learn), and
   sizes like live (about 0.5% risk for tests, 0.5-1% for conviction; guidance on demo, enforced when live is built).
+- **Active practice** (owner, 2026-11-18 evening): Claude is told to trade much more and faster on demo:
+  - several positions or resting entries most of the time, on different coins and in both directions
+  - mainly intraday setups (15m/1h charts, time limits of 2-12h)
+  - checks every 15-30 min (session cap 96 a day)
+  - a whole-market scan every session, with 4-5 ideas across 3+ coins
+  - test trades are exempt from the playbook's filters (EV and probability thresholds, dropped setups, counter-trend
+    ban, stacking limit); they need real chart levels, reward:risk about 1.5+ after costs and about 0.5% risk
+  - the pre-trade odds are a random-entry benchmark, not a pass/fail gate; for trades of 24h or less they are measured
+    on 15m bars. The self-review may not write rules that forbid test trades.
+  Conviction trades still follow the playbook in full. None of this applies to live.
 - **Tools Claude runs itself:** charts it looks at, chart patterns with their history, setup backtests on 5 years,
   the pre-trade check (exit plan + sizing, entry state, time-machine odds, setup history, knowledge page and research
   card), its track record, scanner, news, crowding, whales, quotes, knowledge pages.
@@ -133,6 +143,8 @@ set up separately, and live risk limits required.
 **Demo = practice for live** (agreed 2026-11-18): the demo exists to prepare for trading real
 money profitably. No quotas and no trades placed for Claude; it trades actively by its own
 judgment, labels trades conviction or test, and sizes like live.
+Since the evening of 2026-11-18 it is pushed to trade actively and fast (many intraday test trades,
+checks every 15-30 min); conviction trades still follow the playbook.
 
 ## 0. Honest ground rules
 

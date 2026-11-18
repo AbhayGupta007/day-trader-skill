@@ -167,9 +167,9 @@ function renderRegime(d) {
   const rs = d.regimes || []; if (!rs.length) { $("regime").innerHTML = "<span class='muted'>loading...</span>"; return; }
   $("regime").innerHTML = `<table><tr><th>Coin</th><th>Trend</th><th class="num">vs 200d</th><th class="num">7d</th><th class="num">30d</th></tr>` +
     rs.map(r => `<tr title="turns ON above ${fmt(r.buy_above, r.close < 1 ? 5 : 2)}, OFF below ${fmt(r.sell_below, r.close < 1 ? 5 : 2)}; Mayer ${fmt(r.mayer)}">
-      <td><b>${esc(r.symbol.replace("USDT", ""))}</b></td><td class="${r.on ? "up" : "down"}">${r.on ? (r.distance_pct < 0 ? "up (ON, in buffer)" : "up (ON)") : (r.distance_pct > 0 ? "down (OFF, in buffer)" : "down (OFF)")}</td>
+      <td><b>${esc(r.symbol.replace("USDT", ""))}</b></td><td class="${r.on ? "up" : "down"}">${r.on ? (r.distance_pct < 0 ? "up (in buffer)" : "up") : (r.distance_pct > 0 ? "down (in buffer)" : "down")}</td>
       <td class="num">${pct(r.distance_pct)}</td><td class="num">${pct(r.chg_7d_pct)}</td><td class="num">${pct(r.chg_30d_pct)}</td></tr>`).join("") +
-    `</table><div class="small muted">A trend turns ON only when the price closes more than 2% above its 200-day average, and OFF only more than 2% below ("in buffer" = between those lines, keeping its last state). Hover a row for its prices.</div>`;
+    `</table><div class="small muted">A trend flips to up only when the price closes more than 2% above its 200-day average, and to down only when it closes more than 2% below. "In buffer" = within 2% of the average, keeping its last direction. Hover a row for its prices.</div>`;
 }
 
 function renderMind(d) {

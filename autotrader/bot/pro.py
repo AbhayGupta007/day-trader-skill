@@ -30,7 +30,7 @@ from .skills import ROOT, tc as load_tc
 
 PY = "autotrader/.venv/bin/python"
 DEFAULTS = {"coins": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DOGEUSDT"],
-            "min_gap_minutes": 10, "max_sessions_per_day": 48, "default_next_minutes": 60,
+            "min_gap_minutes": 10, "max_sessions_per_day": 96, "default_next_minutes": 60,
             "btc_move_trigger_pct": 1.5, "poll_seconds": 60, "session_timeout_s": 1200, "model": None,
             "benchmark_daily_tick": True,
             # demo = practice for live: trade actively by your own judgment, sized like live (no quotas)
@@ -394,6 +394,38 @@ something, while opportunities you skip teach nothing. So do not wait for perfec
 - Size every trade as you would live: the loss at the stop should be about 0.5% of equity for test trades and
   0.5-1% for conviction trades. (Each trade records its actual risk, so the review sees any drift.)
 - Every trade has a stop on the exchange.
+- Your playbook's strict filters (minimum probability, "dropped" setups, counter-trend bans, stacking limits) apply
+  to CONVICTION trades. Test trades are exempt from them: a setup the playbook dropped or never tried, a long against
+  the trend, an oversold bounce, a breakout, a range trade, a second same-direction trade on another coin: all fair
+  to test when the chart gives a real level for the entry, stop and target. Still run the pre-trade check and quote
+  it; a test trade's expected value may be uncertain, but say what result would confirm or kill the idea.
+- Test trades do NOT need a proven positive expected value (the "take ideas with positive EV" rule and the
+  playbook's EV/probability thresholds are for conviction trades). A test trade needs: a real chart level for entry,
+  stop and target, reward:risk about 1.5+ after costs, about 0.5% risk, and a written reason. Unknown edge is exactly
+  what test trades measure.
+- How to read the pre-trade check: the ODDS base rate is how often a RANDOM entry with the same distances wins. After
+  costs a random entry is almost always below break-even, so "base rate below break-even" is normal and is NOT a
+  reason to skip; it is the benchmark your reading has to beat, and the record will show whether it does. The setup
+  HISTORY is a mechanical rule without your chart reading; a weak history is a caution, not a veto. Skip a test trade
+  only for a concrete chart reason (no real level, stop inside noise, entry in the middle of nowhere).
+- Breadth every session: write at least 4-5 ideas in `ideas` across 3 or more different coins and BOTH directions
+  (include the scanner's hits and coins showing relative strength for longs, not only weak coins for shorts), then
+  take the best one or two as test trades unless each has a concrete chart flaw you name.
+- Look across the whole market every session, not only the big coins: run the scanner
+  (python3 trader-scanner/scan.py daily --limit 40 and python3 trader-scanner/scan.py orb --market perp) and consider
+  its hits on any liquid coin.
+- Same-direction trades on different coins are allowed here; your track record already counts overlapping ones as
+  one market call. Keep the combined risk in view and say in `why` what the extra trade adds.
+- Be AGGRESSIVE about activity (not about size): the owner wants many trades so the record grows fast. Aim to have
+  several positions or resting limit entries working most of the time, on different coins and setups. A session that
+  ends with nothing open and nothing resting needs a concrete reason in the summary.
+- Prefer FAST, intraday trades: setups on 15m and 1h charts (chart and patterns take --tf 15m) whose stop and target
+  are likely to be hit within hours, with `time_limit_hours` usually 2-12. Run the pre-trade check with
+  --tf 15m or 1h and --hours equal to the time limit (for 24h or less it measures odds on 15m bars). Swing trades
+  are still fine when the chart is clearly better on 4h. Mind costs: with tight stops, fees are a bigger share of R,
+  so keep reward:risk at about 1.5 or more after costs.
+- Check often: next_check_minutes 15-30 while trades or setups are live (instead of 60-240), up to 60 when the
+  market is truly dead. Use `watch` levels and limit entries so price moves wake you between checks.
 - It is fine to take no trade when nothing is worth taking or testing; say why in the summary.
 When live trading starts, only your conviction record will count; the test trades show which setups deserve to
 become conviction trades."""

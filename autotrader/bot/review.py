@@ -79,6 +79,9 @@ What to do:
 This demo account is practice for live trading: everything you conclude here prepares the move to real money.
 Trades are labelled "conviction" (would be taken live) or "test" (taken to learn whether a setup works); risk_pct is
 the loss at the stop as % of equity (the plan: about 0.5% for tests, 0.5-1% for conviction).
+Your playbook's filters (minimum probability, dropped setups, stacking limits) govern CONVICTION trades only. In demo,
+test trades may still try dropped or untested setups so they gather real results: do not write rules that forbid test
+trades; instead list in the playbook which setups most need more test trades and in which conditions.
 
 2. Judge each setup type: `conviction` (enough evidence that it pays, in which conditions), `keep_testing`
    (not enough trades yet or mixed), or `drop` (clearly loses). Be careful with small numbers: fewer than about

@@ -33,12 +33,17 @@ only once a minute and has no stop watchdog: use the dashboard.)
   change, BTC moves 1.5%+, a trade passes the time limit Claude set for it, or you grant permission. Each session:
   1. reviews every open trade and resting order against the plan it was opened with: keep, adjust or close
   2. surveys the market (overview, charts, patterns, its tools) in both directions
-  3. writes 2-5 trade ideas with entry, stop, target, probability and expected R
+  3. writes 4-5 trade ideas (2-5 outside practice) with entry, stop, target, probability and expected R
   4. runs the **pre-trade check** before any new trade and quotes it
   5. answers in a fixed format; our code checks and executes it
 - **Demo = practice for live:** no quotas; Claude trades by its own judgment, labels each trade `conviction` (would
   do it live) or `test` (taken to learn), sizes like live (about 0.5% risk for tests, 0.5-1% for conviction) and
   sets a time limit per trade.
+- **Active practice:** on demo Claude is pushed to trade a lot and fast: several positions on different coins and in
+  both directions, mainly intraday (15m/1h, time limits of 2-12h), checks every 15-30 min (at most 96 sessions a
+  day), a scan of the whole market every session. Test trades only need real chart levels, reward:risk about 1.5+
+  and about 0.5% risk; the playbook's strict filters apply to conviction trades. The pre-trade odds are a benchmark
+  (what a random entry would do), not a gate; for trades of 24h or less they use 15m bars (`--hours 6 --tf 15m`).
 - **Self-review** (`review.py`): weekly with 5+ new finished trades, or at 20. Judges every trade and setup type,
   corrects its odds, rewrites the playbook and cleans the lessons. Every session reads the playbook.
 - **Usage limit:** when the Claude plan's limit is hit, sessions pause until the reset (shown in the header); data,

@@ -82,7 +82,7 @@ def plan(side, entry, stop, target, market="perp", risk_pct=0.5, equity=10_000.0
 
 # ---------------------------------------------------------------- 3. odds from the coin's own bars
 
-def odds(h, l, c, risk_d, rew_d, side, horizon):
+def odds(h, l, c, risk_d, rew_d, side, horizon, bar_hours=1.0):
     """From every bar's close: does price reach the target distance before the stop distance within `horizon`
     bars? Ties inside one bar count as the stop (conservative). Returns dict of rates in %."""
     n = len(c)
@@ -111,7 +111,7 @@ def odds(h, l, c, risk_d, rew_d, side, horizon):
     tot = max(1, tgt_first + stop_first + neither)
     return {"starts": tot, "target_first_pct": round(100 * tgt_first / tot, 1),
             "stop_first_pct": round(100 * stop_first / tot, 1), "neither_pct": round(100 * neither / tot, 1),
-            "median_hours_to_resolve": float(np.median(bars_to)) if bars_to else None}
+            "median_hours_to_resolve": round(float(np.median(bars_to)) * bar_hours, 2) if bars_to else None}
 
 
 # ---------------------------------------------------------------- 2. entry
@@ -153,7 +153,8 @@ def history(sym, side, setup_type, tf, risk_d, rr, market):
     if not trig:
         return {"note": f"no backtestable version of '{setup_type}'"}
     r = setup_test.run_test(sym, tf, market if side == "long" else "perp", trig[0], side=side, trend=trig[1],
-                            stop=f"pct:{100 * risk_d:.2f}", target=f"{rr:.2f}R", nulls=30)
+                            stop=f"pct:{100 * risk_d:.2f}", target=f"{rr:.2f}R", nulls=30,
+                            years=1 if tf == "15m" else 5)
     return {"tested": f"{trig[0]} {side}, trend {trig[1]}, same stop distance and reward:risk, {tf}",
             "result": setup_test.one_line(r)}
 
@@ -209,13 +210,20 @@ def run(symbol, side, entry, stop, target, setup_type="other", market="perp", tf
         return res
     from ..data import get_bars
     end = tc.now_ms()
-    b = get_bars(sym, "1h", end - 180 * 86_400_000, end, "perp" if market == "perp" else "spot", refresh=True)
+    mkt = "perp" if market == "perp" else "spot"
+    b = get_bars(sym, "1h", end - 180 * 86_400_000, end, mkt, refresh=True)
     price = tc.price(sym, market)
     c4 = b.c[3::4] if len(b.c) > 8 else b.c
     res["entry_check"] = entry_state(side, entry, price, b.c, c4)
     p = res["plan"]
-    res["odds"] = odds(b.h, b.l, b.c, p["risk_pct_dist"] / 100, p["reward_pct_dist"] / 100, side, int(hours))
-    res["odds"]["window"] = f"last 180 days of 1h bars, within {hours}h"
+    if hours <= 24:   # intraday trade: 15m bars resolve tight stops and targets far better than 1h bars
+        q = get_bars(sym, "15m", end - 60 * 86_400_000, end, mkt, refresh=True)
+        res["odds"] = odds(q.h, q.l, q.c, p["risk_pct_dist"] / 100, p["reward_pct_dist"] / 100, side,
+                           max(1, int(round(hours * 4))), bar_hours=0.25)
+        res["odds"]["window"] = f"last 60 days of 15m bars, within {hours}h"
+    else:
+        res["odds"] = odds(b.h, b.l, b.c, p["risk_pct_dist"] / 100, p["reward_pct_dist"] / 100, side, int(hours))
+        res["odds"]["window"] = f"last 180 days of 1h bars, within {hours}h"
     try:
         res["history"] = history(sym, side, setup_type, tf, p["risk_pct_dist"] / 100, p["rr"], market)
     except Exception as e:  # noqa: BLE001
@@ -273,9 +281,9 @@ def main(argv=None):
     a.add_argument("--target", type=float, required=True)
     a.add_argument("--setup-type", default="other", choices=sorted(SECTIONS))
     a.add_argument("--market", default="perp", choices=["perp", "spot"])
-    a.add_argument("--tf", default="4h", choices=["1h", "4h", "1d"])
+    a.add_argument("--tf", default="4h", choices=["15m", "1h", "4h", "1d"])
     a.add_argument("--risk-pct", type=float, default=0.5)
-    a.add_argument("--hours", type=int, default=48, help="how long the trade gets (for the odds)")
+    a.add_argument("--hours", type=float, default=48, help="how long the trade gets (for the odds)")
     a.add_argument("--json", action="store_true")
     x = a.parse_args(argv)
     if x.side == "short" and x.market == "spot":
