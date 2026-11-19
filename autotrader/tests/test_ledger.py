@@ -95,6 +95,10 @@ def test_closed_by_owner_or_claude():
     assert ledger.closed_by(dict(o), [dict(closes[0], by="claude")])["how"] == "closed by Claude"
     assert ledger.closed_by(dict(o), [dict(closes[0], ts=9_000_000)])["how"] == "closed early"   # too far apart
     assert ledger.closed_by(dict(o, how="stop"), closes)["how"] == "stop"
+    # a close sent a few ticks before a tight stop is Claude's close, not the stop
+    near = dict(o, how="stop", stop=1813, exit=1806.17)
+    assert ledger.closed_by(dict(near), [dict(closes[0], by="claude")])["how"] == "closed by Claude"
+    assert ledger.closed_by(dict(near, exit=1813.5), [dict(closes[0], by="claude")])["how"] == "stop"
 
 
 def test_finished_trade_carries_its_management_history(tmp_path, monkeypatch):
@@ -132,3 +136,13 @@ def test_exit_at_a_moved_stop_is_a_trailed_stop_not_closed_early():
     assert ledger.trailed(dict(o, exit=1760.0), journal, 1_000_000)["how"] == "closed early"   # closed by hand below it
     assert ledger.trailed(dict(o, exit=1790.0), journal, 1_000_000)["how"] == "trailed stop"   # gapped through it
     assert ledger.trailed(dict(o, how="target"), journal, 1_000_000)["how"] == "target"         # others untouched
+
+
+def test_exit_at_a_moved_stop_near_the_original_is_still_a_trailed_stop():
+    # BNB short: stop 588 moved to 586, exit 586.32 is within 0.4% of 588 too, so it was first called "stop"
+    journal = [{"ts": 2_000_000, "actions": [{"type": "modify", "symbol": "BNBUSDT", "market": "perp", "stop": 586}],
+                "results": [{"ok": True}]}]
+    o = {"symbol": "BNBUSDT", "market": "perp", "side": "short", "how": "stop", "stop": 588, "exit": 586.32,
+         "closed": 3_000_000}
+    assert ledger.trailed(o, journal, 1_000_000)["how"] == "trailed stop"
+    assert ledger.trailed(dict(o, exit=588.1), journal, 1_000_000)["how"] == "stop"            # the original stop fired

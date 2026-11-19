@@ -4,7 +4,7 @@ Goal: turn this skill pack into an AI trader that scans charts, builds and
 tests strategies, places trades on its own, and learns from every win and loss,
 with the primary objective of growing capital.
 
-Status (2026-11-18, branch `crypto`):
+Status (2026-11-19, branch `crypto`):
 
 | Phase | Status |
 |---|---|
@@ -13,11 +13,11 @@ Status (2026-11-18, branch `crypto`):
 | 3 Claude brain | done: **Claude is the trader** on Binance Demo (`autotrader/bot/pro.py`) |
 | 4 Risk guard, execution, demo loop | done; demo soak running (see "Where it stands") |
 | 5 Learning loop | mostly done: trade ledger, scorecard, calibration, self-review and playbook. Left: retraining our own models on live results |
-| 6 Validation and readiness report | not started (needs ~30+ finished demo trades) |
+| 6 Validation and readiness report | not started (needs ~30+ finished demo trades; 15 so far) |
 | 7 Controlled self-improvement | partly: weekly self-review rewrites the playbook; sandboxed lab for strategy tests (the separate Claude researcher was retired 2026-11-18) |
 | 8 Staged live rollout | not started: live order path, enforced live limits, server |
 
-**What is built (all tested: 175 engine tests + 83 skill tests):**
+**What is built (all tested: 277 tests):**
 - **The 11 skills** ported to crypto (Binance spot and USDT perps) and verified on Binance Demo.
 - **Research engine** (`autotrader/`): 5 years of data, honest backtester, 19 strategies, chart and
   candlestick detectors, studies, an 8-page knowledge base and measured strategy cards.
@@ -42,11 +42,17 @@ Status (2026-11-18, branch `crypto`):
   sizes like live (about 0.5% risk for tests, 0.5-1% for conviction; guidance on demo, enforced when live is built).
 - **Active practice** (owner, 2026-11-18 evening): Claude is told to trade much more and faster on demo:
   - several positions or resting entries most of the time, on different coins and in both directions
+    (longs scanned as seriously as shorts, no quota either way; owner, 2026-11-19)
   - mainly intraday setups (15m/1h charts, time limits of 2-12h)
   - checks every 15-30 min (session cap 96 a day)
   - a whole-market scan every session, with 4-5 ideas across 3+ coins
-  - test trades are exempt from the playbook's filters (EV and probability thresholds, dropped setups, counter-trend
-    ban, stacking limit); they need real chart levels, reward:risk about 1.5+ after costs and about 0.5% risk
+  - test trades are exempt from the playbook's filters (EV and probability thresholds, counter-trend ban); they need
+    real chart levels, reward:risk about 1.5+ after costs and about 0.5% risk. Since 2026-11-19 (after a losing run):
+    - a setup the review dropped because its own live test trades lost stays dropped for tests too
+    - correlated same-direction trades are one bet: their combined risk stays around one trade's risk
+    - a setup that lost several times in a row in the current market is replaced by a different test, not repeated
+    - stops move only to breakeven or to a real level outside noise, never tightened into noise at a loss
+  - every passed idea names a skip reason from a fixed list; waiting for a better price means a limit order
   - the pre-trade odds are a random-entry benchmark, not a pass/fail gate; for trades of 24h or less they are measured
     on 15m bars. The self-review may not write rules that forbid test trades.
   Conviction trades still follow the playbook in full. None of this applies to live.
@@ -69,14 +75,25 @@ Status (2026-11-18, branch `crypto`):
   (close / move stops / cancel, nothing new), Ask Claude now, Review now, emergency stop. Live needs typed
   confirmation, live keys and live limits (the live path itself is not built yet).
 
-**Where it stands (2026-11-18):** 5 finished demo trades (all closed by the owner's emergency stop, +9.37 USDT),
-first self-review done, the first limit order resting. Judging Claude's skill needs ~30+ trades that end on their
-own stop or target, which needs the dashboard running for many hours a day.
+**Where it stands (2026-11-19):** 15 finished demo trades since 2026-11-13: -125.76 USDT, -4.1R in total, and none
+reached its target (the winners left on moved stops). Equity 9,988 -> about 9,890 USDT (-1%). Risk per trade stayed
+within plan (about 0.26-0.49%). The losses came mostly from one setup (15m neckline/shelf retest with tight stops),
+several of them stacked on the same market move. The self-review of 2026-11-19 dropped that setup and rewrote the
+playbook: shorts only on coins whose 4h and 1h are both down, wider stops (1.5-2.5%), at most one trade per
+direction, longs only when the coin's own 4h trend is up, and a 10-point haircut on its stated odds. **No setup is
+proven yet; that is the main gap.** Judging Claude's skill needs ~30+ trades that end on their own stop or target.
 
-**Blockages:** running time (the tool works only while the PC is on and the dashboard runs), the Claude plan's usage
-limit (hit once after ~12 sessions in an evening), and no proof of profitability yet.
+Fixed on 2026-11-19: the ledger now tells a moved stop and Claude's own early close apart from the original stop;
+Binance error -1021 (PC clock drift) re-syncs the clock and retries once. Note: a restart cancels resting limit
+orders on purpose (nobody protects a fill while the tool is off), and Binance's web page can freeze on old data
+after a network drop (reload it fully).
 
-**Next:** demo soak until ~30+ trades; then the readiness review together; retraining our own models on the
+**Blockages:** no proof of profitability yet (the main one), running time (the tool works only while the PC is on,
+the dashboard runs and the network is up: a DNS outage on 2026-11-19 postponed sessions for 2 hours), and the Claude
+plan's usage limit (hit once after ~12 sessions in an evening).
+
+**Next:** demo soak under the new playbook (15-20 trades without big rule changes, so it can be measured); then at
+~30+ trades the readiness review together; retraining our own models on the
 results; the live order path with enforced limits; a server for 24/7 running.
 
 The phase sections below are the original plan; the table above is the current status.

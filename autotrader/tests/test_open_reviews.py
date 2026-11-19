@@ -103,3 +103,22 @@ def test_session_asks_for_and_stores_reviews(tmp_path, monkeypatch):
     assert len((tmp_path / "position_reviews.jsonl").read_text().splitlines()) == 2
     assert "Open trades and orders: decisions" in (tmp_path / "last_report.md").read_text()
     assert "open_reviews" in pro.SCHEMA["required"]
+
+
+def test_idea_skip_reasons_must_match_taken():
+    ok = [{"symbol": "ETHUSDT", "side": "short", "taken": True, "skip_reason": "taken"},
+          {"symbol": "SOLUSDT", "side": "long", "taken": False, "skip_reason": "reward_risk_below_1_5"}]
+    assert pro.idea_problems(ok) == []
+    bad = [{"symbol": "ETHUSDT", "side": "short", "taken": True, "skip_reason": "no_real_level"},
+           {"symbol": "SOLUSDT", "side": "long", "taken": False, "skip_reason": "taken"}]
+    assert len(pro.idea_problems(bad)) == 2
+    assert "waiting" not in " ".join(pro.SKIP_REASONS)            # waiting for a price is a limit order, not a skip
+
+
+def test_working_now_counts_positions_and_resting_orders(tmp_path, monkeypatch):
+    monkeypatch.setenv("TRADER_DIR", str(tmp_path))
+    from autotrader.bot import pending
+    from autotrader.bot.skills import tc as load_tc
+    monkeypatch.setattr(pending, "load", lambda tc: [{"symbol": "ETHUSDT"}])
+    snap = {"perp": {"positions": [{"symbol": "XRPUSDT"}]}, "spot": {"holdings": [{"value_usdt": 3}]}}
+    assert pro.working_now(snap, load_tc()) == (1, 1)

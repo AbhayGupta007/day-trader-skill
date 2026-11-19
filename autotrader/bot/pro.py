@@ -64,6 +64,36 @@ DENIED = ["Read(.env)", "Read(.env.*)", "Read(**/.env)", "Read(trader/config.jso
           "Read(autotrader/bot/limits.locked.json)", "WebFetch", "WebSearch"]
 
 NUM_OR_NULL = {"type": ["number", "null"]}
+# Why an idea was not taken. "taken" when it was. Waiting for a better price is NOT a skip: place a limit order.
+SKIP_REASONS = ["taken", "no_real_level", "stop_inside_noise", "reward_risk_below_1_5", "already_holding_this_coin",
+                "conviction_rules_only", "same_bet_risk_full", "other"]
+
+
+def idea_problems(ideas):
+    """Inconsistent idea labels, recorded so the owner and the self-review can see them."""
+    out = []
+    for i in ideas or []:
+        sr, taken = i.get("skip_reason"), bool(i.get("taken"))
+        name = f"{i.get('symbol')} {i.get('side')}"
+        if taken and sr not in (None, "taken"):
+            out.append(f"idea {name} is marked taken but has skip_reason {sr}")
+        if not taken and sr == "taken":
+            out.append(f"idea {name} is not taken but its skip_reason says taken")
+    return out
+
+
+def working_now(snap, tc):
+    """Open positions and resting limit entries right now."""
+    from . import pending as _pending
+    pos = len(snap.get("perp", {}).get("positions", [])) + sum(
+        1 for h in snap.get("spot", {}).get("holdings", []) if h.get("value_usdt", 0) >= 10)
+    try:
+        orders = len(_pending.load(tc))
+    except Exception:  # noqa: BLE001
+        orders = 0
+    return pos, orders
+
+
 SCHEMA = {
     "type": "object",
     "properties": {
@@ -117,10 +147,11 @@ SCHEMA = {
                 "probability": {"type": "number", "minimum": 0, "maximum": 1},
                 "expected_r": {"type": "number"},
                 "taken": {"type": "boolean"},
+                "skip_reason": {"type": "string", "enum": SKIP_REASONS},
                 "setup_type": {"type": "string", "enum": ["trend_continuation", "pullback", "breakout", "breakdown", "range", "reversal", "squeeze", "news", "other"]},
                 "why": {"type": "string"}},
             "required": ["symbol", "market", "side", "setup", "setup_type", "entry", "stop", "target", "probability",
-                         "expected_r", "taken", "why"],
+                         "expected_r", "taken", "skip_reason", "why"],
             "additionalProperties": False}},
     },
     "required": ["market_view", "open_reviews", "ideas", "actions", "watch", "next_check_minutes", "summary",
@@ -396,8 +427,28 @@ something, while opportunities you skip teach nothing. So do not wait for perfec
 - Size every trade as you would live: the loss at the stop should be about 0.5% of equity for test trades and
   0.5-1% for conviction trades. (Each trade records its actual risk, so the review sees any drift.)
 - Every trade has a stop on the exchange.
+- Moving a stop: move it only to breakeven (or better) or to a real chart level outside normal noise (beyond the
+  last swing, not inside the current 15m chop). While the trade is still at a loss or near entry, do not tighten the
+  stop into noise just to "cut risk": that turns flat trades into small losses. If the idea is broken, close it and
+  say so; otherwise let the original stop do its job.
+- Learn from what tests already showed: check the scorecard and recent outcomes for the setup you are about to test.
+  If the same setup on the same timeframe has lost several times in a row in the current market (for example 15m
+  retest shorts or longs in a sideways range), it has answered for now: test something different instead of
+  repeating it (a range trade from the range edges, a wider timeframe with a wider stop, a breakout with volume),
+  and say in `why` what is different this time.
+- Both directions, every look: scan, analyse and predict longs as seriously as shorts, coin by coin (relative
+  strength, reclaimed levels, washed-out bounces, breakouts as well as breakdowns). There is no quota and no bias to
+  either side: if a coin shows a real long opportunity, take it; if the shorts are better, take those. Just don't
+  look for one direction only because recent trades or the playbook went that way.
+- Correlated trades are one bet: shorts (or longs) on coins that move together, like BTC, ETH, BNB, SOL and XRP,
+  usually win or lose together, since one market bounce can stop them all at once. Keep the combined risk of
+  same-direction trades on correlated coins around one trade's risk (about 0.5% of equity), by sizing each one
+  smaller or by picking the best one. A trade that tests something different (another direction, a coin moving on
+  its own story) is a separate bet.
 - Your playbook's strict filters (minimum probability, "dropped" setups, counter-trend bans, stacking limits) apply
-  to CONVICTION trades. Test trades are exempt from them: a setup the playbook dropped or never tried, a long against
+  to CONVICTION trades. Test trades are exempt from them, with one exception: a setup the review dropped because its
+  own live test trades lost stays dropped for tests too (the test has answered). A setup dropped only on backtests,
+  or never tried, a long against
   the trend, an oversold bounce, a breakout, a range trade, a second same-direction trade on another coin: all fair
   to test when the chart gives a real level for the entry, stop and target. Still run the pre-trade check and quote
   it; a test trade's expected value may be uncertain, but say what result would confirm or kill the idea.
@@ -413,6 +464,17 @@ something, while opportunities you skip teach nothing. So do not wait for perfec
 - Breadth every session: write at least 4-5 ideas in `ideas` across 3 or more different coins and BOTH directions
   (include the scanner's hits and coins showing relative strength for longs, not only weak coins for shorts), then
   take the best one or two as test trades unless each has a concrete chart flaw you name.
+- Activity aim: 3-5 trades working at once (open positions plus resting limit orders), on different coins. You are
+  told each session how many are working. Below 3, look harder for test trades; this is an aim, not a quota: never
+  take a trade that has a real flaw.
+- Every idea has a `skip_reason`: "taken" when you take it, otherwise exactly one of: no_real_level,
+  stop_inside_noise, reward_risk_below_1_5, already_holding_this_coin, conviction_rules_only (the idea only fails the
+  playbook's conviction filters: then it should normally be taken as a test), same_bet_risk_full (correlated
+  same-direction trades already use about one trade's risk and this one is not the better entry), or other (explain
+  in `why`). In practice, "the pre-trade check is weak", "negative EV" and "hedge" are NOT skip reasons.
+- Waiting for a better price is NOT a reason to skip: if the idea is good at a level price has not reached yet
+  (a retest, a bounce into resistance, a dip to support), place a LIMIT order at that level now, with its stop,
+  target and an expiry. Do not just put it on a watch list.
 - Look across the whole market every session, not only the big coins: run the scanner
   (python3 trader-scanner/scan.py daily --limit 40 and python3 trader-scanner/scan.py orb --market perp) and consider
   its hits on any liquid coin.
@@ -437,11 +499,13 @@ PRACTICE_PLAYBOOK_NOTE = (
     "PRACTICE MODE - how to use this playbook today: its filters (minimum probability or EV, dropped setups, the "
     "counter-trend ban, stacking limits) bind CONVICTION trades only. For TEST trades they are not reasons to skip. "
     "Invalid reasons to skip a test trade: 'the pre-trade check failed' or 'base rate below break-even' (normal for any "
-    "entry), 'negative EV by my estimate' (unknown edge is what tests measure), 'the playbook dropped it', 'it would "
+    "entry), 'negative EV by my estimate' (unknown edge is what tests measure), 'the playbook dropped it' (unless it was dropped after its own live test trades lost), 'it would "
     "hedge/offset my other position' (a long on a strong coin while short a weak one is a relative-strength test, "
-    "judged on its own), 'it stacks on the same bet'. Valid reasons: no real chart level for entry, stop or target; "
-    "stop inside normal noise; reward:risk under about 1.5 after costs; the entry needs a big move first. Take your "
-    "best one or two test ideas unless each has a valid flaw that you name.")
+    "judged on its own). Valid reasons: no real chart level for entry, stop or target; "
+    "stop inside normal noise; reward:risk under about 1.5 after costs; the entry needs a big move first; correlated "
+    "same-direction trades already use about one trade's risk (they are one bet: size them smaller or pick the best). Take your "
+    "best one or two test ideas unless each has a valid flaw that you name. Its lessons came mostly from one falling "
+    "market, so look for long opportunities as well as shorts and judge each one on its own chart.")
 
 
 def practice_on(cfg, perm, tc):
@@ -910,6 +974,13 @@ def _run_session(tc, reason, runner):
     perm0 = permission(tc)
     practicing = practice_on(cfg, perm0, tc)
     rec["practice"] = practicing
+    if practicing:
+        n_pos, n_ord = working_now(snap, tc)
+        rec["working"] = {"positions": n_pos, "limit_orders": n_ord}
+        prompt = prompt.replace("Do your analysis with the tools,",
+                                f"Trades working right now: {n_pos} open position(s) + {n_ord} resting limit order(s). "
+                                f"Practice aim: 3-5 working at once, on different coins.\n\n"
+                                "Do your analysis with the tools,")
     system = SYSTEM + (PRACTICE if practicing else "")
     cmd = ["claude", "-p", "--output-format", "stream-json", "--verbose", "--json-schema", json.dumps(SCHEMA),
            "--tools", TOOLS,
@@ -986,7 +1057,7 @@ def _run_session(tc, reason, runner):
     try:
         rec["open_reviews"] = ans.get("open_reviews", [])
         rec["review_problems"] = record_reviews(tc, st, book_at_start, rec["open_reviews"], ans["actions"],
-                                                results, now)
+                                                results, now) + idea_problems(ans.get("ideas"))
         for p in rec["review_problems"]:
             event(tc, "warning", p)
         st["deadlines"] = deadlines(open_book(tc, after, st, tc.now_ms()))

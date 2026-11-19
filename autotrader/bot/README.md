@@ -52,6 +52,10 @@ chat). The trader and the self-review pass it to the Claude CLI; Claude itself c
   day), a scan of the whole market every session. Test trades only need real chart levels, reward:risk about 1.5+
   and about 0.5% risk; the playbook's strict filters apply to conviction trades. The pre-trade odds are a benchmark
   (what a random entry would do), not a gate; for trades of 24h or less they use 15m bars (`--hours 6 --tf 15m`).
+  Activity aim: 3-5 trades working at once (positions + resting limit orders); Claude is told the count each
+  session. Every skipped idea names a reason from a fixed list (no real level, stop inside noise, reward:risk under
+  1.5, already holding the coin, conviction rules only, same bet risk full, other); an idea waiting for a better price becomes a limit
+  order instead of a skip. The dashboard shows the reason on each passed idea.
 - **Self-review** (`review.py`): weekly with 5+ new finished trades, or at 20. Judges every trade and setup type,
   corrects its odds, rewrites the playbook and cleans the lessons. Every session reads the playbook.
 - **Usage limit:** when the Claude plan's limit is hit, sessions pause until the reset (shown in the header); data,

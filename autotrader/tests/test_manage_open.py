@@ -104,3 +104,10 @@ def test_granting_permission_wakes_claude(tmp_path, monkeypatch):
     assert "wake_reason" not in pro.load_state(tc)
     pro.set_permission(tc, manage_open=True)
     assert pro.load_state(tc)["wake_reason"].startswith("the owner just allowed you to manage")
+
+
+def test_practice_prompt_tells_how_many_trades_are_working(tmp_path, monkeypatch):
+    done, rec, prompt = _session(tmp_path, monkeypatch, {"trading": True})
+    assert rec["practice"]
+    assert "Trades working right now:" in prompt and "Practice aim: 3-5" in prompt
+    assert rec["working"]["positions"] >= 0

@@ -155,8 +155,8 @@ function tickTimer() {
   let next;
   if (state.claude_busy) next = state.busy_with === "review" ? "self-review running" : "Claude is looking now";
   else if (c.paused_until > now) next = `usage limit · resumes in ${span(c.paused_until - now)}`;
-  else if (c.next_check_at) next = c.next_check_at > now ? `next look in ${span(c.next_check_at - now)}` : "next look due now";
-  else next = "next look: on the next trigger";
+  else if (c.next_check_at) next = c.next_check_at > now ? `Next Look in ${span(c.next_check_at - now)}` : "Next Look due now";
+  else next = "Next Look: on the next trigger";
   $("timer-next").textContent = next;
   $("timer-last").textContent = c.last_session_at ? `last look ${span(now - c.last_session_at)} ago` : "no look yet";
 }
@@ -470,7 +470,7 @@ function renderBrain(d) {
   }
   const ideas = session?.ideas || [];
   const watch = d.claude?.watch || [];
-  $("ideas-list").innerHTML = ideas.map(i => `<article class="idea-card"><header><h3>${esc(base(i.symbol))} <span class="${i.side === "long" ? "positive" : "negative"}">${esc(i.side)}</span></h3><span class="tag">${i.taken ? "TAKEN" : "PASSED"}</span></header><p>${esc(i.why || i.setup || "")}</p><div class="idea-levels"><span>ENTRY ${price(i.entry)}</span><span>STOP ${price(i.stop)}</span><span>TARGET ${price(i.target)}</span><span class="${tone(i.expected_r)}">EV ${signed(i.expected_r,"R")}</span></div></article>`).join("") + watch.map(w => `<article class="idea-card"><header><h3>${esc(base(w.symbol))} WATCH LEVEL</h3><span class="tag">ARMED</span></header><p>${esc(w.why || "Price trigger")}</p><div class="idea-levels"><span>${w.above ? `ABOVE ${price(w.above)}` : `BELOW ${price(w.below)}`}</span></div></article>`).join("") || empty("No active hypotheses or watch levels");
+  $("ideas-list").innerHTML = ideas.map(i => `<article class="idea-card"><header><h3>${esc(base(i.symbol))} <span class="${i.side === "long" ? "positive" : "negative"}">${esc(i.side)}</span></h3><span class="tag ${i.taken ? "positive" : ""}">${i.taken ? "TAKEN" : `PASSED${i.skip_reason && i.skip_reason !== "taken" ? ": " + esc(String(i.skip_reason).replaceAll("_", " ")) : ""}`}</span></header><p>${esc(i.why || i.setup || "")}</p><div class="idea-levels"><span>ENTRY ${price(i.entry)}</span><span>STOP ${price(i.stop)}</span><span>TARGET ${price(i.target)}</span><span class="${tone(i.expected_r)}">EV ${signed(i.expected_r,"R")}</span></div></article>`).join("") + watch.map(w => `<article class="idea-card"><header><h3>${esc(base(w.symbol))} WATCH LEVEL</h3><span class="tag">ARMED</span></header><p>${esc(w.why || "Price trigger")}</p><div class="idea-levels"><span>${w.above ? `ABOVE ${price(w.above)}` : `BELOW ${price(w.below)}`}</span></div></article>`).join("") || empty("No active hypotheses or watch levels");
   $("lessons-list").innerHTML = (d.claude?.lessons || []).slice().reverse().map(l => `<div class="lesson">${esc(l.lesson || l)}</div>`).join("") || empty("Lessons appear after completed-trade reviews");
   $("session-timeline").innerHTML = (d.sessions || []).map(s => `<article class="session-card"><time>${time(s.ts)}</time><h3>${esc((s.actions || []).map(a => `${a.type} ${base(a.symbol)}`).join(", ") || "No trade")}</h3><p>${esc((s.summary || s.reason || "").slice(0,180))}</p></article>`).join("") || empty("No sessions recorded");
 }

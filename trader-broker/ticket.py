@@ -147,8 +147,12 @@ class Binance:
             tc.die(f"No keys: put {pre}API_KEY and {pre}API_SECRET in the .env file at the pack's root "
                    f"(git-ignored), or export them in your shell. Never paste keys into the chat.")
         self.offset = 0
+        self._sync_time()
+
+    def _sync_time(self):
+        """Offset between this PC's clock and Binance's (signed requests are refused when they drift apart)."""
         try:
-            path = "/api/v3/time" if market == "spot" else "/fapi/v1/time"
+            path = "/api/v3/time" if self.market == "spot" else "/fapi/v1/time"
             self.offset = self._raw("GET", path, {}, signed=False)["serverTime"] - int(time.time() * 1000)
         except Exception:  # noqa: BLE001
             pass
@@ -176,7 +180,15 @@ class Binance:
             raise BinanceError(j.get("code"), j.get("msg")) from e
 
     def call(self, method, path, params):
-        return self._raw(method, path, dict(params))
+        try:
+            return self._raw(method, path, dict(params))
+        except BinanceError as e:
+            if e.code != -1021:
+                raise
+            # -1021: the timestamp was outside recvWindow (clock drift, e.g. after sleep or a network drop).
+            # Binance rejected the request without acting on it, so re-sync the clock and send it once more.
+            self._sync_time()
+            return self._raw(method, path, dict(params))
 
 
 class BinanceError(RuntimeError):

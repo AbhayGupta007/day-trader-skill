@@ -151,8 +151,15 @@ def _fills_spot(sp, tc, sym, start, now):
 
 
 def closed_by(o, closes):
-    """Turn 'closed early' into who closed it, from closes.jsonl (written when a close order is sent)."""
-    if o.get("how") != "closed early":
+    """Turn 'closed early' into who closed it, from closes.jsonl (written when a close order is sent).
+    A close order also wins over a 'stop'/'target' guess when the exit was not right at that level: an exit
+    within 0.4% of a tight stop can be Claude closing a few ticks early (ETH 1798 short: closed 1806, stop 1813)."""
+    how = o.get("how")
+    if how in ("stop", "target"):
+        level = o.get(how)
+        if o.get("exit") is None or not level or abs(o["exit"] - level) / level <= 0.001:
+            return o                                     # the order on Binance fired
+    elif how not in ("closed early", "trailed stop"):
         return o
     hit = [c for c in closes if c["symbol"] == o["symbol"] and abs(c["ts"] - o["closed"]) <= 300_000]
     if hit:
@@ -212,8 +219,8 @@ def _update(tc, on_close):
             print(f"ledger: {t['symbol']}: {e}", file=sys.stderr)
             continue
         if o:
-            o = trailed(o, read_jsonl(_path(tc, "journal.jsonl")), int(t["ts"]))
             o = closed_by(o, read_jsonl(_path(tc, "closes.jsonl")))
+            o = trailed(o, read_jsonl(_path(tc, "journal.jsonl")), int(t["ts"]))
             o["time_limit_hours"] = t.get("time_limit_hours")
             o["management"] = [{k: v.get(k) for k in ("ts", "decision", "idea_still_valid", "note", "pnl_usdt",
                                                       "age_hours", "overdue")}
@@ -243,12 +250,16 @@ def stop_moves(journal, symbol, market, start, end):
 def trailed(o, journal, opened_ts):
     """A trade that left at a stop Claude had moved (not the original one) is a 'trailed stop', not 'closed early'.
     R stays measured against the original stop (the risk actually taken at entry)."""
-    if o.get("how") != "closed early":
+    if o.get("how") not in ("closed early", "stop"):
         return o
     moves = stop_moves(journal, o["symbol"], o.get("market"), opened_ts, int(o["closed"]) + 60_000)
     if not moves:
         return o
     final = moves[-1]
+    if o["how"] == "stop":            # a moved stop near the original one: whichever the exit is closer to
+        if o.get("stop") and abs(o["exit"] - final) < abs(o["exit"] - o["stop"]):
+            return dict(o, how="trailed stop", final_stop=final)
+        return o
     sign = 1 if o.get("side") == "long" else -1
     if abs(o["exit"] - final) / final <= 0.004 or sign * (o["exit"] - final) < 0:
         o = dict(o, how="trailed stop", final_stop=final)
