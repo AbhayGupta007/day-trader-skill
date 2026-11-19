@@ -23,9 +23,10 @@ SETUP_TYPES = ["trend_continuation", "pullback", "breakout", "breakdown", "range
 BUCKETS = [(0.0, 0.3), (0.3, 0.45), (0.45, 0.6), (0.6, 1.01)]
 
 
-def _path(tc, name):
+def _path(tc, name, folder=None):
+    """A ledger file. folder: a bot's own sub-folder (e.g. bots/strategies), so its trades never mix with Claude's."""
     from .pro import pdir
-    return os.path.join(pdir(tc), name)
+    return os.path.join(pdir(tc), folder, name) if folder else os.path.join(pdir(tc), name)
 
 
 def read_jsonl(p):
@@ -168,31 +169,31 @@ def closed_by(o, closes):
     return o
 
 
-def read_outcomes(tc):
+def read_outcomes(tc, folder=None):
     """Finished trades, each once (the first record of an id wins)."""
     seen, out = set(), []
-    for o in read_jsonl(_path(tc, "outcomes.jsonl")):
+    for o in read_jsonl(_path(tc, "outcomes.jsonl", folder)):
         if o.get("id") not in seen:
             seen.add(o.get("id"))
             out.append(o)
     return out
 
 
-def update(tc=None, on_close=None):
+def update(tc=None, on_close=None, folder=None):
     """Find trades that have finished since the last look and append their outcomes. Returns the new ones.
     Holds a file lock, so a Claude session and the dashboard engine never record the same close twice."""
     import fcntl
     tc = tc or load_tc()
-    os.makedirs(os.path.dirname(_path(tc, "ledger.lock")), exist_ok=True)
-    with open(_path(tc, "ledger.lock"), "w") as lock:
+    os.makedirs(os.path.dirname(_path(tc, "ledger.lock", folder)), exist_ok=True)
+    with open(_path(tc, "ledger.lock", folder), "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        return _update(tc, on_close)
+        return _update(tc, on_close, folder)
 
 
-def _update(tc, on_close):
+def _update(tc, on_close, folder=None):
     from .pro_exec import clients
-    trades = read_jsonl(_path(tc, "trades.jsonl"))
-    done = {o["id"] for o in read_jsonl(_path(tc, "outcomes.jsonl"))}
+    trades = read_jsonl(_path(tc, "trades.jsonl", folder))
+    done = {o["id"] for o in read_jsonl(_path(tc, "outcomes.jsonl", folder))}
     pending = [t for t in trades if trade_id(t) not in done]
     if not pending:
         return []
@@ -219,14 +220,19 @@ def _update(tc, on_close):
             print(f"ledger: {t['symbol']}: {e}", file=sys.stderr)
             continue
         if o:
-            o = closed_by(o, read_jsonl(_path(tc, "closes.jsonl")))
-            o = trailed(o, read_jsonl(_path(tc, "journal.jsonl")), int(t["ts"]))
+            o = closed_by(o, read_jsonl(_path(tc, "closes.jsonl", folder)))
+            o = trailed(o, read_jsonl(_path(tc, "journal.jsonl", folder)), int(t["ts"]))
             o["time_limit_hours"] = t.get("time_limit_hours")
+            try:                                          # how far it went for / against it while open
+                from . import hindsight
+                hindsight.add_excursion(tc, o)
+            except Exception as e:  # noqa: BLE001
+                print(f"ledger: excursion {t['symbol']}: {e}", file=sys.stderr)
             o["management"] = [{k: v.get(k) for k in ("ts", "decision", "idea_still_valid", "note", "pnl_usdt",
                                                       "age_hours", "overdue")}
-                               for v in read_jsonl(_path(tc, "position_reviews.jsonl"))
+                               for v in read_jsonl(_path(tc, "position_reviews.jsonl", folder))
                                if v.get("ref") == trade_id(t)][-10:]
-            with open(_path(tc, "outcomes.jsonl"), "a") as fh:
+            with open(_path(tc, "outcomes.jsonl", folder), "a") as fh:
                 fh.write(json.dumps(o) + "\n")
             new.append(o)
             if on_close:
@@ -331,7 +337,8 @@ def _group(rows):
                              else None)}
 
 
-def scorecard(outcomes, open_trades=0):
+def scorecard(outcomes, open_trades=0, skipped=None):
+    from . import hindsight
     outcomes = [dict(o, intent=intent_of(o)) for o in outcomes]
     by = lambda key: {k: _group([o for o in outcomes if str(o.get(key)) == k])  # noqa: E731
                       for k in sorted({str(o.get(key)) for o in outcomes})}
@@ -348,21 +355,25 @@ def scorecard(outcomes, open_trades=0):
             "by_intent": by("intent"), "by_setup_type": by("setup_type"), "by_side": by("side"),
             "by_symbol": by("symbol"), "by_market": by("market_label"), "by_stack": by("stack_label"),
             "market_calls": market_calls(outcomes), "calibration": calib,
+            "excursions": hindsight.excursion_summary(outcomes), "skipped_ideas": hindsight.summary(skipped or []),
             "recent": [{k: o.get(k) for k in ("symbol", "side", "intent", "setup_type", "how", "r", "pnl_usdt", "hours",
                                                "probability", "closed")} for o in outcomes[-10:]][::-1]}
 
 
-def load_scorecard(tc=None):
+def load_scorecard(tc=None, folder=None):
     tc = tc or load_tc()
-    outs = read_outcomes(tc)
+    outs = read_outcomes(tc, folder)
     done = {o["id"] for o in outs}
-    open_n = sum(trade_id(t) not in done for t in read_jsonl(_path(tc, "trades.jsonl")))
-    return scorecard(outs, open_n)
+    open_n = sum(trade_id(t) not in done for t in read_jsonl(_path(tc, "trades.jsonl", folder)))
+    from . import hindsight
+    return scorecard(outs, open_n, [] if folder else hindsight.read_rows(tc))
 
 
 def render(sc):
+    from . import hindsight
+    extra = hindsight.render(sc.get("skipped_ideas") or {}, sc.get("excursions") or {})
     if not sc["closed"]:
-        return f"No finished trades yet ({sc['open']} still open)."
+        return f"No finished trades yet ({sc['open']} still open)." + ("\n" + extra if extra else "")
     g = sc["all"]
     L = [f"{sc['closed']} finished trades ({sc['open']} open): win rate {g['win_rate_pct']}%, average {g['avg_r']}R, "
          f"total {g['total_r']}R, {g['pnl_usdt']:+.2f} USDT; {g['targets']} hit target, {g['stops']} hit stop, "
@@ -383,6 +394,8 @@ def render(sc):
         L.append("calibration (your stated chance of hitting the target vs how often it did): " + "; ".join(
             f"said {c['you_said']} (avg {c['avg_said_pct']}%) -> hit {c['target_hit_pct']}% of {c['trades']}"
             for c in sc["calibration"]))
+    if extra:
+        L.append(extra)
     return "\n".join(L)
 
 

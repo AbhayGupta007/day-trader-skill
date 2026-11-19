@@ -33,7 +33,7 @@ def test_dashboard_page_has_every_section():
     parsed = Structure()
     parsed.feed(text)
     assert len(parsed.ids) == len(set(parsed.ids))
-    assert set(parsed.pages) == {"command", "markets", "positions", "brain", "research", "performance", "system"}
+    assert set(parsed.pages) == {"command", "markets", "positions", "brain", "research", "performance", "system", "strategies"}
     assert "autotrader/dashboard" not in text
 
 

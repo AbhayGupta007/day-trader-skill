@@ -27,14 +27,19 @@ import os
 import shutil
 import time
 
-from . import ledger, pro
+from . import hindsight, ledger, lessons, pro
 from .skills import tc as load_tc
 
 SCHEMA = {
     "type": "object",
     "properties": {
         "playbook": {"type": "string"},
-        "lessons": {"type": "array", "items": {"type": "string"}},
+        "lessons": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"text": {"type": "string"},
+                           "supports": {"type": "array", "items": {"type": "string"}},
+                           "contradicts": {"type": "array", "items": {"type": "string"}}},
+            "required": ["text", "supports", "contradicts"], "additionalProperties": False}},
         "setups": {"type": "array", "items": {
             "type": "object",
             "properties": {"setup_type": {"type": "string"},
@@ -96,7 +101,14 @@ trades; instead list in the playbook which setups most need more test trades and
 5. Rewrite the PLAYBOOK from scratch (markdown, at most about 600 words): the setups you trade with conviction and
    exactly when; what you are still testing; what you dropped and why; how you size and place stops; the
    calibration correction; and the mistakes you will avoid. It must follow from the evidence, not from hope.
-6. Clean your LESSONS: merge duplicates, remove lessons the results contradict, keep at most 20 short ones.
+6. Clean your LESSONS: merge duplicates, remove lessons the results contradict, keep at most 20 short ones. Each
+   lesson is a hypothesis until trades prove it: for each, list the ids of the trades that SUPPORT it and that
+   CONTRADICT it (ids from your finished trades, your strategies' trades, or the skipped ideas followed in
+   hindsight). Be honest: a trade that went against the lesson belongs in `contradicts`. The tool checks every id
+   (unknown ids are dropped) and marks a lesson "established" only with 3+ supporting trades and at least twice as
+   many for as against; one with 3+ against and more against than for is "disproved" and archived. Like the
+   playbook, lessons must not forbid test trades: write thresholds and bans as filters for conviction trades
+   (e.g. "conviction trades need EV above +0.1R"), not as rules for every trade.
 `summary`: plain English for the account owner (at most 200 words): what worked, what did not, what changes."""
 
 
@@ -146,7 +158,8 @@ def _run_review(tc, reason, runner):
     outs = ledger.read_outcomes(tc)
     done = {o["id"] for o in outs}
     still_open = [t for t in ledger.read_jsonl(ledger._path(tc, "trades.jsonl")) if ledger.trade_id(t) not in done]
-    sc = ledger.scorecard(outs, len(still_open))
+    from . import hindsight
+    sc = ledger.scorecard(outs, len(still_open), hindsight.read_rows(tc))
     playbook_p = os.path.join(pd, "playbook.md")
     playbook = open(playbook_p).read() if os.path.exists(playbook_p) else "(no playbook yet: this is your first review)"
     past = ledger.read_jsonl(os.path.join(pd, "reviews.jsonl"))[-3:]
@@ -162,12 +175,20 @@ def _run_review(tc, reason, runner):
               + f":\n{json.dumps(shown, indent=1, default=str)}\n\n"
               f"Trades still open: {json.dumps(still_open, default=str)}\n\n"
               f"Your current playbook:\n{playbook}\n\n"
-              f"Your lessons so far: {json.dumps([l['lesson'] for l in st.get('lessons', [])])}\n\n"
+              f"Your lessons so far, with their evidence (trade ids): "
+              f"{json.dumps([{k: l.get(k) for k in ('lesson', 'status', 'supports', 'contradicts')} for l in lessons.refresh(tc, st.get('lessons', []))])}\n\n"
+              f"Skipped ideas followed in hindsight (id, coin, side, skip reason, outcome, R; usable as evidence): "
+              f"{json.dumps([[h['id'], h['symbol'], h['side'], h.get('skip_reason'), h['status'], h.get('r')] for h in hindsight.read_rows(tc)[-80:]])}\n\n"
               f"Your last reviews' summaries: {json.dumps([p.get('summary') for p in past])}\n\n"
+              f"Your own strategies (code that trades by itself; judge them too, retire the ones that do not work "
+              f"live with `strategies retire NAME --why ...`):\n{_strategies_text(tc)}\n\n"
               "Do the review with the tools, then answer with the JSON object only.")
     allowed = ["Read(autotrader/**)", "Read(trader-*/**)", "Read(trader/pro/charts/**)",
                f"Bash({pro.PY} -m autotrader.bot.chart *)", f"Bash({pro.PY} -m autotrader.bot.ledger *)",
                f"Bash({pro.PY} -m autotrader.bot.setup_test *)", f"Bash({pro.PY} -m autotrader.bot.patterns *)",
+               f"Bash({pro.PY} -m autotrader.bot.strategies list)", f"Bash({pro.PY} -m autotrader.bot.strategies show *)",
+               f"Bash({pro.PY} -m autotrader.bot.strategies backtest *)",
+               f"Bash({pro.PY} -m autotrader.bot.strategies retire *)", "Read(trader/pro/strategies/*.py)",
                f"Bash({pro.PY} -m autotrader.research.lab findings)"]
     cmd = ["claude", "-p", "--output-format", "stream-json", "--verbose", "--json-schema", json.dumps(SCHEMA),
            "--tools", "Read,Bash", "--allowedTools", *allowed, "--disallowedTools", *pro.DENIED,
@@ -210,16 +231,29 @@ def _run_review(tc, reason, runner):
     return rec
 
 
+def _strategies_text(tc):
+    try:
+        from . import strategies
+        from .runner import FOLDER
+        sc = ledger.load_scorecard(tc, FOLDER)
+        return strategies.summary_text(tc) + (f"\nTheir live trades: {ledger.render(sc)}" if sc["closed"] else "")
+    except Exception as e:  # noqa: BLE001
+        return f"(unavailable: {e})"
+
+
 def apply(tc, st, ans, now, n_closed):
     """Write the playbook, replace the lessons (archiving the old ones) and remember the setup verdicts."""
     pd = pro.pdir(tc)
     with open(os.path.join(pd, "playbook.md"), "w") as fh:
         fh.write(f"<!-- written by the self-review on {tc.fmt_ms(now)} from {n_closed} finished trades -->\n")
         fh.write(ans["playbook"].strip() + "\n")
-    with open(os.path.join(pd, "lessons_archive.jsonl"), "a") as fh:
-        for l in st.get("lessons", []):
-            fh.write(json.dumps({**l, "archived": now}) + "\n")
-    st["lessons"] = [{"ts": now, "lesson": x[:300], "from": "review"} for x in ans["lessons"][:20]]
+    lessons.archive(tc, st.get("lessons", []), now)
+    ids = lessons.valid_ids(tc)
+    new = [lessons.make(x["text"], x.get("supports"), x.get("contradicts"), ids, now) for x in ans["lessons"]]
+    gone = [l for l in new if l["status"] == "disproved"]
+    if gone:
+        lessons.archive(tc, gone, now)
+    st["lessons"] = [l for l in new if l["status"] != "disproved"][:lessons.MAX_LESSONS]
     st["setup_verdicts"] = ans["setups"]
     st["last_review_at"] = now
     st["review_closed_at"] = n_closed
@@ -237,7 +271,8 @@ def _report(tc, rec, sc):
     L += ["", "## Calibration", "", rec["calibration"], "", "## Trades", ""]
     for n in rec["trade_notes"]:
         L.append(f"- `{n['id']}` **{n['verdict']}**: {n['note']}")
-    L += ["", "## Lessons kept", ""] + [f"- {x}" for x in rec["lessons"]]
+    L += ["", "## Lessons", ""] + [f"- {x['text']} (for: {len(x.get('supports', []))}, against: "
+                                    f"{len(x.get('contradicts', []))})" for x in rec["lessons"]]
     L += ["", "## New playbook", "", rec["playbook"]]
     txt = "\n".join(L) + "\n"
     with open(os.path.join(d, time.strftime("%Y-%m-%d_%H%M", time.gmtime(rec["ts"] / 1000)) + ".md"), "w") as fh:

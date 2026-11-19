@@ -28,7 +28,8 @@ const pageMeta = {
   brain: ["04", "AI Brain", "Decisions, hypotheses and memory"],
   research: ["05", "Research Lab", "Measured strategy evidence"],
   performance: ["06", "Performance", "Journal, calibration and review"],
-  system: ["07", "System & Safety", "Operational health and permissions"]
+  system: ["07", "System & Safety", "Operational health and permissions"],
+  strategies: ["08", "Strategies", "Claude's own strategies and code proposals"]
 };
 
 let state = null;
@@ -193,6 +194,7 @@ function renderTop(d) {
 }
 
 function renderCommand(d) {
+  renderModes(d);
   renderHeroChart(d);
   renderAccount(d);
   renderAI(d);
@@ -471,7 +473,7 @@ function renderBrain(d) {
   const ideas = session?.ideas || [];
   const watch = d.claude?.watch || [];
   $("ideas-list").innerHTML = ideas.map(i => `<article class="idea-card"><header><h3>${esc(base(i.symbol))} <span class="${i.side === "long" ? "positive" : "negative"}">${esc(i.side)}</span></h3><span class="tag ${i.taken ? "positive" : ""}">${i.taken ? "TAKEN" : `PASSED${i.skip_reason && i.skip_reason !== "taken" ? ": " + esc(String(i.skip_reason).replaceAll("_", " ")) : ""}`}</span></header><p>${esc(i.why || i.setup || "")}</p><div class="idea-levels"><span>ENTRY ${price(i.entry)}</span><span>STOP ${price(i.stop)}</span><span>TARGET ${price(i.target)}</span><span class="${tone(i.expected_r)}">EV ${signed(i.expected_r,"R")}</span></div></article>`).join("") + watch.map(w => `<article class="idea-card"><header><h3>${esc(base(w.symbol))} WATCH LEVEL</h3><span class="tag">ARMED</span></header><p>${esc(w.why || "Price trigger")}</p><div class="idea-levels"><span>${w.above ? `ABOVE ${price(w.above)}` : `BELOW ${price(w.below)}`}</span></div></article>`).join("") || empty("No active hypotheses or watch levels");
-  $("lessons-list").innerHTML = (d.claude?.lessons || []).slice().reverse().map(l => `<div class="lesson">${esc(l.lesson || l)}</div>`).join("") || empty("Lessons appear after completed-trade reviews");
+  $("lessons-list").innerHTML = (d.claude?.lessons || []).slice().reverse().map(l => `<div class="lesson"><span class="tag ${l.status === "established" ? "positive" : ""}">${esc((l.status || "hypothesis").toUpperCase())} · ${(l.supports || []).length} for / ${(l.contradicts || []).length} against</span> ${esc(l.lesson || l)}</div>`).join("") || empty("Lessons appear after completed-trade reviews");
   $("session-timeline").innerHTML = (d.sessions || []).map(s => `<article class="session-card"><time>${time(s.ts)}</time><h3>${esc((s.actions || []).map(a => `${a.type} ${base(a.symbol)}`).join(", ") || "No trade")}</h3><p>${esc((s.summary || s.reason || "").slice(0,180))}</p></article>`).join("") || empty("No sessions recorded");
 }
 
@@ -500,7 +502,7 @@ function renderPerformance(d) {
   drawLine($("performance-chart"), mine, "#8c7dff", btc);
   const track = d.track_record || {};
   const all = track.all || {};
-  $("scorecard").innerHTML = `<div class="score-hero"><div class="score-big"><small>Closed trades</small><b>${track.closed || 0}</b></div><div class="score-big"><small>Win rate</small><b>${num(all.win_rate_pct || 0,1)}%</b></div><div class="score-big"><small>Average R</small><b class="${tone(all.avg_r)}">${signed(all.avg_r,"R")}</b></div><div class="score-big"><small>Net P&L</small><b class="${tone(all.pnl_usdt)}">${signed(all.pnl_usdt," USDT")}</b></div></div><p class="score-summary">${all.targets || 0} targets · ${all.stops || 0} stops · ${all.trailed_stops || 0} trailed stops · ${track.open || 0} currently open</p>${groupTable("By intent", track.by_intent)}${groupTable("By setup type", track.by_setup_type)}${calibrationTable(track.calibration)}`;
+  $("scorecard").innerHTML = `<div class="score-hero"><div class="score-big"><small>Closed trades</small><b>${track.closed || 0}</b></div><div class="score-big"><small>Win rate</small><b>${num(all.win_rate_pct || 0,1)}%</b></div><div class="score-big"><small>Average R</small><b class="${tone(all.avg_r)}">${signed(all.avg_r,"R")}</b></div><div class="score-big"><small>Net P&L</small><b class="${tone(all.pnl_usdt)}">${signed(all.pnl_usdt," USDT")}</b></div></div><p class="score-summary">${all.targets || 0} targets · ${all.stops || 0} stops · ${all.trailed_stops || 0} trailed stops · ${track.open || 0} currently open</p>${groupTable("By intent", track.by_intent)}${groupTable("By setup type", track.by_setup_type)}${calibrationTable(track.calibration)}${excursionTable(track.excursions)}${skippedTable(track.skipped_ideas)}`;
   const recent = track.recent || [];
   $("trade-journal").innerHTML = recent.length ? `<table><thead><tr><th>Closed</th><th>Market</th><th>Direction</th><th>Intent</th><th>Outcome</th><th class="num">R</th><th class="num">P&L</th><th class="num">Hours</th></tr></thead><tbody>${recent.map(t => `<tr><td>${time(t.closed)}</td><td><b>${esc(base(t.symbol))}</b></td><td class="${t.side === "long" ? "positive" : "negative"}">${esc(t.side)}</td><td>${esc(t.intent || "—")}</td><td>${esc(t.how || "—")}</td><td class="num ${tone(t.r)}">${signed(t.r,"R")}</td><td class="num ${tone(t.pnl_usdt)}">${signed(t.pnl_usdt)}</td><td class="num">${num(t.hours,1)}</td></tr>`).join("")}</tbody></table>` : empty("Completed trades will appear here");
   const verdicts = d.review?.verdicts || [];
@@ -518,6 +520,16 @@ function groupTable(title, groups) {
 function calibrationTable(rows) {
   if (!(rows || []).length) return "";
   return `<div class="score-group"><span class="eyebrow">Are Claude's odds honest?</span><table><thead><tr><th>It said</th><th class="num">Target hit</th><th class="num">Trades</th></tr></thead><tbody>${rows.map(c => `<tr><td>${c.avg_said_pct}%</td><td class="num">${c.target_hit_pct}%</td><td class="num">${c.trades}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+function excursionTable(x) {
+  if (!x || !x.trades) return "";
+  return `<div class="score-group"><span class="eyebrow">How far trades went while open</span><table><tbody><tr><td>Best point in favour (avg)</td><td class="num positive">+${num(x.avg_mfe_r,2)}R</td></tr><tr><td>Worst point against (avg)</td><td class="num negative">-${num(x.avg_mae_r,2)}R</td></tr><tr><td>Were ahead by 1R at some point</td><td class="num">${x.reached_1r} of ${x.trades}</td></tr><tr><td>Got 80% of the way to target</td><td class="num">${x.got_80pct_to_target} of ${x.trades}</td></tr><tr><td>Losers that were first ahead 0.5R+</td><td class="num">${x.losers_first_up_half_r} of ${x.losers}</td></tr></tbody></table></div>`;
+}
+function skippedTable(groups) {
+  const rows = Object.entries(groups || {});
+  if (!rows.length) return "";
+  return `<div class="score-group"><span class="eyebrow">Skipped ideas in hindsight (24h, after costs)</span><table><thead><tr><th>Skip reason</th><th class="num">Ideas</th><th class="num">Filled</th><th class="num">Target 1st</th><th class="num">Stop 1st</th><th class="num">Avg R</th></tr></thead><tbody>${rows.map(([k, g]) => `<tr><td>${esc(String(k).replaceAll("_", " "))}</td><td class="num">${g.ideas}</td><td class="num">${g.filled}</td><td class="num">${g.target_first}</td><td class="num">${g.stop_first}</td><td class="num ${tone(g.avg_r)}">${g.avg_r == null ? "—" : signed(g.avg_r, "R")}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
 function renderSystem(d) {
@@ -582,6 +594,89 @@ function renderPage(d, page = activePage) {
   else if (page === "research") renderResearch(d);
   else if (page === "performance") renderPerformance(d);
   else if (page === "system") renderSystem(d);
+  else if (page === "strategies") renderStrategies(d);
+}
+
+function renderModes(d) {
+  const c = d.controls || {claude_pace: "normal", strategies: {}};
+  const trading = d.permission?.trading;
+  const live = (d.strategies?.list || []).filter(x => String(x.status).startsWith("live") && !x.owner_paused);
+  const lim = c.strategies || {};
+  $("mode-note").textContent = trading ? "Trading ON (demo)" : "Trading OFF: Claude only suggests until you switch it on";
+  $("mode-cards").className = "mode-cards two";
+  $("mode-cards").innerHTML = `<div class="mode-card active"><b>Claude, the trader</b><small>Reads the market, picks entries, stops and targets, chooses or invents the strategy for each trade, and manages open trades. How often it looks:</small><span class="pace">${["normal", "fast"].map(p => `<button data-pace="${p}" class="${c.claude_pace === p ? "on" : ""}">${p === "normal" ? "Normal (15-60 min)" : "Fast (≤15 min)"}</button>`).join("")}</span></div>`
+    + `<div class="mode-card ${live.length && lim.enabled ? "active" : ""}" role="button" tabindex="0" data-route="strategies"><b>Claude's own strategies</b><small>Strategies Claude wrote as code, tested and deployed. They trade by themselves on every new bar, within your limits.</small><div class="mode-state">${lim.enabled === false ? "SWITCHED OFF BY YOU" : live.length ? `${live.length} LIVE: ${live.map(x => esc(x.name)).join(", ")}` : "NONE LIVE YET"} · open the Strategies page →</div></div>`;
+  $("mode-cards").querySelectorAll("[data-pace]").forEach(b => b.onclick = event => {
+    event.stopPropagation();
+    if (b.dataset.pace === c.claude_pace) return;
+    if (b.dataset.pace === "fast") confirmAction("Fast pace for Claude?", "Claude looks at least every 15 minutes instead of 15-60. That uses your Claude plan's limit much faster: when the limit is reached Claude pauses until it resets.", "Use fast pace", () => post("/api/pace", {pace: "fast"}), false);
+    else post("/api/pace", {pace: "normal"});
+  });
+}
+
+const LIMIT_LABELS = {enabled: "Strategies may trade", max_risk_pct: "Max risk per trade (% of equity)", daily_loss_pct: "Daily loss stop, all strategies (% of equity)", max_open: "Max open strategy positions", max_live: "Max live strategies", max_leverage: "Max leverage"};
+let limitsSig = "";
+
+function recentTrades(rows) {
+  if (!(rows || []).length) return empty("No finished strategy trades yet");
+  return `<div class="score-group"><table><thead><tr><th>Strategy</th><th>Coin</th><th>Side</th><th>How</th><th class="num">R</th><th class="num">USDT</th><th class="num">When</th></tr></thead><tbody>${rows.map(o => `<tr><td>${esc(o.setup_type)}</td><td>${esc(base(o.symbol))}</td><td class="${o.side === "long" ? "positive" : "negative"}">${esc(o.side)}</td><td>${esc(o.how)}</td><td class="num ${tone(o.r)}">${o.r == null ? "—" : signed(o.r, "R")}</td><td class="num ${tone(o.pnl_usdt)}">${signed(o.pnl_usdt)}</td><td class="num">${time(o.closed)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+function strategyCard(x) {
+  const bt = x.backtest || {}, t = bt.total || {}, oos = bt.out_of_sample || {}, lv = x.live || {};
+  const isLive = String(x.status).startsWith("live");
+  const gate = !x.backtest ? `<span class="muted">not backtested yet</span>` : bt.passes ? `<span class="gate-ok">passes the gate</span>${bt.current ? "" : " <span class='gate-no'>(file changed since)</span>"}` : `<span class="gate-no">fails the gate: ${esc((bt.gate_failures || []).join("; "))}</span>`;
+  const btLine = x.backtest ? `Backtest ${time(bt.ts)}: ${t.trades || 0} trades, ${signed(t.avg_r, "R")} avg after costs (${signed(t.gross_avg_r, "R")} before), win ${t.win_pct ?? "—"}%, profit factor ${t.profit_factor ?? "—"}, beats ${t.beats_random_pct ?? "—"}% of random timings, out of sample ${oos.trades || 0} trades ${signed(oos.avg_r, "R")}, positive on ${t.coins_positive ?? 0}/${t.coins ?? 0} coins. Backtests run so far: ${x.backtests_run || 0}${(x.backtests_run || 0) > 10 ? " (many attempts: a pass may be luck)" : ""}.` : "";
+  const h = x.health;
+  const healthLine = h ? `<br>Decay monitor: <b class="${h.state === "paused" ? "gate-no" : h.state === "reduced" ? "gate-no" : "gate-ok"}">${esc(h.state.toUpperCase())}</b> · ${esc(h.reason || "")}${h.size_factor != null && h.size_factor < 1 && h.size_factor > 0 ? " · trading at half size" : ""}` : "";
+  const actions = isLive ? `<button class="secondary-action compact" data-strat="${esc(x.name)}" data-act="${x.owner_paused || h?.state === "paused" ? "resume" : "pause"}">${x.owner_paused || h?.state === "paused" ? "Resume" : "Pause"}</button><button class="secondary-action compact" data-strat="${esc(x.name)}" data-act="retire">Retire</button>` : "";
+  return `<div class="strategy-card"><header><div><h3>${esc(x.name)} <span class="tag">${esc(x.owner_paused ? "PAUSED BY YOU" : String(x.status).toUpperCase())}</span></h3><div class="meta">${esc(x.description || "")}<br>${esc(x.timeframe || "")} · ${esc((x.coins || []).map(base).join(", "))}${x.risk_pct ? ` · ${x.risk_pct}% risk per trade` : ""}${x.deploy_why ? `<br>Why deployed: ${esc(x.deploy_why)}` : ""}${x.retire_why ? `<br>Why retired: ${esc(x.retire_why)}` : ""}${x.last_error ? `<br><span class="gate-no">Last error: ${esc(x.last_error)}</span>` : ""}</div></div><div class="card-actions">${actions}</div></header><div class="meta">${btLine} ${gate}${lv.trades ? `<br>Live: ${lv.trades} trades, win ${lv.win_rate_pct}%, ${signed(lv.avg_r, "R")} avg, ${signed(lv.pnl_usdt, " USDT")}` : ""}${healthLine}</div>${x.code ? `<details><summary>Show the code</summary><div class="code-view">${esc(x.code)}</div></details>` : ""}</div>`;
+}
+
+function diffHtml(diff) {
+  return esc(diff || "").split("\n").map(l => l.startsWith("+") && !l.startsWith("+++") ? `<span class="add">${l}</span>` : l.startsWith("-") && !l.startsWith("---") ? `<span class="del">${l}</span>` : l).join("\n");
+}
+
+function proposalCard(p) {
+  const waiting = p.status === "waiting";
+  return `<div class="proposal-card"><header><div><h3>${esc(p.title)} <span class="tag">${esc(p.status.toUpperCase())}</span></h3><div class="meta">${time(p.ts)} · ${esc((p.files || []).join(", "))} · tests <b class="${p.tests_passed ? "gate-ok" : "gate-no"}">${p.tests_passed ? "pass" : "FAIL"}</b>${(p.changes_tests || []).length ? ` · <b class="gate-no">CHANGES TESTS: ${esc(p.changes_tests.join(", "))} (check the tests were not weakened)</b>` : ""}${p.note ? ` · your note: ${esc(p.note)}` : ""}</div></div><div class="card-actions">${waiting ? `<button class="secondary-action compact" data-prop="${esc(p.id)}" data-act="approve">Approve</button><button class="secondary-action compact" data-prop="${esc(p.id)}" data-act="reject">Reject</button>` : ""}</div></header><div class="meta">${esc(p.why)}</div>${p.diff ? `<details><summary>Show the change</summary><div class="code-view">${diffHtml(p.diff)}</div></details>` : ""}<details><summary>Test output</summary><div class="code-view">${esc(p.test_output || "")}</div></details></div>`;
+}
+
+function renderStrategies(d) {
+  const s = d.strategies || {}, lim = d.controls?.strategies || {}, trading = d.permission?.trading;
+  const list = s.list || [];
+  $("runner-status").textContent = lim.enabled === false ? "SWITCHED OFF" : s.stopped_today ? "STOPPED FOR TODAY (daily loss)" : trading ? "RUNNING" : "TRADING OFF";
+  const sc = s.scorecard?.all || {};
+  $("runner-panel").innerHTML = `<div class="bot-stats"><div><small>Strategies</small><b>${list.length}</b></div><div><small>Live</small><b>${list.filter(x => String(x.status).startsWith("live")).length}</b></div><div><small>Open positions</small><b>${(s.open || []).length}</b></div><div><small>Today</small><b class="${tone(s.today_usdt)}">${signed(s.today_usdt, " USDT")}</b></div></div><p class="bot-copy">Claude writes strategies as code, backtests them (after costs, against random timings, with an out-of-sample check) and deploys the ones that pass your gate: ${esc(Object.entries(s.gate || {}).map(([k, v]) => `${k.replaceAll("_", " ")} ${v}`).join(", "))}. All strategy trades together: ${s.scorecard?.closed || 0} closed, ${signed(sc.pnl_usdt, " USDT")}.</p>`;
+  const hostS = $("strategy-list");
+  if (!hostS.querySelector("details[open]")) hostS.innerHTML = list.map(strategyCard).join("") || empty("Claude has not written a strategy yet. It writes one when it sees a repeatable edge.");
+  hostS.querySelectorAll("[data-strat]").forEach(b => b.onclick = () => {
+    const name = b.dataset.strat, act = b.dataset.act;
+    if (act === "retire") confirmAction(`Retire ${name}?`, "It stops opening trades. Open trades keep their stops and targets and close as planned.", "Retire", () => post("/api/strategy", {name, action: "retire"}));
+    else post("/api/strategy", {name, action: act});
+  });
+  const props = d.proposals || [];
+  $("proposal-count").textContent = props.filter(p => p.status === "waiting").length;
+  const hostP = $("proposal-list");
+  if (!hostP.querySelector("details[open]")) hostP.innerHTML = props.map(proposalCard).join("") || empty("No code changes proposed yet.");
+  hostP.querySelectorAll("[data-prop]").forEach(b => b.onclick = () => {
+    const id = b.dataset.prop;
+    if (b.dataset.act === "approve") confirmAction("Approve this code change?", "The changed files are written into the tool now. Restart the dashboard to load them. Check the diff and the test result first.", "Approve and apply", () => post("/api/proposal", {id, action: "approve"}), false);
+    else { const note = prompt("Why reject it? (optional, Claude sees this)") || ""; post("/api/proposal", {id, action: "reject", note}); }
+  });
+  $("strategy-trades").innerHTML = recentTrades(s.recent);
+  const sig = JSON.stringify(lim), host = $("strategy-limits");
+  if (sig !== limitsSig && !host.contains(document.activeElement)) {
+    limitsSig = sig;
+    const b = s.bounds || {};
+    host.innerHTML = `<form class="bot-form">${Object.entries(lim).map(([k, v]) => k === "enabled" ? `<label>${LIMIT_LABELS[k]}<select name="${k}"><option value="true" ${v ? "selected" : ""}>Yes</option><option value="false" ${!v ? "selected" : ""}>No (all strategies stop opening trades)</option></select></label>` : `<label>${LIMIT_LABELS[k] || k}${b[k] ? ` (${b[k][0]}-${b[k][1]})` : ""}<input name="${k}" type="number" step="any" value="${esc(v)}"></label>`).join("")}<button class="secondary-action" type="submit">Save limits</button></form>`;
+    host.querySelector("form").onsubmit = async event => {
+      event.preventDefault();
+      const settings = {};
+      new FormData(event.target).forEach((v, k) => { settings[k] = k === "enabled" ? v === "true" : v; });
+      if (await post("/api/strategy-limits", {settings})) limitsSig = "";
+    };
+  }
 }
 
 async function refresh() {

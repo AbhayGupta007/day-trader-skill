@@ -173,3 +173,30 @@ def test_shadow_basis_logs_and_scores_without_trading(monkeypatch):
     later = loop.shadow_basis(st, tc)
     assert later["track_record"]["7d"]["n"] == 2 and later["track_record"]["30d"]["n"] == 2
     assert later["track_record"]["30d"]["avg_pct"] > 0
+
+
+def test_full_tick_with_alerts_on_reaches_the_end(tmp_path, monkeypatch):
+    """The alert step runs with notify ON (a leftover from the removed AI reviewer once crashed it here)."""
+    monkeypatch.setenv("TRADER_DIR", str(tmp_path))
+    (tmp_path / "bot").mkdir()
+    (tmp_path / "bot" / "config.json").write_text(json.dumps({"notify": True}))
+    tc = load_tc()
+    monkeypatch.setattr(tc, "filters", lambda s, m="spot": {"tick": 0.01, "step": 0.00001, "min_qty": 0.00001,
+                                                             "min_notional": 5.0, "status": "TRADING"})
+    sent = []
+
+    class FakeAlerts:
+        @staticmethod
+        def notify(text):
+            sent.append(text)
+
+    monkeypatch.setattr(loop, "skill", lambda name: FakeAlerts)          # only the alerts skill is used here
+    for on, flipped in ((True, True), (True, False)):          # a buy that alerts, then a quiet day (hold, no flip)
+        fake = {"price": 100.0, "regime": {"rule": "r", "on": on, "last_close": 100.0, "sma": 90.0 if on else 110.0,
+                                           "distance_pct": 1.0, "flipped_today": flipped, "bar": "b"},
+                "news": {"items_24h": 0, "headlines": [], "veto_tags": [], "veto_because": []}}
+        monkeypatch.setattr(loop, "gather", lambda cfg, tc_, now=None, f=fake: (f, [], ["data"]))
+        monkeypatch.setattr(loop, "shadow_basis", lambda st, tc_, now=None: None)
+        rec, report = loop.tick(mode="watch")
+        assert "Bot report" in report
+    assert rec["final"]["kind"] == "hold" and len(sent) == 1                # only the buy day alerted

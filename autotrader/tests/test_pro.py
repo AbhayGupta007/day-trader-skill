@@ -33,7 +33,8 @@ def test_triggers():
 def test_session_permissions_are_tools_not_orders():
     allowed = " ".join(pro.ALLOWED)
     assert "ticket.py" not in allowed and "pro_exec positions" in allowed           # orders only via our executor
-    assert all(not a.startswith(("Write", "Edit")) for a in pro.ALLOWED)
+    assert all("trader/pro/strategies/" in a or "trader/pro/proposals/drafts/" in a          # its own files only
+               for a in pro.ALLOWED if a.startswith(("Write", "Edit")))
     assert "Read(.env)" in pro.DENIED and "Read(trader/bot/**)" in pro.DENIED
 
 

@@ -99,6 +99,7 @@ def test_session_asks_for_and_stores_reviews(tmp_path, monkeypatch):
     rec = pro.run_session("t", runner=runner)
     assert "downtrend, crowded longs" in seen["p"] and "why_placed" in seen["p"]          # the plans are shown
     assert "open_reviews" in seen["sys"] and "time_limit_hours" in seen["sys"]
+    assert rec["practice"] and pro.LESSONS_PRACTICE_NOTE in seen["p"]          # lessons filter conviction trades only
     assert done == [("close", "ETHUSDT")] and rec["review_problems"] == []
     assert len((tmp_path / "position_reviews.jsonl").read_text().splitlines()) == 2
     assert "Open trades and orders: decisions" in (tmp_path / "last_report.md").read_text()

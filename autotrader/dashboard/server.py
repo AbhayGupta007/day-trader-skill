@@ -9,6 +9,10 @@ POST /api/session      run a Claude session now
 POST /api/emergency    emergency stop
 POST /api/review       run Claude's self-review now
 POST /api/cancel       {"symbol": "ETHUSDT"} cancel that coin's pending limit entry
+POST /api/pace         {"pace": "normal"|"fast"} how often Claude looks
+POST /api/strategy-limits {...} the owner's limits on Claude's strategies (clamped to bounds)
+POST /api/strategy     {"name": ..., "action": "pause"|"resume"|"retire"} the owner's say over one strategy
+POST /api/proposal     {"id": ..., "action": "approve"|"reject", "note": ...} a code change Claude proposed
 POST requests must carry the page's token (header X-Token): other web pages
 cannot press the buttons.
 """
@@ -19,7 +23,7 @@ import secrets
 import threading
 from http.server import BaseHTTPRequestHandler
 
-from ..bot import ledger, pending, pro, review
+from ..bot import controls, ledger, pending, pro, proposals, review, runner, strategies
 from ..bot.skills import ROOT, tc as load_tc
 
 TOKEN = secrets.token_hex(16)
@@ -108,6 +112,13 @@ def make_handler(engine):
                             - st.get("review_closed_at", 0), "last": _last_review(pdir)},
                     tool_usage=tool_usage_tally(tc, pdir),
                     setup_tests=read_jsonl(os.path.join(pdir, "setup_tests.jsonl"), 12)[::-1],
+                    controls=controls.load(tc),
+                    strategies=strategies_view(tc),
+                    proposals=[{k: p.get(k) for k in ("id", "ts", "title", "why", "status", "tests_passed", "test_output",
+                                                      "note", "decided_at", "changes_tests")}
+                               | {"files": [f["path"] for f in p["files"]],
+                                  "diff": p.get("diff", "")[:60_000] if p.get("status") == "waiting" else ""}
+                               for p in proposals.read_all(tc)[-20:]][::-1],
                     now=tc.now_ms(),
                 )
                 return self._send(200, d)
@@ -147,6 +158,35 @@ def make_handler(engine):
                     return self._send(409, {"error": "Claude is busy; try again when it is done"})
                 threading.Thread(target=engine.run_review, args=("you asked from the dashboard",), daemon=True).start()
                 return self._send(200, {"started": True})
+            if path == "/api/pace":
+                try:
+                    return self._send(200, engine.set_pace(body.get("pace")))
+                except ValueError as e:
+                    return self._send(400, {"error": str(e)})
+            if path == "/api/strategy-limits":
+                new, bad = controls.update_strategy_limits(tc, body.get("settings") or {})
+                if bad:
+                    return self._send(400, {"error": "; ".join(bad), "settings": new})
+                pro.event(tc, "permission", "you changed the limits on Claude's strategies: "
+                                            + ", ".join(f"{k}={v}" for k, v in (body.get("settings") or {}).items()))
+                return self._send(200, {"settings": new})
+            if path == "/api/strategy":
+                name, act = str(body.get("name", "")), body.get("action")
+                try:
+                    if act in ("pause", "resume"):
+                        return self._send(200, strategies.set_owner_pause(tc, name, act == "pause"))
+                    if act == "retire":
+                        return self._send(200, strategies.retire(tc, name, body.get("why") or "retired by the owner",
+                                                                 by="the owner"))
+                except ValueError as e:
+                    return self._send(400, {"error": str(e)})
+                return self._send(400, {"error": "action must be pause, resume or retire"})
+            if path == "/api/proposal":
+                try:
+                    p = proposals.decide(tc, str(body.get("id")), body.get("action") == "approve", body.get("note") or "")
+                except ValueError as e:
+                    return self._send(400, {"error": str(e)})
+                return self._send(200, {"status": p["status"]})
             if path == "/api/emergency":
                 return self._send(200, {"results": engine.emergency_stop()})
             return self._send(404, {"error": "not found"})
@@ -156,6 +196,20 @@ def make_handler(engine):
 
 ALL_TOOLS = ["account", "quotes/clock", "chart", "looked at chart", "scanner", "news", "analyst", "whales",
              "patterns", "backtest", "pre-trade check", "track record", "entry check", "exit plan", "time machine", "knowledge", "research findings"]
+
+
+def strategies_view(tc):
+    """Claude's strategies (status, backtest, gate, live record), the runner's state and the owner's limits."""
+    st = runner.load_state(tc)
+    day = tc.utc_day(tc.now_ms())
+    outs = ledger.read_outcomes(tc, runner.FOLDER)
+    return {"list": strategies.view(tc), "open": list(st.get("open", {}).values()),
+            "stopped_today": st.get("stopped_day") == day,
+            "today_usdt": round(sum(o["pnl_usdt"] for o in outs if tc.utc_day(o["closed"]) == day), 2),
+            "scorecard": ledger.load_scorecard(tc, runner.FOLDER),
+            "recent": [{k: o.get(k) for k in ("symbol", "side", "setup_type", "how", "r", "pnl_usdt", "hours", "closed")}
+                       for o in outs[-15:]][::-1],
+            "gate": strategies.GATE, "bounds": {k: list(v) for k, v in controls.BOUNDS.items()}}
 
 
 def tool_usage(sessions):

@@ -20,7 +20,9 @@ def test_review_due_rules():
 
 
 ANS = {"playbook": "# Playbook\n- Trade breakdown shorts when BTC is down.",
-       "lessons": ["Short resistance, not the middle of the range.", "Let winners reach the target."],
+       "lessons": [{"text": "Short resistance, not the middle of the range.", "supports": ["XRPUSDT-perp-1"],
+                    "contradicts": []},
+                   {"text": "Let winners reach the target.", "supports": [], "contradicts": []}],
        "setups": [{"setup_type": "breakdown", "verdict": "conviction", "conditions": "BTC down",
                    "evidence": "9 trades +0.6R"},
                   {"setup_type": "reversal", "verdict": "drop", "conditions": "any", "evidence": "7 trades -0.5R"}],
@@ -58,7 +60,8 @@ def test_review_runs_and_rewrites_playbook_and_lessons(tmp_path, monkeypatch):
     assert "Write" not in " ".join(seen["cmd"]) and "pro_exec" not in " ".join(seen["cmd"])   # a review cannot trade
     assert "breakdown shorts" in (tmp_path / "playbook.md").read_text()
     st = pro.load_state(tc)
-    assert [l["lesson"] for l in st["lessons"]] == ANS["lessons"]
+    assert [l["lesson"] for l in st["lessons"]] == [x["text"] for x in ANS["lessons"]]
+    assert all(l["status"] == "hypothesis" for l in st["lessons"])           # 0-1 supporting trades: unproven
     assert st["review_closed_at"] == 6 and st["setup_verdicts"][1]["verdict"] == "drop"
     archived = [json.loads(x)["lesson"] for x in open(tmp_path / "lessons_archive.jsonl")]
     assert archived == ["old lesson A", "old lesson B"]                               # nothing is lost
@@ -109,3 +112,8 @@ def test_review_without_claude_reports_it_and_changes_nothing(tmp_path, monkeypa
     rec = review.run_review("test")
     assert any("claude CLI not found" in e for e in rec["errors"])
     assert not (tmp_path / "playbook.md").exists()
+
+
+def test_review_is_told_lessons_must_not_forbid_test_trades():
+    from autotrader.bot import review
+    assert "lessons must not forbid test trades" in review.SYSTEM

@@ -25,6 +25,7 @@ import shutil
 import subprocess
 import time
 
+from . import lessons as lessons_mod
 from . import exposure, guard, ledger, pending
 from .pro_exec import execute, snapshot
 from .skills import ROOT, tc as load_tc
@@ -39,9 +40,15 @@ DEFAULTS = {"coins": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DO
             # self-review: weekly with >= min new finished trades, or as soon as max new trades finished
             "review_every_days": 7, "review_min_trades": 5, "review_max_trades": 20, "review_timeout_s": 1800}
 
-TOOLS = "Read,Bash"
+TOOLS = "Read,Bash,Write,Edit"
 ALLOWED = [
     "Read(autotrader/**)", "Read(trader-*/**)", "Read(trader/pro/charts/**)",
+    "Read(trader/pro/strategies/*.py)", "Read(trader/pro/strategies/registry.json)", "Read(trader/pro/proposals/**)",
+    "Read(README.md)", "Read(AUTONOMOUS_PLAN.md)",
+    "Write(trader/pro/strategies/*.py)", "Edit(trader/pro/strategies/*.py)",
+    "Write(trader/pro/proposals/drafts/**)", "Edit(trader/pro/proposals/drafts/**)",
+    f"Bash({PY} -m autotrader.bot.strategies *)",
+    f"Bash({PY} -m autotrader.bot.proposals *)",
     f"Bash({PY} -m autotrader.bot.chart *)",
     f"Bash({PY} -m autotrader.bot.pro_exec positions)",
     f"Bash({PY} -m autotrader.research.lab findings)",
@@ -195,6 +202,42 @@ Knowledge (your own library, read the page that fits the setup you are consideri
 did in backtests (e.g. a 200-day trend filter, textbook breakouts). They are background, not a verdict on what a
 skilled discretionary trader can do, and not your default stance.
 
+YOUR OWN STRATEGIES (you design them; code runs them fast between your looks):
+When you see a repeatable edge (a pattern you keep trading by hand, a market behaviour you can describe in rules),
+write it as a strategy file, test it, and if it passes, deploy it: it then trades by itself on every new bar.
+  {PY} -m autotrader.bot.strategies template NAME    starts trader/pro/strategies/NAME.py (then edit it with Write/Edit)
+  {PY} -m autotrader.bot.strategies check NAME       loads it in the sandbox and checks the rules
+  {PY} -m autotrader.bot.strategies backtest NAME    honest backtest on the coin's history (1m: 30 days ... 4h: 5 years):
+                                                     next-bar entries, costs, look-ahead check, random-timing baseline,
+                                                     out-of-sample part, per coin; tells you whether it passes the gate
+  {PY} -m autotrader.bot.strategies deploy NAME --risk 0.2 --why "..."   only if the CURRENT file passes the gate
+  {PY} -m autotrader.bot.strategies retire NAME --why "..."              when its live results or the market say so
+  {PY} -m autotrader.bot.strategies list | show NAME
+The file format (read autotrader/bot/strategy_sandbox.py for the details): NAME, DESCRIPTION, TIMEFRAME, COINS,
+MAX_HOLD_BARS, LOOKBACK, prepare(d) computing indicators once on numpy arrays d["o","h","l","c","v","t"] (use
+autotrader.indicators: ema, sma, rsi, atr, macd, bbands, donchian, adx, rolling_vwap, zscore, ...), and
+signal(d, x, i) returning None or side/stop/target/why for a trade entered at the next open. It runs in a restricted
+sandbox: imports only math, statistics, numpy, autotrader.indicators; no files, no network, no classes.
+The gate (the owner's) needs 60+ backtest trades, +0.05R or better after costs, profit factor 1.15+, beating 90% of
+random timings, a positive out-of-sample part and at least half the coins positive. Most ideas fail it: that is the
+point. A backtest takes about 20-60 seconds and a session ends after 20 minutes, so run a few per session at most
+and keep your open-trade reviews first. Iterate (change the idea, the timeframe, the exits), but do not curve-fit:
+every backtest is counted, and the more versions you try, the more likely a pass is luck; a strategy that only
+works with very specific numbers will not work live. The owner's limits cap the risk per trade, the number of live
+strategies and positions, and stop them all for the day at the daily loss limit. Live strategies' trades show up in
+your open trades as "opened automatically by YOUR strategy"; you may manage them like your own.
+
+CHANGES TO THE TOOL ITSELF: if a tool is missing or wrong (a scanner, an indicator, a report, the dashboard), you
+may propose a code change. Write the complete new version of each file under
+trader/pro/proposals/drafts/<draft_name>/<path in the repo>, then run
+  {PY} -m autotrader.bot.proposals submit <draft_name> --title "..." --why "..."
+The tool runs the whole test suite on a copy with your change and the owner approves or rejects it on the dashboard.
+The safety layer (guard, order executor, Binance client, the strategy sandbox and gate, the owner's controls) and the
+code that limits or judges you (your session permissions and rules, the self-review, the strategy runner, the trade
+ledger, the hindsight, lesson-evidence and decay checks, the dashboard's engine and server) cannot be changed: propose
+improvements to your tools instead (scanner, analyst, patterns, charts, pre-trade check, indicators, knowledge pages,
+the dashboard page). Keep changes small, say what you tested, and do not weaken tests to make a change pass.
+
 Every session:
 1. Review EVERY open position and EVERY resting limit order in `open_reviews` before looking for new trades. You
    get each one's plan: why and when it was opened (or placed), its age, stop/target and the time limit you set.
@@ -261,7 +304,8 @@ or receive funding every 8 hours, so very small targets need a high win rate. Po
 Use `watch` for price levels that should wake you, and next_check_minutes for your next look: usually 60 to 240
 minutes; shorter when a setup is close to triggering, longer only when nothing is moving.
 `summary`: plain English for the account owner (what you did and why, at most 150 words).
-`lesson`: one sentence worth remembering, or an empty string."""
+`lesson`: one sentence worth remembering, or an empty string. It starts as an unproven hypothesis; the self-review
+links it to the trades that support or contradict it."""
 
 
 # ---------------------------------------------------------------- state
@@ -401,9 +445,16 @@ def parse_stream(text, on_tool=None):
     return ans, tools, result
 
 
+FAST_MAX_NEXT = 15          # minutes: the longest gap between looks at the owner's "fast" pace
+
+
 def cfg_of(tc):
     c = dict(DEFAULTS)
     c.update((tc.read_json(os.path.join(pdir(tc), "pro.json"), {}) or {}))
+    from . import controls
+    c["pace"] = controls.load(tc)["claude_pace"]
+    if c["pace"] == "fast":
+        c["min_gap_minutes"] = min(c["min_gap_minutes"], 5)
     return c
 
 
@@ -494,6 +545,12 @@ something, while opportunities you skip teach nothing. So do not wait for perfec
 When live trading starts, only your conviction record will count; the test trades show which setups deserve to
 become conviction trades."""
 
+
+LESSONS_PRACTICE_NOTE = (
+    "PRACTICE MODE - how to use these lessons: lessons that set a minimum EV, probability or reward:risk, or that "
+    "ban a setup, direction or market condition, are filters for CONVICTION trades. A TEST trade follows the practice "
+    "rules instead (real chart levels, reward:risk about 1.5+ after costs, about 0.5% risk, a written reason); a lesson "
+    "is a reason to skip a test trade only when the setup was dropped after its own live test trades lost.")
 
 PRACTICE_PLAYBOOK_NOTE = (
     "PRACTICE MODE - how to use this playbook today: its filters (minimum probability or EV, dropped setups, the "
@@ -612,7 +669,14 @@ def open_book(tc, snap, st, now):
                   and ledger.trade_id(x) not in done), None)
         item = {"kind": "position", "symbol": sym, "market": market, "side": side, "entry": entry, "mark": mark,
                 "pnl_usdt": pnl, "stop_now": stops.get(sym, {}).get("stop"), "target_now": stops.get(sym, {}).get("target")}
-        if t is None:
+        auto = _strategy_trade(tc, sym) if t is None else None
+        if auto:
+            item.update(ref=auto["id"], plan=f"opened automatically by YOUR strategy {auto['setup_type']} "
+                        f"({auto.get('setup') or ''}); the runner closes it by its stop, target or time limit",
+                        intent="strategy", setup_type=auto["setup_type"], planned_stop=auto.get("stop"),
+                        planned_target=auto.get("target"), opened=tc.fmt_ms(int(auto["ts"])),
+                        deadline=tc.fmt_ms(auto["deadline"]) if auto.get("deadline") else None)
+        elif t is None:
             item["plan"] = "no plan recorded (not opened by you through this tool)"
         else:
             ref = ledger.trade_id(t)
@@ -635,6 +699,15 @@ def open_book(tc, snap, st, now):
                      "setup": a.get("strategy"), "why_placed": a.get("reason"),
                      "time_limit_hours_after_fill": a.get("time_limit_hours")})
     return book
+
+
+def _strategy_trade(tc, sym):
+    """The open trade a strategy of Claude's holds on this coin, if any."""
+    try:
+        from .runner import load_state
+        return load_state(tc)["open"].get(sym)
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def deadlines(book):
@@ -939,6 +1012,16 @@ def _run_session(tc, reason, runner):
     except Exception as e:  # noqa: BLE001
         rec["errors"].append(f"ledger: {e}")
     sc = ledger.load_scorecard(tc)
+    try:
+        from . import proposals, strategies
+        from .runner import FOLDER as SFOLDER
+        ssc = ledger.load_scorecard(tc, SFOLDER)
+        strat_txt = ("Your own strategies (code you wrote; live ones trade by themselves between your looks):\n"
+                     + strategies.summary_text(tc) + "\n"
+                     + (f"Their combined live record: {ledger.render(ssc)}\n" if ssc["closed"] else "")
+                     + "Your code-change proposals to the tool:\n" + proposals.summary_text(tc) + "\n\n")
+    except Exception as e:  # noqa: BLE001
+        strat_txt = f"(strategies summary unavailable: {e})\n\n"
     sc_txt = ("Your track record (finished trades, from Binance fills):\n" + ledger.render(sc) + "\n"
               + ("Last finished trades: " + json.dumps(sc["recent"][:5]) + "\n" if sc["closed"] else "") + "\n")
     pb = os.path.join(pdir(tc), "playbook.md")
@@ -966,9 +1049,10 @@ def _run_session(tc, reason, runner):
               f"Combined risk of the open positions: {exposure.open_risk(snap)['text']}\n\n"
               f"Your open trades and resting orders (review each one in open_reviews):\n"
               f"{json.dumps(open_book(tc, snap, st, now), indent=1, default=str)}\n\n"
-              f"Scoreboard since you started: {json.dumps(score)}\n\n" + sc_txt +
+              f"Scoreboard since you started: {json.dumps(score)}\n\n" + sc_txt + strat_txt +
               f"Your last sessions:\n{json.dumps(recent, indent=1)}\n\n"
-              f"Your lessons so far: {json.dumps([l['lesson'] for l in st['lessons'][-15:]])}\n\n"
+              f"{lessons_mod.prompt_text(lessons_mod.refresh(tc, st['lessons']))}\n"
+              + (LESSONS_PRACTICE_NOTE + "\n" if practice_on(cfg, permission(tc), tc) else "") + "\n"
               f"Price levels you were watching: {json.dumps(st['watch'])}\n\n"
               "Do your analysis with the tools, then answer with the JSON object only.")
     perm0 = permission(tc)
@@ -980,6 +1064,12 @@ def _run_session(tc, reason, runner):
         prompt = prompt.replace("Do your analysis with the tools,",
                                 f"Trades working right now: {n_pos} open position(s) + {n_ord} resting limit order(s). "
                                 f"Practice aim: 3-5 working at once, on different coins.\n\n"
+                                "Do your analysis with the tools,")
+    if cfg.get("pace") == "fast":
+        prompt = prompt.replace("Do your analysis with the tools,",
+                                f"FAST PACE (owner's choice): you look again within {FAST_MAX_NEXT} minutes whatever "
+                                f"next_check_minutes says, so plan for short intraday moves and manage open trades "
+                                "closely. Faster looks are not a reason to trade more: the same quality bar applies.\n\n"
                                 "Do your analysis with the tools,")
     system = SYSTEM + (PRACTICE if practicing else "")
     cmd = ["claude", "-p", "--output-format", "stream-json", "--verbose", "--json-schema", json.dumps(SCHEMA),
@@ -1008,6 +1098,8 @@ def _run_session(tc, reason, runner):
         rec["tools"] = tools
         rec["turns"] = envl.get("num_turns")
         rec["denials"] = len(envl.get("permission_denials", []) or [])
+        rec["denied"] = [f"{d.get('tool_name')}: {json.dumps(d.get('tool_input'))[:160]}"
+                         for d in (envl.get("permission_denials") or [])[:5]]
     except Exception as e:  # noqa: BLE001
         rec["errors"].append(f"session failed: {e}")
         st["last_session_at"] = now
@@ -1052,7 +1144,7 @@ def _run_session(tc, reason, runner):
     rec["equity_after"] = after["equity_usdt"]
     st["sessions"] = (st["sessions"] + [{k: rec.get(k) for k in ("ts", "reason", "summary", "actions", "results")}])[-50:]
     if rec["lesson"]:
-        st["lessons"].append({"ts": now, "lesson": rec["lesson"][:300]})
+        st["lessons"].append(lessons_mod.make(rec["lesson"], now=now, source="session"))   # a hypothesis
     st["watch"] = with_refs(ans["watch"], watch_prices(tc, ans["watch"]))
     try:
         rec["open_reviews"] = ans.get("open_reviews", [])
@@ -1069,7 +1161,11 @@ def _run_session(tc, reason, runner):
         tally_tools(tc, rec.get("tools"), now)
     except Exception:  # noqa: BLE001
         pass
-    st["next_check_at"] = now + int(ans["next_check_minutes"]) * 60_000
+    nxt = int(ans["next_check_minutes"])
+    if cfg.get("pace") == "fast":
+        nxt = min(nxt, FAST_MAX_NEXT)
+        rec["next_check_minutes"] = nxt
+    st["next_check_at"] = now + nxt * 60_000
     st["last_session_at"] = now
     st["sessions_per_day"] = {day: st["sessions_per_day"].get(day, 0) + 1}
     st["last_positions"] = position_key(after)

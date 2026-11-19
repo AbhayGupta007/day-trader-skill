@@ -7,6 +7,8 @@ Threads:
             scanner 30 min, regime 30 min, equity 15 min)
   watcher   checks Claude's wake-up triggers every minute (pro.triggers) and runs
             a session when one fires; sessions follow the permission switch
+  strategies  every ~10 s: Claude's live strategies trade on each newly closed bar (runner.py)
+  pending   limit entries: protection on fill, expiry
 """
 
 import json
@@ -14,14 +16,14 @@ import os
 import threading
 import time
 
-from ..bot import exposure, ledger, pro, review
+from ..bot import controls, exposure, hindsight, ledger, pro, review, runner
 from ..bot.patterns import detect
 from ..bot.pro_exec import crypto_perps, execute, snapshot
 from ..bot.skills import skill, tc as load_tc
 from ..regime import regime_trim_target
 
 INTERVALS = {"prices": 60, "account": 60, "whales": 300, "news": 900, "analyst": 900, "scanner": 1800,
-             "regime": 1800, "equity": 900, "patterns": 900, "ledger": 300}
+             "regime": 1800, "equity": 900, "patterns": 900, "ledger": 300, "hindsight": 900}
 
 
 class Engine:
@@ -32,6 +34,8 @@ class Engine:
         self.data = {"status": "starting", "claude_busy": False, "last": {}}
         self.next_due = {k: 0 for k in INTERVALS}
         self.stop = threading.Event()
+        self.mode_lock = threading.Lock()
+        self.runner = runner.Runner(self.tc, lambda k, t: pro.event(self.tc, k, t))
 
     # ------------------------------------------------------------ shared state
     def put(self, key, value):
@@ -167,7 +171,19 @@ class Engine:
             self.put("patterns", out)
         elif key == "ledger":
             ledger.update(tc, on_close=lambda o: pro.event(tc, "closed", pro.ledger_line(o)))
+            # the strategies' trades too: a close whose fills were not visible yet when the runner saw the
+            # position disappear would otherwise never be scored
+            late = ledger.update(tc, folder=runner.FOLDER, on_close=lambda o: pro.event(
+                tc, "closed", f"strategy {o.get('setup_type')} trade closed: {o['symbol']} {o['side']} -> {o['how']}, "
+                              f"{o['pnl_usdt']:+.2f} USDT"))
+            if late:
+                from ..bot import decay
+                decay.check(tc, lambda k, t: pro.event(tc, k, t))
             self.put("ledger_checked", tc.now_ms())
+        elif key == "hindsight":
+            new, _ = hindsight.update(tc)
+            if new:
+                pro.event(tc, "housekeeping", f"hindsight: {len(new)} skipped ideas followed to their outcome")
         elif key == "equity":
             acct = self.get().get("account") or snapshot()
             btc = tc.price("BTCUSDT", "spot")
@@ -201,8 +217,9 @@ class Engine:
             now_naked[key] = seen.get(key, 0) + 1
             if now_naked[key] < 2:
                 continue
-            planned = [t for t in ledger.read_jsonl(os.path.join(pro.pdir(tc), "trades.jsonl"))
-                       if t["symbol"] == sym and t["market"] == market]
+            planned = sorted((t for f in ("", runner.FOLDER)
+                              for t in ledger.read_jsonl(os.path.join(pro.pdir(tc), f, "trades.jsonl"))
+                              if t["symbol"] == sym and t["market"] == market), key=lambda t: int(t["ts"]))
             stop = planned[-1].get("stop") if planned else None
             target = planned[-1].get("target") if planned else None
             from ..bot.pro_exec import check_levels
@@ -333,6 +350,32 @@ class Engine:
                 pro.event(tc, "error", f"watcher: {e}")
             self.stop.wait(60)
 
+    # ------------------------------------------------------------ Claude's own strategies
+    def strategies_loop(self):
+        """Every ~10 s: Claude's live strategies get a signal on each newly closed bar and trade within the owner's
+        limits; open strategy trades are looked after (time limits, results) even when trading is switched off."""
+        tc = self.tc
+        while not self.stop.is_set():
+            try:
+                trading = bool(pro.permission(tc).get("trading"))
+                equity = (self.get().get("account") or {}).get("equity_usdt")
+                self.put("runner", self.runner.step(equity, trading))
+            except Exception as e:  # noqa: BLE001
+                pro.event(tc, "error", f"strategy runner: {e}")
+            self.stop.wait(10)
+
+    def set_pace(self, pace):
+        tc = self.tc
+        old = controls.load(tc)["claude_pace"]
+        new = controls.set_pace(tc, pace)
+        if pace != old:
+            pro.event(tc, "permission", f"Claude's pace: {old} -> {pace}")
+            if pace == "fast":
+                st = pro.load_state(tc)
+                st["next_check_at"] = min(st.get("next_check_at", 0), tc.now_ms() + pro.FAST_MAX_NEXT * 60_000)
+                pro.save_state(tc, st)
+        return new
+
     # ------------------------------------------------------------ controls
     def emergency_stop(self):
         """Trading OFF, cancel stops/targets and close every position at market."""
@@ -358,5 +401,5 @@ class Engine:
         return done
 
     def start(self):
-        for target in (self.overview_loop, self.watcher_loop, self.pending_loop):
+        for target in (self.overview_loop, self.watcher_loop, self.pending_loop, self.strategies_loop):
             threading.Thread(target=target, daemon=True).start()

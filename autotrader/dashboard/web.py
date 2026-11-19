@@ -21,7 +21,7 @@ from .engine import Engine
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = {"/app.js", "/styles.css"}
-PAGES = {"/", "/command", "/markets", "/positions", "/brain", "/research", "/performance", "/system"}
+PAGES = {"/", "/command", "/markets", "/positions", "/brain", "/research", "/performance", "/system", "/strategies"}
 BAR_INTERVALS = {"15m", "1h", "4h", "1d"}
 SYMBOL = re.compile(r"^[A-Z0-9]{2,16}USDT$")
 

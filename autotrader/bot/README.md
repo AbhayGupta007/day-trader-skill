@@ -56,6 +56,39 @@ chat). The trader and the self-review pass it to the Claude CLI; Claude itself c
   session. Every skipped idea names a reason from a fixed list (no real level, stop inside noise, reward:risk under
   1.5, already holding the coin, conviction rules only, same bet risk full, other); an idea waiting for a better price becomes a limit
   order instead of a skip. The dashboard shows the reason on each passed idea.
+- Hindsight (`bot/hindsight.py`, from 2026-11-19): every skipped idea is followed for 24h on 5m bars (did it reach
+  the entry, then the target or the stop first; R after costs; repeats counted once; a bar touching both counts as
+  the stop), and every finished trade gets its best and worst point while open (MFE/MAE in R, and how much of the
+  way to the target it got). Both are in the scorecard Claude reads each session and in its self-review, and in the
+  dashboard's track record. Note: stops trigger on the mark price, so the last price can trade a little past a stop
+  before it fires (a worst point slightly beyond -1R is real).
+- **Claude's own strategies** (from 2026-11-20): Claude writes strategies as code (`trader/pro/strategies/NAME.py`),
+  checks and backtests them with `python -m autotrader.bot.strategies` (next-bar entries, costs, a look-ahead check,
+  the same trades at random times as a baseline, an out-of-sample part, per coin) and deploys the ones that pass the
+  owner's gate (60+ trades, +0.05R after costs, profit factor 1.15, beats 90% of random timings, positive out of
+  sample and on half the coins). Strategy code always runs in a separate restricted process
+  (`strategy_sandbox.py`: allowed imports only, no files, network or Python internals, CPU and memory limits, no
+  API keys in its environment). Live strategies trade by themselves on each new bar through the same executor
+  (`runner.py`), within the owner's limits (`controls.py`: master switch, risk per trade, open positions, live
+  strategies, leverage, daily loss stop). A strategy whose file changes stops until it is backtested and deployed
+  again. Claude sees them in every session and review, and their positions as its own; the owner can pause or
+  retire any of them on the Strategies page.
+- **Decay monitor** (`decay.py`, 2026-11-20): after every closed strategy trade, each live strategy's live results
+  are compared with its backtest (z = live minus backtest average R, in standard errors). From 10 live trades: z <= -2
+  halves its size (back to full above z -1), z <= -3 pauses it; a live drawdown of 8R pauses it at any count. A pause
+  holds until Claude backtests and deploys it again or the owner resumes it; each change is logged and wakes Claude.
+- **Lessons need evidence** (`lessons.py`, 2026-11-20): the self-review links every lesson to the trades that
+  support and contradict it (its own trades, its strategies' trades, skipped ideas followed in hindsight; unknown ids
+  are dropped). Established = 3+ for and at least twice as many for as against; disproved = 3+ against and more
+  against than for (archived). Everything else is a hypothesis, shown to Claude as an idea to test, never by itself
+  a reason to skip a trade. A session's new lesson starts as a hypothesis.
+- **Code proposals** (`proposals.py`): Claude may propose changes to the tool. It writes the new files under
+  `trader/pro/proposals/drafts/<draft>/`, submits them; the tool runs the whole test suite on a copy, and the owner
+  approves or rejects on the dashboard (applied only if the files did not change meanwhile; restart to load). The
+  safety layer (guard, executor, limit entries, Binance client, sandbox and gate, owner controls, the proposal
+  process, the dashboard API) cannot be changed this way.
+- **Pace:** normal (looks every 15-60 min) or fast (at least every 15 min, uses the Claude plan faster), on the
+  Command page.
 - **Self-review** (`review.py`): weekly with 5+ new finished trades, or at 20. Judges every trade and setup type,
   corrects its odds, rewrites the playbook and cleans the lessons. Every session reads the playbook.
 - **Usage limit:** when the Claude plan's limit is hit, sessions pause until the reset (shown in the header); data,
@@ -70,6 +103,9 @@ chat). The trader and the self-review pass it to the Claude CLI; Claude itself c
 | `python -m autotrader.bot.patterns SOL --tf 4h --history` | chart patterns, swing structure, candles, and how the pattern did on that coin |
 | `python -m autotrader.bot.setup_test SOL --tf 4h --trigger breakout:20` | a setup backtested on ~5 years after costs, vs random entries |
 | `python -m autotrader.bot.ledger --trades 20` | its finished trades and scorecard |
+| `python -m autotrader.bot.strategies list` (also template, check, backtest, deploy, retire, show) | Claude's own strategies |
+| `python -m autotrader.bot.proposals list` (also submit) | Claude's code-change proposals |
+| `TRADER_DIR=trader/pro python -m autotrader.bot.hindsight` | skipped ideas in hindsight and how far trades went (the dashboard runs it every 15 min) |
 | `python -m autotrader.bot.pro_exec positions` | the account from Binance |
 | the skills | scanner, news, analyst, whales, quotes; knowledge pages |
 

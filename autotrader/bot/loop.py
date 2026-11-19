@@ -525,7 +525,7 @@ def _tick(mode, now, exchange):
                      "return_pct": 100 * (equity / cfg["capital"] - 1)}
 
     # 12. alerts
-    if cfg["notify"] and (final["kind"] != "hold" or ctx["regime"]["flipped_today"] or (review and review["decision"] != "follow")):
+    if cfg["notify"] and (final["kind"] != "hold" or ctx["regime"]["flipped_today"]):
         try:
             skill("alerts").notify(headline(rec))
             rec["skills_used"].append("alerts")

@@ -12,9 +12,9 @@ Status (2026-11-19, branch `crypto`):
 | 2 Strategy library, patterns, knowledge base | done |
 | 3 Claude brain | done: **Claude is the trader** on Binance Demo (`autotrader/bot/pro.py`) |
 | 4 Risk guard, execution, demo loop | done; demo soak running (see "Where it stands") |
-| 5 Learning loop | mostly done: trade ledger, scorecard, calibration, self-review and playbook. Left: retraining our own models on live results |
+| 5 Learning loop | mostly done: trade ledger, scorecard, calibration, self-review and playbook; hindsight on skipped ideas and MFE/MAE per trade (2026-11-19); decay monitor for live strategies and lessons that need trade evidence (2026-11-20). Left: retraining our own models on live results (not useful yet: too few trades) |
 | 6 Validation and readiness report | not started (needs ~30+ finished demo trades; 15 so far) |
-| 7 Controlled self-improvement | partly: weekly self-review rewrites the playbook; sandboxed lab for strategy tests (the separate Claude researcher was retired 2026-11-18) |
+| 7 Controlled self-improvement | mostly: self-review rewrites the playbook; Claude writes, backtests and deploys its own strategies (sandboxed, gated); Claude proposes code changes that the owner approves (2026-11-20) |
 | 8 Staged live rollout | not started: live order path, enforced live limits, server |
 
 **What is built (all tested: 277 tests):**
@@ -56,6 +56,12 @@ Status (2026-11-19, branch `crypto`):
   - the pre-trade odds are a random-entry benchmark, not a pass/fail gate; for trades of 24h or less they are measured
     on 15m bars. The self-review may not write rules that forbid test trades.
   Conviction trades still follow the playbook in full. None of this applies to live.
+- **Claude invents, tests and runs its own strategies; proposes code changes** (owner, 2026-11-20): no fixed rule
+  bots. Claude writes strategies as code, backtests them honestly (costs, look-ahead check, random baseline, out of
+  sample) and deploys those that pass the owner's gate; they trade by themselves within the owner's limits. Claude
+  proposes changes to the tool; the owner approves them on the dashboard after the test suite ran on a copy. The
+  safety layer is off-limits. True HFT was ruled out (home PC latency, retail fees, optimistic demo fills). A fixed
+  scalper tried on the way lost -0.5R to -1.1R per trade after costs (break-even before), and was removed.
 - **Tools Claude runs itself:** charts it looks at, chart patterns with their history, setup backtests on 5 years,
   the pre-trade check (exit plan + sizing, entry state, time-machine odds, setup history, knowledge page and research
   card), its track record, scanner, news, crowding, whales, quotes, knowledge pages.

@@ -24,6 +24,7 @@
         <a href="/research" data-route="research"><span>05</span><b>Research</b><small>Strategy laboratory</small></a>
         <a href="/performance" data-route="performance"><span>06</span><b>Performance</b><small>Journal & calibration</small></a>
         <a href="/system" data-route="system"><span>07</span><b>System</b><small>Health & safety</small></a>
+        <a href="/strategies" data-route="strategies"><span>08</span><b>Strategies</b><small>Claude's own systems</small></a>
       </nav>
       <div class="side-foot">
         <div class="connection"><span class="signal-dot" id="connection-dot"></span><div><b id="connection-label">Connecting</b><small id="data-age">Awaiting telemetry</small></div></div>
@@ -52,6 +53,10 @@
 
       <section class="page active" data-page="command">
         <div class="hero-grid">
+          <article class="panel span-12 mode-panel">
+            <div class="panel-head"><div><span class="eyebrow">CLAUDE TRADES FOR YOU</span><h2>Trader controls</h2></div><span class="mode-note" id="mode-note"></span></div>
+            <div class="mode-cards" id="mode-cards"></div>
+          </article>
           <article class="panel chart-panel span-8">
             <div class="panel-head">
               <div><span class="eyebrow">PRIMARY MARKET</span><h2 id="hero-symbol">BTC / USDT</h2></div>
@@ -142,6 +147,15 @@
           <article class="panel span-4"><div class="panel-head"><div><span class="eyebrow">TRACK RECORD</span><h2>Scorecard</h2></div></div><div id="scorecard"></div></article>
           <article class="panel span-12"><div class="panel-head"><div><span class="eyebrow">TRADE JOURNAL</span><h2>Completed trades</h2></div></div><div class="table-wrap" id="trade-journal"></div></article>
           <article class="panel span-12"><div class="panel-head"><div><span class="eyebrow">SELF REVIEW</span><h2>Current playbook</h2></div><button class="secondary-action compact" id="performance-review">Run review</button></div><div class="playbook" id="playbook"></div></article>
+        </div>
+      </section>
+
+      <section class="page" data-page="strategies">
+        <div class="page-grid">
+          <article class="panel span-12"><div class="panel-head"><div><span class="eyebrow">WRITTEN, TESTED AND DEPLOYED BY CLAUDE</span><h2>Claude's strategies</h2></div><span class="tag" id="runner-status">—</span></div><div id="runner-panel"></div><div id="strategy-list"></div></article>
+          <article class="panel span-12"><div class="panel-head"><div><span class="eyebrow">CLAUDE PROPOSES · YOU DECIDE</span><h2>Code change proposals</h2></div><span class="counter" id="proposal-count">0</span></div><div id="proposal-list"></div></article>
+          <article class="panel span-6"><div class="panel-head"><div><span class="eyebrow">YOUR LIMITS · CLAUDE CANNOT CHANGE THEM</span><h2>Strategy limits</h2></div></div><div id="strategy-limits"></div></article>
+          <article class="panel span-6"><div class="panel-head"><div><span class="eyebrow">LIVE RECORD</span><h2>Strategy trades</h2></div></div><div id="strategy-trades"></div></article>
         </div>
       </section>
 
