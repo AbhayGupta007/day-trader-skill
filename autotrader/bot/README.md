@@ -73,6 +73,15 @@ chat). The trader and the self-review pass it to the Claude CLI; Claude itself c
   strategies, leverage, daily loss stop). A strategy whose file changes stops until it is backtested and deployed
   again. Claude sees them in every session and review, and their positions as its own; the owner can pause or
   retire any of them on the Strategies page.
+- **Hidden holdout** (2026-11-20): Claude's backtests never include the most recent 20% of each coin's history. At
+  deployment the strategy is tested on it; Claude learns only pass/fail (numbers in `strategies/holdout/`, which it
+  cannot read; the owner sees them on the Strategies page). At most 3 checks per strategy; code that failed can
+  never be checked again under any name.
+- **The locked guard covers everything** (2026-11-20, sealed by the owner): `check_pro` enforces every number in the
+  `pro_trader` profile on Claude's trades AND its strategies' trades: leverage, total position size (margin x
+  leverage), loss at the stop, open exposure (perp positions, spot holdings and resting entries), today's loss.
+  All limits are still null (off) on demo; they become the live limits. One execution lock serializes every order;
+  the emergency stop halts new risk until trading is switched on again.
 - **Decay monitor** (`decay.py`, 2026-11-20): after every closed strategy trade, each live strategy's live results
   are compared with its backtest (z = live minus backtest average R, in standard errors). From 10 live trades: z <= -2
   halves its size (back to full above z -1), z <= -3 pauses it; a live drawdown of 8R pauses it at any count. A pause

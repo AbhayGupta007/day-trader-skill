@@ -80,14 +80,34 @@ function confirmAction(title, copy, label, action, danger = true) {
   $("modal-confirm").textContent = label;
   $("modal-confirm").className = danger ? "danger-action" : "primary-action";
   modalAction = action;
+  returnFocus = document.activeElement;
   $("modal-backdrop").classList.add("open");
   $("confirm-modal").classList.add("open");
+  setTimeout(() => $("modal-cancel").focus(), 0);      // the safe choice gets the focus
 }
+let returnFocus = null;
 function closeModal() {
   $("modal-backdrop").classList.remove("open");
   $("confirm-modal").classList.remove("open");
   modalAction = null;
+  if (returnFocus) { returnFocus.focus?.(); returnFocus = null; }
 }
+const focusables = root => [...root.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(el => !el.disabled && el.offsetParent !== null);
+document.addEventListener("keydown", event => {
+  const modalOpen = $("confirm-modal").classList.contains("open");
+  const drawerOpen = $("control-drawer").classList.contains("open");
+  if (event.key === "Escape") {
+    if (modalOpen) { event.preventDefault(); closeModal(); }
+    else if (drawerOpen) { event.preventDefault(); closeDrawer(); }
+    return;
+  }
+  if (event.key !== "Tab" || !(modalOpen || drawerOpen)) return;
+  const items = focusables(modalOpen ? $("confirm-modal") : $("control-drawer"));
+  if (!items.length) return;
+  const first = items[0], last = items[items.length - 1];
+  if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+  else if (!event.shiftKey && (document.activeElement === last || !items.includes(document.activeElement))) { event.preventDefault(); first.focus(); }
+});
 $("modal-cancel").onclick = closeModal;
 $("modal-backdrop").onclick = closeModal;
 $("modal-confirm").onclick = async () => {
@@ -96,15 +116,19 @@ $("modal-confirm").onclick = async () => {
   if (action) await action();
 };
 
+let drawerReturn = null;
 function openDrawer() {
+  drawerReturn = document.activeElement;
   $("control-drawer").classList.add("open");
   $("drawer-backdrop").classList.add("open");
   $("control-drawer").setAttribute("aria-hidden", "false");
+  setTimeout(() => $("drawer-close").focus(), 0);
 }
 function closeDrawer() {
   $("control-drawer").classList.remove("open");
   $("drawer-backdrop").classList.remove("open");
   $("control-drawer").setAttribute("aria-hidden", "true");
+  if (drawerReturn) { drawerReturn.focus?.(); drawerReturn = null; }
 }
 $("control-button").onclick = openDrawer;
 $("drawer-close").onclick = closeDrawer;
@@ -231,7 +255,7 @@ class InteractiveCandles {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "chart data failed");
       if (this.key !== key) return;
-      this.bars = data.bars || []; this.levels = data.levels || []; this.loadedAt = Date.now();
+      this.bars = data.bars || []; this.levels = data.levels || []; this.loadedAt = Date.now(); this.failedAt = 0;
       if (!same) { this.offset = -RIGHT_PAD; this.visible = Math.min(this.bars.length + RIGHT_PAD, interval === "15m" ? 120 : interval === "1d" ? 80 : 100); }
       else this.offset = clamp(this.offset, -MAX_RIGHT, this.maxOffset());   // keep the view the user dragged to
       this.emptyNode.classList.toggle("hidden", !!this.bars.length);
@@ -239,6 +263,7 @@ class InteractiveCandles {
       this.draw();
     } catch (error) {
       if (!same) { this.emptyNode.classList.remove("hidden"); this.emptyNode.textContent = error.message; this.bars=[]; this.draw(); }
+      else { this.failedAt = Date.now(); this.draw(); }      // keep the old candles, but say they are stale
     } finally { this.loading = false; }
   }
   maxOffset() { return Math.max(0, this.bars.length - this.visible); }
@@ -273,16 +298,17 @@ class InteractiveCandles {
     const left=8,right=67,top=10,volumeH=55,bottom=21,priceBottom=h-bottom-volumeH,gap=(w-left-right)/slots;
     const lows=bars.map(b=>b.l),highs=bars.map(b=>b.h); const keep=this.levels.filter(l=>["entry","stop","target"].includes(l.kind)).map(l=>Number(l.price)).filter(Number.isFinite);let lo=Math.min(...lows,...keep),hi=Math.max(...highs,...keep); const pad=(hi-lo)*.08||hi*.005;lo-=pad;hi+=pad;
     const x=i=>left+(i+.5)*gap, y=v=>top+(hi-v)/(hi-lo)*(priceBottom-top), vy=v=>h-bottom-v/Math.max(...bars.map(b=>b.v),1)*volumeH;
-    ctx.font="9px DM Mono";ctx.textAlign="right";ctx.textBaseline="middle";
+    ctx.font="11px DM Mono";ctx.textAlign="right";ctx.textBaseline="middle";
     for(let i=0;i<6;i++){const py=top+i*(priceBottom-top)/5,pv=hi-i*(hi-lo)/5;ctx.strokeStyle="rgba(151,167,206,.10)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,py);ctx.lineTo(w-right,py);ctx.stroke();ctx.fillStyle="#7f8ba3";ctx.fillText(formatAxis(pv),w-5,py);}
     for(let i=0;i<bars.length;i++){const b=bars[i],color=b.c>=b.o?"#45e6a8":"#ff607d",cx=x(i),body=Math.max(1,Math.min(8,gap*.66));ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(cx,y(b.h));ctx.lineTo(cx,y(b.l));ctx.stroke();ctx.fillStyle=color;ctx.fillRect(cx-body/2,Math.min(y(b.o),y(b.c)),body,Math.max(1,Math.abs(y(b.o)-y(b.c))));ctx.globalAlpha=.22;ctx.fillRect(cx-body/2,vy(b.v),body,h-bottom-vy(b.v));ctx.globalAlpha=1;}
     ctx.save();ctx.beginPath();ctx.rect(left,top,w-right-left,priceBottom-top);ctx.clip();
     const closes=this.bars.map(b=>b.c); [[20,"#62e1ff"],[50,"#8c7dff"],[200,"#7f8ba3"]].forEach(([n,color])=>{const values=this.ema(closes,n).slice(start,start+bars.length);ctx.strokeStyle=color;ctx.lineWidth=n===20?1.4:1;ctx.beginPath();values.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.stroke();});
     const usedLabelY=[];
-    for(const level of this.levels){if(level.price==null||level.price<lo||level.price>hi)continue;const colors={stop:"#ff607d",target:"#45e6a8",entry:"#8c7dff",liquidation:"#ffc65a"},color=colors[level.kind]||"#62e1ff",py=y(level.price);ctx.setLineDash([5,4]);ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(left,py);ctx.lineTo(w-right,py);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=color;ctx.textAlign="left";let ly=py-7;while(usedLabelY.some(u=>Math.abs(u-ly)<11))ly+=12;usedLabelY.push(ly);ctx.fillText(`${level.label} ${formatAxis(level.price)}`,left+4,ly);ctx.textAlign="right";}
+    for(const level of this.levels){if(level.price==null)continue;const out=level.price<lo||level.price>hi;const colors={stop:"#ff607d",target:"#45e6a8",entry:"#8c7dff",liquidation:"#ffc65a"},color=colors[level.kind]||"#62e1ff",py=out?(level.price>hi?top+9:priceBottom-9):y(level.price);if(!out){ctx.setLineDash([5,4]);ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(left,py);ctx.lineTo(w-right,py);ctx.stroke();ctx.setLineDash([]);}ctx.fillStyle=color;ctx.textAlign="left";let ly=py-7;while(usedLabelY.some(u=>Math.abs(u-ly)<11))ly+=12;usedLabelY.push(ly);ctx.fillText(`${out?(level.price>hi?"↑ ":"↓ "):""}${level.label} ${formatAxis(level.price)}${out?" (off chart)":""}`,left+4,ly);ctx.textAlign="right";}
     ctx.restore();
     const lastBar=this.bars[this.bars.length-1];
     if(lastBar&&lastBar.c>=lo&&lastBar.c<=hi){const py=y(lastBar.c),col=lastBar.c>=lastBar.o?"#45e6a8":"#ff607d";ctx.setLineDash([2,3]);ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(left,py);ctx.lineTo(w-right,py);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=col;ctx.fillRect(w-right+1,py-8,right-2,16);ctx.fillStyle="#07090d";ctx.textAlign="right";ctx.textBaseline="middle";ctx.fillText(formatAxis(lastBar.c),w-5,py);}
+    if(this.failedAt||Date.now()-this.loadedAt>60000){ctx.fillStyle="#ffc65a";ctx.textAlign="left";ctx.textBaseline="top";ctx.font="600 11px DM Mono";ctx.fillText(`STALE · last update ${new Date(this.loadedAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}`,left+4,top+2);ctx.font="11px DM Mono";}
     const labelEvery=Math.max(1,Math.ceil(bars.length/6));ctx.fillStyle="#7f8ba3";ctx.textAlign="center";ctx.textBaseline="bottom";for(let i=0;i<bars.length;i+=labelEvery){const dt=new Date(bars[i].t);ctx.fillText(["4h","1d"].includes(selectedTimeframe)?dt.toLocaleDateString([],{month:"short",day:"numeric"}):dt.toLocaleString([],{day:"numeric",hour:"2-digit",minute:"2-digit"}),x(i),h-2);}
     if(this.crosshair){const ix=clamp(Math.floor((this.crosshair.x-left)/gap),0,bars.length-1),b=bars[ix],cx=x(ix),cy=clamp(this.crosshair.y,top,priceBottom);ctx.setLineDash([3,3]);ctx.strokeStyle="rgba(238,244,255,.35)";ctx.beginPath();ctx.moveTo(cx,top);ctx.lineTo(cx,h-bottom);ctx.moveTo(left,cy);ctx.lineTo(w-right,cy);ctx.stroke();ctx.setLineDash([]);this.tooltip.classList.remove("hidden");this.tooltip.innerHTML=`<b>${new Date(b.t).toLocaleString()}</b> O ${formatAxis(b.o)} &nbsp; H <span class="up">${formatAxis(b.h)}</span> &nbsp; L <span class="down">${formatAxis(b.l)}</span> &nbsp; C ${formatAxis(b.c)} &nbsp; V ${num(b.v,0)}`;}
   }
@@ -452,8 +478,8 @@ function positionCard(d, p) {
   const orders = positionStops(d, p.symbol);
   const stop = orders.find(o => String(o.type).includes("STOP") && !String(o.type).includes("TAKE"));
   const target = orders.find(o => String(o.type).includes("TAKE"));
-  const points = [[stop?.trigger, "stop", "--down"], [p.entry, "entry", "--violet"], [p.mark, "mark", "--cyan"], [target?.trigger, "target", "--up"]]
-    .filter(([v]) => v != null && Number.isFinite(Number(v)));
+  const points = [[p.liquidation, "liquidation", "--amber"], [stop?.trigger, "stop", "--down"], [p.entry, "entry", "--violet"], [p.mark, "mark", "--cyan"], [target?.trigger, "target", "--up"]]
+    .filter(([v]) => v != null && Number.isFinite(Number(v)) && Number(v) > 0);
   const values = points.map(([v]) => Number(v));
   const low = Math.min(...values), high = Math.max(...values), at = v => clamp(100 * (Number(v) - low) / Math.max(high-low,.00001), 3, 97);
   const missing = [!stop && "no stop", !target && "no target"].filter(Boolean).join(" · ");
@@ -533,21 +559,27 @@ function skippedTable(groups) {
 }
 
 function renderSystem(d) {
-  const accountOk = !!d.account && !d.account_error;
-  const protectedOk = !(d.unprotected || []).length;
+  const accountOk = !!d.account && !d.account_error && !(d.account.errors || []).length;
+  const accountFresh = !!d.last?.account && (d.now || Date.now()) - d.last.account < 180000;   // read in the last 3 min
+  const verified = accountOk && accountFresh;          // protection is only "verified" on a fresh, complete read
+  const warnings = d.unprotected || [];
+  const protectedOk = verified && !warnings.length;
+  const protectionText = !verified ? "NOT VERIFIED: account not read" : warnings.length ? `${warnings.length} warning(s)` : "All protected";
   const paused = d.claude?.paused_until > Date.now();
   const items = [
     ["Binance API", accountOk ? "Connected" : "Degraded", accountOk ? "ok" : "bad", "B"],
     ["Market data", d.prices?.length ? `${d.prices.length} markets live` : "Waiting", d.prices?.length ? "ok" : "warn", "M"],
     ["Claude runtime", paused ? "Usage paused" : d.claude_busy ? "Active session" : "Available", paused ? "warn" : "ok", "A"],
-    ["Position protection", protectedOk ? "All protected" : `${d.unprotected.length} warning(s)`, protectedOk ? "ok" : "bad", "S"],
+    ["Position protection", protectionText, protectedOk ? "ok" : "bad", "S"],
     ["Dashboard engine", d.status === "running" ? "Running" : "Starting", d.status === "running" ? "ok" : "warn", "E"],
     (() => { const age = d.last?.prices && d.now ? Math.max(0, Math.round((d.now - d.last.prices) / 1000)) : null;
              return ["Price data", age == null ? "Waiting" : `updated ${age}s ago`, age == null || age > 120 ? "warn" : "ok", "T"]; })()
   ];
   $("health-grid").innerHTML = items.map(([name,status,kind,icon]) => `<div class="health-item ${kind === "ok" ? "" : kind}"><span class="health-icon">${icon}</span><div><b>${name}</b><small>${status}</small></div></div>`).join("");
-  $("safety-title").textContent = protectedOk ? "Protection verified" : "Protection warning";
-  $("safety-copy").textContent = protectedOk ? "Every visible position has exchange-side protection." : d.unprotected.join(" · ");
+  $("safety-title").textContent = protectedOk ? "Protection verified" : verified ? "Protection warning" : "Protection not verified";
+  $("safety-copy").textContent = protectedOk ? "Every position has its stop on Binance (checked on the latest account read)."
+    : verified ? warnings.join(" · ")
+    : `The Binance account could not be read ${d.last?.account ? "since " + ago(d.last.account) : "yet"}${d.account_error ? ` (${d.account_error})` : ""}: protection cannot be confirmed right now. Stops already on Binance still work.`;
   $("system-events").innerHTML = eventRows(d.events || [], 80);
   renderPermissionControls(d);
   const missing = d.live_missing || [];
@@ -627,10 +659,12 @@ function strategyCard(x) {
   const isLive = String(x.status).startsWith("live");
   const gate = !x.backtest ? `<span class="muted">not backtested yet</span>` : bt.passes ? `<span class="gate-ok">passes the gate</span>${bt.current ? "" : " <span class='gate-no'>(file changed since)</span>"}` : `<span class="gate-no">fails the gate: ${esc((bt.gate_failures || []).join("; "))}</span>`;
   const btLine = x.backtest ? `Backtest ${time(bt.ts)}: ${t.trades || 0} trades, ${signed(t.avg_r, "R")} avg after costs (${signed(t.gross_avg_r, "R")} before), win ${t.win_pct ?? "—"}%, profit factor ${t.profit_factor ?? "—"}, beats ${t.beats_random_pct ?? "—"}% of random timings, out of sample ${oos.trades || 0} trades ${signed(oos.avg_r, "R")}, positive on ${t.coins_positive ?? 0}/${t.coins ?? 0} coins. Backtests run so far: ${x.backtests_run || 0}${(x.backtests_run || 0) > 10 ? " (many attempts: a pass may be luck)" : ""}.` : "";
+  const ho = x.holdout || {}, hl = x.holdout_last;
+  const holdoutLine = `<br>Hidden holdout (latest 20%, never shown to Claude): ${hl ? `${hl.passed ? '<b class="gate-ok">passed</b>' : '<b class="gate-no">failed</b>'} on ${time(hl.ts)}${hl.total ? ` · ${hl.total.trades || 0} trades, ${signed(hl.total.avg_r, "R")} avg, profit factor ${hl.total.profit_factor ?? "—"}` : ""}${hl.error ? ` · ${esc(hl.error)}` : ""}` : "not tested yet"} · checks used ${ho.checks || 0}/${ho.max || 3}`;
   const h = x.health;
   const healthLine = h ? `<br>Decay monitor: <b class="${h.state === "paused" ? "gate-no" : h.state === "reduced" ? "gate-no" : "gate-ok"}">${esc(h.state.toUpperCase())}</b> · ${esc(h.reason || "")}${h.size_factor != null && h.size_factor < 1 && h.size_factor > 0 ? " · trading at half size" : ""}` : "";
   const actions = isLive ? `<button class="secondary-action compact" data-strat="${esc(x.name)}" data-act="${x.owner_paused || h?.state === "paused" ? "resume" : "pause"}">${x.owner_paused || h?.state === "paused" ? "Resume" : "Pause"}</button><button class="secondary-action compact" data-strat="${esc(x.name)}" data-act="retire">Retire</button>` : "";
-  return `<div class="strategy-card"><header><div><h3>${esc(x.name)} <span class="tag">${esc(x.owner_paused ? "PAUSED BY YOU" : String(x.status).toUpperCase())}</span></h3><div class="meta">${esc(x.description || "")}<br>${esc(x.timeframe || "")} · ${esc((x.coins || []).map(base).join(", "))}${x.risk_pct ? ` · ${x.risk_pct}% risk per trade` : ""}${x.deploy_why ? `<br>Why deployed: ${esc(x.deploy_why)}` : ""}${x.retire_why ? `<br>Why retired: ${esc(x.retire_why)}` : ""}${x.last_error ? `<br><span class="gate-no">Last error: ${esc(x.last_error)}</span>` : ""}</div></div><div class="card-actions">${actions}</div></header><div class="meta">${btLine} ${gate}${lv.trades ? `<br>Live: ${lv.trades} trades, win ${lv.win_rate_pct}%, ${signed(lv.avg_r, "R")} avg, ${signed(lv.pnl_usdt, " USDT")}` : ""}${healthLine}</div>${x.code ? `<details><summary>Show the code</summary><div class="code-view">${esc(x.code)}</div></details>` : ""}</div>`;
+  return `<div class="strategy-card"><header><div><h3>${esc(x.name)} <span class="tag">${esc(x.owner_paused ? "PAUSED BY YOU" : String(x.status).toUpperCase())}</span></h3><div class="meta">${esc(x.description || "")}<br>${esc(x.timeframe || "")} · ${esc((x.coins || []).map(base).join(", "))}${x.risk_pct ? ` · ${x.risk_pct}% risk per trade` : ""}${x.deploy_why ? `<br>Why deployed: ${esc(x.deploy_why)}` : ""}${x.retire_why ? `<br>Why retired: ${esc(x.retire_why)}` : ""}${x.last_error ? `<br><span class="gate-no">Last error: ${esc(x.last_error)}</span>` : ""}</div></div><div class="card-actions">${actions}</div></header><div class="meta">${btLine} ${gate}${lv.trades ? `<br>Live: ${lv.trades} trades, win ${lv.win_rate_pct}%, ${signed(lv.avg_r, "R")} avg, ${signed(lv.pnl_usdt, " USDT")}` : ""}${holdoutLine}${healthLine}</div>${x.code ? `<details><summary>Show the code</summary><div class="code-view">${esc(x.code)}</div></details>` : ""}</div>`;
 }
 
 function diffHtml(diff) {

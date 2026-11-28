@@ -27,6 +27,7 @@ from ..bot import controls, ledger, pending, pro, proposals, review, runner, str
 from ..bot.skills import ROOT, tc as load_tc
 
 TOKEN = secrets.token_hex(16)
+MAX_BODY = 64_000
 
 
 def read_jsonl(path, n):
@@ -130,8 +131,18 @@ def make_handler(engine):
         def do_POST(self):
             if not self._local() or self.headers.get("X-Token") != TOKEN:
                 return self._send(403, {"error": "bad token"})
-            n = int(self.headers.get("Content-Length") or 0)
-            body = json.loads(self.rfile.read(n) or b"{}")
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                return self._send(400, {"error": "bad Content-Length"})
+            if n < 0 or n > MAX_BODY:
+                return self._send(413, {"error": f"request body over {MAX_BODY} bytes"})
+            try:
+                body = json.loads(self.rfile.read(n) or b"{}")
+            except (ValueError, UnicodeDecodeError):
+                return self._send(400, {"error": "the body is not valid JSON"})
+            if not isinstance(body, dict):
+                return self._send(400, {"error": "the body must be a JSON object"})
             path = self.path.split("?")[0]
             if path == "/api/permission":
                 account = body.get("account", pro.permission(tc)["account"])
@@ -203,13 +214,22 @@ def strategies_view(tc):
     st = runner.load_state(tc)
     day = tc.utc_day(tc.now_ms())
     outs = ledger.read_outcomes(tc, runner.FOLDER)
-    return {"list": strategies.view(tc), "open": list(st.get("open", {}).values()),
+    hold = tc.read_json(strategies._holdout_file(tc), None) or {}
+    rows = strategies.view(tc)
+    for r in rows:                                    # the owner sees the hidden holdout numbers; Claude never does
+        last = (hold.get(r["name"]) or [None])[-1]
+        r["holdout_last"] = {"ts": last["ts"], "passed": last["passed"],
+                             "total": (last.get("result") or {}).get("total"),
+                             "failures": (last.get("result") or {}).get("failures"),
+                             "error": (last.get("result") or {}).get("error")} if last else None
+    return {"list": rows, "open": list(st.get("open", {}).values()),
             "stopped_today": st.get("stopped_day") == day,
             "today_usdt": round(sum(o["pnl_usdt"] for o in outs if tc.utc_day(o["closed"]) == day), 2),
             "scorecard": ledger.load_scorecard(tc, runner.FOLDER),
             "recent": [{k: o.get(k) for k in ("symbol", "side", "setup_type", "how", "r", "pnl_usdt", "hours", "closed")}
                        for o in outs[-15:]][::-1],
-            "gate": strategies.GATE, "bounds": {k: list(v) for k, v in controls.BOUNDS.items()}}
+            "gate": strategies.GATE, "holdout_gate": strategies.HOLDOUT_GATE, "holdout_share": strategies.HOLDOUT_SHARE,
+            "bounds": {k: list(v) for k, v in controls.BOUNDS.items()}}
 
 
 def tool_usage(sessions):

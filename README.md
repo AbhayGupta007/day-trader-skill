@@ -13,7 +13,10 @@ Free, MIT. Market data is Binance's public API: no key needed to scan,
 analyse or simulate. Only the order executor needs keys, and it uses the
 **Binance Demo Trading** account by default.
 
-No trade goes through until you say yes.
+With the manual skills, no trade goes through until you say yes. The autonomous desk
+(`python -m autotrader.dashboard`) is different: once you switch trading ON there, Claude and
+the strategies it deploys trade the demo account by themselves within your limits, until you
+switch it off or press the emergency stop.
 
 ## Install
 
@@ -125,7 +128,7 @@ leaderboard that compares every strategy with random entries. The trading desk
 arithmetic. It cannot see the future. Most people who day trade lose money,
 and leverage makes losses faster. Decide for yourself.
 
-**No trade goes through until you say yes.** Only `/trader-broker` can send an
+**In the manual skills, no trade goes through until you say yes.** Only `/trader-broker` can send an
 order, and only after `/trader-risk` passed that exact order today, you typed
 yes for it, and you allowed the command in Claude Code's permission prompt.
 Never add the broker's `place` or `flatten` commands to an allow list.

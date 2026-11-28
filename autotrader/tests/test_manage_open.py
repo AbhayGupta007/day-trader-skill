@@ -35,7 +35,7 @@ def _session(tmp_path, monkeypatch, perm):
                                                  "mark": 1950}], "stops_and_targets": []},
             "errors": [], "equity_usdt": 10_000}
     monkeypatch.setattr(pro, "snapshot", lambda: snap)
-    monkeypatch.setattr(tc, "price", lambda s, m="spot": 1950.0)
+    monkeypatch.setattr(tc, "price", lambda s, m="spot": 80.0 if s.startswith("SOL") else 1950.0)
     monkeypatch.setattr(tc, "load_config", lambda path=None: {"mode": "demo"})
     monkeypatch.setattr(ledger, "update", lambda tc=None, on_close=None: [])
     done = []

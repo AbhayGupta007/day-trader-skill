@@ -62,6 +62,12 @@ Status (2026-11-19, branch `crypto`):
   proposes changes to the tool; the owner approves them on the dashboard after the test suite ran on a copy. The
   safety layer is off-limits. True HFT was ruled out (home PC latency, retail fees, optimistic demo fills). A fixed
   scalper tried on the way lost -0.5R to -1.1R per trade after costs (break-even before), and was removed.
+- **External audit fixes** (2026-11-20): one execution lock for every order and an emergency halt; the locked guard
+  now enforces all its pro_trader limits on Claude and its strategies (still null on demo); a hidden holdout that
+  Claude's strategy backtests never see; protection shown as verified only after a fresh account read; outside text
+  marked untrusted for Claude; the manual broker closes a position whose stop failed; fill pagination; request
+  limits. Known limit: the strategy sandbox is hardening, not OS-level isolation (fine for demo, not for unattended
+  live).
 - **Tools Claude runs itself:** charts it looks at, chart patterns with their history, setup backtests on 5 years,
   the pre-trade check (exit plan + sizing, entry state, time-machine odds, setup history, knowledge page and research
   card), its track record, scanner, news, crowding, whales, quotes, knowledge pages.

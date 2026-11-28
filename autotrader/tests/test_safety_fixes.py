@@ -136,6 +136,15 @@ def test_modify_stop_only_keeps_the_old_target(fake):
     assert not any(a["closePosition"] for a in fu.algos)                 # both now the same (reduce-only) kind
 
 
+def test_modify_without_a_stop_never_removes_the_current_stop(fake):
+    """The third audit: a target-only modify used to cancel every old order, the stop included."""
+    fu = fake(FakeFutures(held=1.0))
+    before = sorted(a["triggerPrice"] for a in fu.algos)
+    r = pro_exec.execute({"type": "modify", "symbol": "SOLUSDT", "market": "perp", "stop": None, "target": 125})
+    assert not r["ok"] and "must include the stop" in r["why"]
+    assert sorted(a["triggerPrice"] for a in fu.algos) == before                 # nothing changed on Binance
+
+
 def test_open_clears_leftover_orders_first(fake):
     fu = fake(FakeFutures())
     fu.algos = [{"algoId": 7, "orderType": "TAKE_PROFIT_MARKET", "triggerPrice": "120", "closePosition": False}]

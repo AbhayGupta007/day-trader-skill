@@ -109,17 +109,39 @@ def match(trade, fills, funding=0.0, price_of=None):
 
 # ---------------------------------------------------------------- fetching from Binance
 
-def _fills_perp(fu, sym, start, now):
-    out, cur = [], start
+PAGE = 1000
+
+
+def _paged(fetch, start, now, window):
+    """Every trade between start and now. Binance returns at most PAGE rows per request and limits the time window
+    (7 days on futures, 24 h on spot): a full page continues from its last trade's time inside the same window, and
+    duplicates are dropped by trade id."""
+    out, seen, cur = [], set(), start
     while cur < now:
-        rows = fu.call("GET", "/fapi/v1/userTrades", {"symbol": sym, "startTime": cur,
-                                                       "endTime": min(cur + WEEK_MS - 1, now), "limit": 1000})
+        end = min(cur + window - 1, now)
+        rows = fetch(cur, end)
         for r in rows:
-            com = float(r["commission"])
-            out.append({"time": r["time"], "side": r["side"], "price": float(r["price"]), "qty": float(r["qty"]),
-                        "commission": com if r["commissionAsset"] in ("USDT", "USDC") else 0.0,
-                        "realized": float(r["realizedPnl"])})
-        cur += WEEK_MS
+            if r.get("id") is None or r["id"] not in seen:
+                seen.add(r.get("id"))
+                out.append(r)
+        if len(rows) >= PAGE:
+            last = max(int(r["time"]) for r in rows)
+            cur = last if last > cur else cur + 1
+            continue
+        cur = end + 1
+    return out
+
+
+def _fills_perp(fu, sym, start, now):
+    out = []
+    rows_all = _paged(lambda a, b: fu.call("GET", "/fapi/v1/userTrades",
+                                           {"symbol": sym, "startTime": a, "endTime": b, "limit": PAGE}),
+                      start, now, WEEK_MS)
+    for r in rows_all:
+        com = float(r["commission"])
+        out.append({"time": r["time"], "side": r["side"], "price": float(r["price"]), "qty": float(r["qty"]),
+                    "commission": com if r["commissionAsset"] in ("USDT", "USDC") else 0.0,
+                    "realized": float(r["realizedPnl"])})
     return out
 
 
@@ -130,24 +152,23 @@ def _funding_perp(fu, sym, start, end):
 
 
 def _fills_spot(sp, tc, sym, start, now):
-    out, cur = [], start
-    while cur < now:
-        rows = sp.call("GET", "/api/v3/myTrades", {"symbol": sym, "startTime": cur,
-                                                    "endTime": min(cur + 86_400_000 - 1, now), "limit": 1000})
-        for r in rows:
-            p, com, asset = float(r["price"]), float(r["commission"]), r["commissionAsset"]
-            if asset in ("USDT", "USDC", "FDUSD"):
-                com_usdt = com
-            elif sym.startswith(asset):
-                com_usdt = com * p
-            else:
-                try:
-                    com_usdt = com * tc.price(asset + "USDT", "spot")
-                except Exception:  # noqa: BLE001
-                    com_usdt = 0.0
-            out.append({"time": r["time"], "side": "BUY" if r["isBuyer"] else "SELL", "price": p, "qty": float(r["qty"]),
-                        "commission": com_usdt, "realized": None})
-        cur += 86_400_000                                # spot myTrades allows at most 24h per request
+    out = []
+    rows_all = _paged(lambda a, b: sp.call("GET", "/api/v3/myTrades",
+                                           {"symbol": sym, "startTime": a, "endTime": b, "limit": PAGE}),
+                      start, now, 86_400_000)
+    for r in rows_all:
+        p, com, asset = float(r["price"]), float(r["commission"]), r["commissionAsset"]
+        if asset in ("USDT", "USDC", "FDUSD"):
+            com_usdt = com
+        elif sym.startswith(asset):
+            com_usdt = com * p
+        else:
+            try:
+                com_usdt = com * tc.price(asset + "USDT", "spot")
+            except Exception:  # noqa: BLE001
+                com_usdt = 0.0
+        out.append({"time": r["time"], "side": "BUY" if r["isBuyer"] else "SELL", "price": p, "qty": float(r["qty"]),
+                    "commission": com_usdt, "realized": None})
     return out
 
 

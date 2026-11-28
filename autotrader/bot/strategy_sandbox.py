@@ -249,9 +249,12 @@ def simulate(d, i, side, stop_d, tgt_d, hold):
     return ((c[j] - e) if side == "long" else (e - c[j])) / stop_d, j, costs
 
 
-def backtest_coin(d, meta, prepare, signal):
+def backtest_coin(d, meta, prepare, signal, count_from=None):
+    """count_from: trade only from this bar time on (the bars before it are history to warm the indicators up)."""
     n = len(d["c"])
     start = max(meta["LOOKBACK"], 30)
+    if count_from is not None:
+        start = max(start, next((k for k in range(n) if d["t"][k] >= count_from), n))
     if n < start + 50:
         return {"trades": [], "error": f"only {n} bars"}
     x = prepare(d)
@@ -320,7 +323,7 @@ def backtest(meta, prepare, signal, raw):
     datasets = {sym: arrays(v) for sym, v in raw["coins"].items()}
     per, allr, by_coin, oos = {}, [], {}, []
     for sym, d in datasets.items():
-        res = backtest_coin(d, meta, prepare, signal)
+        res = backtest_coin(d, meta, prepare, signal, raw.get("count_from"))
         tr = res["trades"]
         by_coin[sym] = tr
         per[sym] = {**stats([t["r"] for t in tr]), "bars": len(d["c"]), "window_mismatch": res.get("window_mismatch"),

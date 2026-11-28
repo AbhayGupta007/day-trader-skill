@@ -15,12 +15,32 @@ STOP_MARKET / TAKE_PROFIT_MARKET algo orders, closePosition, mark price).
 
 import json
 import sys
+import threading
 import time
 
 from .skills import skill, tc as load_tc
 
 _FILTERS = {}
 _CRYPTO = {"at": 0, "set": set()}
+
+# One execution boundary for every money-moving action in this process (Claude's sessions, the strategy runner,
+# limit-entry protection, the stop watchdog, the emergency stop). The emergency stop holds it while it halts new
+# risk and flattens, so an order already on its way cannot slip in after it.
+EXEC_LOCK = threading.RLock()
+_HALT = threading.Event()
+
+
+def halt_new_risk():
+    """No new positions (market or limit) until resume_new_risk(); closes and stop changes still work."""
+    _HALT.set()
+
+
+def resume_new_risk():
+    _HALT.clear()
+
+
+def halted():
+    return _HALT.is_set()
 
 
 def crypto_perps():
@@ -238,6 +258,8 @@ def _place_spot_protection(sp, sym, qty_txt, stop, target, f):
 
 # ---------------------------------------------------------------- checks before ordering
 
+NEED_STOP = ("a modify must include the stop (it replaces the current protection): repeat the current stop to keep "
+             "it while changing only the target (nothing changed)")
 MAINT = 0.005      # approximate maintenance margin rate used to estimate the liquidation distance
 
 
@@ -283,7 +305,15 @@ def _note_close(tc, sym, market, by):
 
 
 def execute(action):
-    """Carry out one action. Returns a dict describing what happened (never raises)."""
+    """Carry out one action. Returns a dict describing what happened (never raises).
+    Serialized with every other money-moving action; new positions are refused while the emergency halt is on."""
+    with EXEC_LOCK:
+        if action.get("type") == "open" and _HALT.is_set():
+            return {"ok": False, "why": "the emergency stop is active: no new positions until trading is switched on again"}
+        return _execute(action)
+
+
+def _execute(action):
     tc = load_tc()
     try:
         sp, fu, broker = clients()
@@ -363,6 +393,8 @@ def execute(action):
             if kind == "modify":
                 if not pos:
                     return {"ok": False, "why": f"no open {sym} perp position to modify"}
+                if not action.get("stop"):                   # the old stop is replaced: never leave none
+                    return {"ok": False, "why": NEED_STOP}
                 side = "long" if float(pos[0]["positionAmt"]) > 0 else "short"
                 bad = check_levels(side, price, action.get("stop"), action.get("target"), 1, "spot")
                 liqp, stop = float(pos[0].get("liquidationPrice") or 0), action.get("stop")
@@ -460,6 +492,8 @@ def execute(action):
             if kind == "modify":
                 if have * price < f["min_notional"]:
                     return {"ok": False, "why": f"no {base} position to protect"}
+                if not action.get("stop"):                   # all spot orders are replaced: never leave no stop
+                    return {"ok": False, "why": NEED_STOP}
                 bad = check_levels("long", price, action.get("stop"), action.get("target"), 1, "spot")
                 if bad:
                     return {"ok": False, "why": "; ".join(bad) + " (nothing changed)"}

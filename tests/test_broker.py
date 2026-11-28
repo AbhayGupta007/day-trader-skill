@@ -100,6 +100,37 @@ class Broker(unittest.TestCase):
         want = hmac.new(secret.encode(), qs.encode(), hashlib.sha256).hexdigest()
         self.assertEqual(len(want), 64)
 
+    def test_entry_without_its_stop_is_closed_again(self):
+        calls, flat = [], []
+
+        class FakeBinance:
+            def __init__(self, cfg, market):
+                pass
+
+            def call(self, method, path, params):
+                calls.append(params.get("type"))
+                if params.get("type") == "STOP_MARKET":
+                    raise ConnectionError("network dropped")          # not a Binance error: still caught
+                return {"status": "FILLED", "orderId": 1}
+
+        o = {"symbol": "SOLUSDT", "market": "perp", "fingerprint": "f", "side": "long", "qty": 1, "entry": 100,
+             "stop": 95, "target": 110, "binance": [
+                 {"step": "entry", "method": "POST", "path": "/fapi/v1/order", "params": {"type": "MARKET"}},
+                 {"step": "stop-loss", "method": "POST", "path": "/fapi/v1/algoOrder", "params": {"type": "STOP_MARKET"}}]}
+        saved = (bk.Binance, bk.pretrade_check, bk.flatten, tc.filters, tc.price)
+        try:
+            bk.Binance, bk.pretrade_check = FakeBinance, (lambda *a: None)
+            bk.flatten = lambda sym, cfg, market: flat.append(sym)
+            tc.filters = lambda *a, **k: {"tick": 0.01, "step": 0.01, "min_qty": 0.01, "min_notional": 5}
+            tc.price = lambda *a, **k: 100.0
+            self.assertEqual(bk.place(o, dict(tc.DEFAULT_CONFIG, mode="demo"), 0), 1)
+            self.assertEqual(flat, ["SOLUSDT"])                            # the fail-safe closed it
+            flat.clear()
+            bk.place(o, dict(tc.DEFAULT_CONFIG, mode="demo", flatten_if_unprotected=False), 0)
+            self.assertEqual(flat, [])                                     # the owner can turn it off
+        finally:
+            bk.Binance, bk.pretrade_check, bk.flatten, tc.filters, tc.price = saved
+
 
 if __name__ == "__main__":
     unittest.main()

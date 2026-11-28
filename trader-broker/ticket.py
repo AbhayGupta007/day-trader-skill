@@ -256,16 +256,30 @@ def place(o, cfg, i):
             params["newOrderRespType"] = "FULL" if o["market"] == "spot" else "RESULT"
         try:
             res = bx.call(r["method"], r["path"], params)
-        except BinanceError as e:
-            if step == "margin mode" and e.code == -4046:          # already isolated
+        except Exception as e:  # noqa: BLE001 - a Binance refusal or a network failure
+            if isinstance(e, BinanceError) and step == "margin mode" and e.code == -4046:   # already isolated
                 res = {"msg": "already ISOLATED"}
             else:
                 log_event({"event": "failed", "fingerprint": o["fingerprint"], "step": step, "error": str(e),
                            "symbol": o["symbol"], "mode": cfg["mode"]})
                 print(f"  FAILED at {step}: {e}")
-                if step in ("stop-loss", "take-profit", "exits (after the entry fills)"):
-                    print("  !! The entry is IN but its protection is not. Fix it now:"
-                          f" ticket.py protect --index {i}  or  ticket.py flatten --symbol {o['symbol']} --reply yes")
+                if step in ("stop-loss", "exits (after the entry fills)"):
+                    # the entry is in without a stop: close it again unless the owner turned this off
+                    if cfg.get("flatten_if_unprotected", True):
+                        print("  !! The entry is IN but its STOP is not. Closing the position again (fail-safe) ...")
+                        try:
+                            flatten(o["symbol"], cfg, o["market"])
+                            log_event({"event": "flattened_unprotected", "fingerprint": o["fingerprint"],
+                                       "symbol": o["symbol"], "mode": cfg["mode"]})
+                        except Exception as e2:  # noqa: BLE001
+                            print(f"  !! CLOSING FAILED TOO ({e2}). The position has NO STOP: close it now in the "
+                                  f"Binance app, or run: ticket.py flatten --symbol {o['symbol']} --reply yes")
+                    else:
+                        print("  !! The entry is IN but its stop is not. Fix it now:"
+                              f" ticket.py protect --index {i}  or  ticket.py flatten --symbol {o['symbol']} --reply yes")
+                elif step == "take-profit":
+                    print("  The stop is in place but the target is not: the position is protected. Add a target with"
+                          " your next ticket, or close it by hand at your target.")
                 return 1
         sent.append((step, res))
         print(f"  {step}: OK {short(res)}")

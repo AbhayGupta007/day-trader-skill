@@ -12,7 +12,7 @@ def test_guard_pro_profile_allows_free_trading_on_demo_only():
     assert guard.check_pro(big, ctx, lim) == (True, [])
     assert not guard.check_pro(big, dict(ctx, mode="live"), lim)[0]                 # never live
     assert not guard.check_pro(dict(big, market="spot"), ctx, lim)[0]                # spot cannot short
-    assert guard.check_pro({"action": "close", "market": "perp", "symbol": "X"}, dict(ctx, mode="live"), lim)[0] is False
+    assert guard.check_pro({"action": "close", "market": "perp", "symbol": "X"}, dict(ctx, mode="live"), lim)[0]  # exits always
     tight = {"pro_trader": dict(lim["pro_trader"], max_leverage=3, require_stop=True)}
     ok, why = guard.check_pro(big, ctx, tight)
     assert not ok and len(why) == 2                                                   # numbers in the profile are enforced

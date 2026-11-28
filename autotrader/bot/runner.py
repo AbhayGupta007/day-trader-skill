@@ -10,12 +10,14 @@ designed the strategies). Runs inside the dashboard engine every ~10 seconds.
   - it never touches a coin that already has a position or resting entry (Claude's or another strategy's)
   - the decay monitor (decay.py) halves a strategy's size or pauses it when its live trades fall clearly below
     its backtest; it is checked after every closed trade
+  - every entry passes the owner's locked guard (guard.check_pro), like Claude's own trades
   - the owner's limits: master switch, max open positions, daily loss stop for all strategies together
   - it trades only while the owner's trading permission is ON
 Trades are recorded in trader/pro/bots/strategies/ and scored per strategy by the same ledger (Binance fills).
 """
 
 import json
+import math
 import os
 
 from . import controls, decay, ledger, strategies
@@ -41,11 +43,17 @@ def save_state(tc, st):
     tc.write_json(os.path.join(folder(tc), "state.json"), st)
 
 
+ROUND_TRIP_COST = 2 * (0.05 + 0.02) / 100      # fee + slippage per side, as in the backtest
+MARGIN_SHARE = 0.2                              # aim to tie up at most this share of equity per position
+
+
 def size(equity, risk_pct, entry, stop, max_leverage):
-    """Margin and leverage so that a stop-out loses risk_pct of equity. Returns (margin_usdt, leverage, qty)."""
-    qty = equity * risk_pct / 100 / abs(entry - stop)
-    lev = max(1, int(max_leverage))
-    return round(qty * entry / lev, 2), lev, qty
+    """Quantity so that a stop-out INCLUDING fees and slippage loses risk_pct of equity, with the lowest leverage
+    that keeps the margin under MARGIN_SHARE of equity (never above the owner's max). Returns (margin, leverage, qty)."""
+    qty = equity * risk_pct / 100 / (abs(entry - stop) + entry * ROUND_TRIP_COST)
+    notional = qty * entry
+    lev = min(max(1, int(max_leverage)), max(1, math.ceil(notional / (equity * MARGIN_SHARE))))
+    return round(notional / lev, 2), lev, qty
 
 
 def today_result(tc, day, unrealized=0.0):
@@ -140,9 +148,20 @@ class Runner:
                 factor = ((strategies.registry(tc).get(name) or {}).get("health") or {}).get("size_factor", 1.0)
                 risk = round(min(e.get("risk_pct") or 0.1, lim["max_risk_pct"]) * factor, 4)
                 margin, lev, _ = size(equity, risk, sig["close"], sig["stop"], lim["max_leverage"])
+                from .pro import permission
+                if not permission(tc).get("trading") or not controls.load(tc)["strategies"]["enabled"]:
+                    break                                 # switched off while this cycle was running
+                act = {"type": "open", "symbol": sym, "market": "perp", "side": sig["side"], "margin_usdt": margin,
+                       "leverage": lev, "stop": sig["stop"], "target": sig["target"]}
+                from . import guard
+                from .pro import guard_ctx
+                from .pro_exec import snapshot
+                ok, why = guard.check_pro({**act, "action": "open"}, guard_ctx(tc, snapshot(), act))
+                if not ok:                                    # the owner's locked limits apply to strategies too
+                    self.event("error", f"strategy {name}: {sym} {sig['side']} refused by the guard: {'; '.join(why)}")
+                    continue
                 ts = tc.now_ms()
-                r = execute({"type": "open", "symbol": sym, "market": "perp", "side": sig["side"], "margin_usdt": margin,
-                             "leverage": lev, "stop": sig["stop"], "target": sig["target"]})
+                r = execute(act)
                 if not r.get("ok"):
                     self.event("error", f"strategy {name}: {sym} {sig['side']} refused: {r.get('why')}")
                     continue

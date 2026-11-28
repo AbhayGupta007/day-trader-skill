@@ -12,6 +12,11 @@ Files: trader/pro/strategies/<name>.py (Claude writes them), registry.json (stat
 cache/ (downloaded bars). The strategy file format is described in strategy_sandbox.py; it always runs in a
 separate restricted process.
 
+Hidden holdout: the most recent 20% of each coin's history is never given to Claude's backtests. At deployment the
+tool tests the strategy on it and tells Claude only pass or fail (the numbers go to strategies/holdout/, which
+Claude cannot read; the owner sees them on the dashboard). At most 3 holdout checks per strategy, and code that
+failed once can never be checked again, under any name: Claude cannot tune a strategy to the hidden data.
+
 Deployment gate (the owner's, not changeable by Claude): the latest backtest of the CURRENT file must show
   >= 60 trades, average >= +0.05R after costs, profit factor >= 1.15, beating >= 90% of the same trades placed at
   random times, a positive out-of-sample average (last 30% of the data, >= 15 trades) and a positive average on at
@@ -37,6 +42,9 @@ SANDBOX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "strategy_san
 NAME_RE = re.compile(r"^[a-z][a-z0-9_]{2,40}$")
 TF_MS = {"1m": 60_000, "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}
 HISTORY_DAYS = {"1m": 30, "5m": 120, "15m": 365, "1h": 1095, "4h": 1825, "1d": 2190}
+HOLDOUT_SHARE = 0.2          # the most recent 20% of each coin's history: never shown to Claude
+HOLDOUT_GATE = {"min_trades": 10, "min_avg_r": 0.0, "min_profit_factor": 1.0}
+MAX_HOLDOUT_CHECKS = 3       # per strategy; code that failed it once can never be checked again
 GATE = {"min_trades": 60, "min_avg_r": 0.05, "min_profit_factor": 1.15, "min_beats_random_pct": 90,
         "min_oos_trades": 15, "min_oos_avg_r": 0.0, "min_coins_positive_share": 0.5}
 SAFE_ENV = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR") if k in os.environ}
@@ -210,10 +218,59 @@ def backtest(tc, name, coins=None, days=None):
     days = min(days or HISTORY_DAYS[meta["TIMEFRAME"]], HISTORY_DAYS[meta["TIMEFRAME"]])
     p = path_of(tc, name)
     h = file_hash(p)
-    data = as_data({s: bars(tc, s, meta["TIMEFRAME"], days) for s in coins})
+    rows = {s: bars(tc, s, meta["TIMEFRAME"], days) for s in coins}
+    cut = holdout_cut(rows)
+    data = as_data({s: [r for r in v if r["t"] < cut] for s, v in rows.items()})   # the hidden holdout is left out
     r = run_sandbox("backtest", p, data)
+    if r.get("ok"):
+        r["result"]["research_until"] = cut
     with registry_lock(tc):
         return _record_backtest(tc, name, meta, coins, days, h, r)
+
+
+def holdout_cut(rows_by_coin):
+    """The time from which the data is the hidden holdout: the last HOLDOUT_SHARE of the common history."""
+    starts = [v[0]["t"] for v in rows_by_coin.values() if v]
+    ends = [v[-1]["t"] for v in rows_by_coin.values() if v]
+    if not starts:
+        return 0
+    first, last = max(starts), min(ends)
+    return int(last - HOLDOUT_SHARE * (last - first))
+
+
+def holdout_gate(result):
+    t = result.get("total", {})
+    bad = []
+    if t.get("trades", 0) < HOLDOUT_GATE["min_trades"]:
+        bad.append("too few trades")
+    if (t.get("avg_r") if t.get("avg_r") is not None else -9) <= HOLDOUT_GATE["min_avg_r"]:
+        bad.append("not profitable after costs")
+    if (t.get("profit_factor") or 0) < HOLDOUT_GATE["min_profit_factor"]:
+        bad.append("profit factor under 1")
+    return bad
+
+
+def _holdout_file(tc):
+    return os.path.join(sdir(tc), "holdout", "results.json")       # Claude has no read access to this folder
+
+
+def run_holdout(tc, name, e, p):
+    """Backtest on the hidden holdout only (the bars before it warm the indicators up). Returns (passed, result)."""
+    from .strategy_sandbox import live_window
+    tf = e["timeframe"]
+    rows = {s: bars(tc, s, tf, HISTORY_DAYS[tf]) for s in e["coins"]}
+    cut = holdout_cut(rows)
+    warm = live_window(e.get("lookback") or 300) * strategies_tf_ms(tf)
+    data = as_data({s: [r for r in v if r["t"] >= cut - warm] for s, v in rows.items()})
+    data["count_from"] = cut
+    r = run_sandbox("backtest", p, data)
+    if not r.get("ok"):
+        return False, {"error": r.get("error")}
+    return not holdout_gate(r["result"]), {**r["result"], "holdout_from": cut, "failures": holdout_gate(r["result"])}
+
+
+def strategies_tf_ms(tf):
+    return TF_MS[tf]
 
 
 def _record_backtest(tc, name, meta, coins, days, h, r):
@@ -240,11 +297,44 @@ def _record_backtest(tc, name, meta, coins, days, h, r):
 
 
 def deploy(tc, name, risk, why):
+    """Checks, then the hidden holdout test (outside the lock: it takes a while), then the deployment."""
     with registry_lock(tc):
+        pre = _deploy(tc, name, risk, why, dry_run=True)
+    if not pre.get("ok"):
+        return pre
+    p = path_of(tc, name)
+    h = file_hash(p)
+    e = registry(tc)[name]
+    if e.get("holdout_passed_hash") != h:
+        passed, res = run_holdout(tc, name, e, p)
+        with registry_lock(tc):
+            reg = registry(tc)
+            x = reg[name]
+            x["holdout_checks"] = x.get("holdout_checks", 0) + 1
+            if passed:
+                x["holdout_passed_hash"] = h
+            else:
+                x.setdefault("holdout_failed_hashes", []).append(h)
+            save_registry(tc, reg)
+            hf = _holdout_file(tc)
+            os.makedirs(os.path.dirname(hf), exist_ok=True)
+            log = tc.read_json(hf, None) or {}
+            log.setdefault(name, []).append({"ts": tc.now_ms(), "hash": h, "passed": passed, "result": res})
+            tc.write_json(hf, log)
+        _event(tc, f"strategy {name}: hidden holdout test {'PASSED' if passed else 'FAILED'} "
+                   f"(check {x['holdout_checks']} of {MAX_HOLDOUT_CHECKS})")
+        if not passed:
+            return {"ok": False, "why": f"it FAILED the hidden holdout test (the most recent {int(HOLDOUT_SHARE * 100)}% of "
+                                        f"the data, which you never see; details stay hidden so it stays unseen). "
+                                        f"Holdout checks used: {x['holdout_checks']} of {MAX_HOLDOUT_CHECKS}. This code "
+                                        "can never be checked again: change the idea, not just the numbers."}
+    with registry_lock(tc):
+        if file_hash(p) != h:
+            return {"ok": False, "why": "the file changed during the deployment: backtest it again"}
         return _deploy(tc, name, risk, why)
 
 
-def _deploy(tc, name, risk, why):
+def _deploy(tc, name, risk, why, dry_run=False):
     p = path_of(tc, name)
     reg = registry(tc)
     e = reg.get(name)
@@ -264,6 +354,19 @@ def _deploy(tc, name, risk, why):
                                     "retire one first"}
     if not why or len(why.strip()) < 10:
         return {"ok": False, "why": "say why you deploy it (--why)"}
+    h = e["backtest"]["hash"]
+    if e.get("holdout_passed_hash") != h:
+        failed = {x for v in reg.values() for x in v.get("holdout_failed_hashes", [])}
+        if h in failed:
+            return {"ok": False, "why": "this exact code already failed the hidden holdout test (here or under another "
+                                        "name): change the idea"}
+        if e.get("holdout_checks", 0) >= MAX_HOLDOUT_CHECKS:
+            return {"ok": False, "why": f"{name} has used all {MAX_HOLDOUT_CHECKS} hidden holdout checks: write a new "
+                                        "strategy with a different idea"}
+        if not dry_run:
+            return {"ok": False, "why": "it has not passed the hidden holdout test yet"}
+    if dry_run:
+        return {"ok": True}
     risk = min(max(float(risk), 0.02), lim["max_risk_pct"])
     e.update(status="live", deployed_hash=e["backtest"]["hash"], risk_pct=risk, deployed_at=tc.now_ms(),
              deploy_why=why.strip()[:500])
@@ -334,6 +437,8 @@ def view(tc):
                     "description": e.get("description"), "timeframe": e.get("timeframe"), "coins": e.get("coins"),
                     "risk_pct": e.get("risk_pct"), "deploy_why": e.get("deploy_why"), "retire_why": e.get("retire_why"),
                     "health": e.get("health"), "backtests_run": e.get("backtests_run", 0),
+                    "holdout": {"checks": e.get("holdout_checks", 0), "max": MAX_HOLDOUT_CHECKS,
+                                "passed": e.get("holdout_passed_hash") == file_hash(p) if e.get("holdout_passed_hash") else False},
                     "deployed_at": e.get("deployed_at"), "last_error": e.get("last_error"),
                     "backtest": {"ts": bt.get("ts"), "total": (bt.get("result") or {}).get("total"),
                                  "out_of_sample": (bt.get("result") or {}).get("out_of_sample"),

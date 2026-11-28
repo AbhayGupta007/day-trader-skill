@@ -16,6 +16,13 @@ def tc(tmp_path, monkeypatch):
     return load_tc()
 
 
+@pytest.fixture(autouse=True)
+def _holdout_passes(monkeypatch):
+    """Deploying runs the hidden holdout test on real data; tests use a passing fake unless they replace it."""
+    from autotrader.bot import strategies as _s
+    monkeypatch.setattr(_s, "run_holdout", lambda tc, name, e, p: (True, {"total": {"trades": 20}}))
+
+
 GOOD = '''
 import numpy as np
 from autotrader.indicators import ema
@@ -152,6 +159,50 @@ def test_deploy_needs_a_passing_backtest_of_the_current_file(tc):
     assert "changed" in strategies.view(tc)[0]["status"]
 
 
+def test_backtests_never_see_the_hidden_holdout(tc, monkeypatch):
+    write(tc, "seventh_bar", GOOD)
+    rows = data(1000)
+    monkeypatch.setattr(strategies, "bars", lambda tc, s, tf, days, now=None: rows)
+    seen = {}
+    real = strategies.run_sandbox
+    def spy(mode, p, d=None, timeout=960):
+        if d:
+            seen["last_t"] = max(d["coins"]["BTCUSDT"]["t"])
+        return real(mode, p, d, timeout)
+    monkeypatch.setattr(strategies, "run_sandbox", spy)
+    r = strategies.backtest(tc, "seventh_bar")
+    cut = strategies.holdout_cut({"BTCUSDT": rows})
+    assert r["ok"] and seen["last_t"] < cut and r["result"]["research_until"] == cut
+    assert cut == rows[-1]["t"] - 0.2 * (rows[-1]["t"] - rows[0]["t"])
+
+
+def test_holdout_result_is_hidden_and_checks_are_limited(tc, monkeypatch):
+    write(tc, "seventh_bar", GOOD)
+    _fake_backtest(tc, "seventh_bar")
+    monkeypatch.setattr(strategies, "run_holdout", lambda tc, n, e, p: (False, {"total": {"trades": 30, "avg_r": -0.2}}))
+    r = strategies.deploy(tc, "seventh_bar", 0.2, "passes the gate on BTC")
+    assert not r["ok"] and "FAILED the hidden holdout" in r["why"] and "-0.2" not in r["why"]   # no numbers
+    e = strategies.registry(tc)["seventh_bar"]
+    assert e["holdout_checks"] == 1 and "-0.2" not in json.dumps(e)            # nothing in what Claude can read
+    assert json.load(open(strategies._holdout_file(tc)))["seventh_bar"][0]["result"]["total"]["avg_r"] == -0.2
+    assert "already failed" in strategies.deploy(tc, "seventh_bar", 0.2, "same code, try again")["why"]
+    write(tc, "copycat", GOOD)                                                   # same code under a new name
+    open(strategies.path_of(tc, "copycat"), "w").write(open(strategies.path_of(tc, "seventh_bar")).read())
+    _fake_backtest(tc, "copycat")
+    assert "already failed" in strategies.deploy(tc, "copycat", 0.2, "a new name for it")["why"]
+    def rebacktest():                                                            # keep the record, new hash
+        reg = strategies.registry(tc)
+        reg["seventh_bar"]["backtest"]["hash"] = strategies.file_hash(strategies.path_of(tc, "seventh_bar"))
+        strategies.save_registry(tc, reg)
+    for k in range(2):                                                           # two more real changes
+        open(strategies.path_of(tc, "seventh_bar"), "a").write(f"\n# change {k}\n")
+        rebacktest()
+        strategies.deploy(tc, "seventh_bar", 0.2, "changed the idea a bit")
+    open(strategies.path_of(tc, "seventh_bar"), "a").write("\n# change 3\n")
+    rebacktest()
+    assert "all 3 hidden holdout checks" in strategies.deploy(tc, "seventh_bar", 0.2, "one more go")["why"]
+
+
 def test_owner_pause_and_live_limit(tc):
     for n in ("aaa", "bbb"):
         write(tc, n, GOOD)
@@ -171,6 +222,10 @@ def run(tc, monkeypatch):
     _fake_backtest(tc, "seventh_bar")
     strategies.deploy(tc, "seventh_bar", 0.2, "passes the gate on BTC")
     sent, events, held = [], [], {}
+    pro.set_permission(tc, trading=True)
+    monkeypatch.setattr("autotrader.bot.pro_exec.snapshot", lambda *a, **k: {
+        "equity_usdt": 10_000, "perp": {"positions": [], "unrealized_pnl": 0}, "spot": {"holdings": []}})
+    monkeypatch.setattr(tc, "price", lambda *a, **k: 100.0)
     monkeypatch.setattr(runner.Runner, "positions", lambda self: dict(held))
     monkeypatch.setattr(runner, "execute", lambda a: sent.append(a) or {"ok": True, "did": "done"})
     monkeypatch.setattr(ledger, "update", lambda *a, **k: [])
@@ -184,8 +239,9 @@ def test_runner_trades_live_strategies_with_the_owners_limits(tc, run):
     bot.step(10_000, False, now=10 * 3_600_000)
     assert sent == []                                                          # trading OFF
     st = bot.step(10_000, True, now=10 * 3_600_000)
-    assert len(sent) == 1 and sent[0]["stop"] == 99.0 and sent[0]["leverage"] == 5
-    assert abs(sent[0]["margin_usdt"] * 5 / 100 * (100 - 99) - 10_000 * 0.2 / 100) < 0.05      # 0.2% risk
+    assert len(sent) == 1 and sent[0]["stop"] == 99.0 and sent[0]["leverage"] == 1     # lowest leverage needed
+    qty = sent[0]["margin_usdt"] * sent[0]["leverage"] / 100
+    assert abs(qty * ((100 - 99) + 100 * runner.ROUND_TRIP_COST) - 10_000 * 0.2 / 100) < 0.05   # 0.2% incl. costs
     t = st["open"]["BTCUSDT"]
     assert t["setup_type"] == "seventh_bar" and t["deadline"] == t["ts"] + 10 * 3_600_000
     held["BTCUSDT"] = {"unRealizedProfit": "0"}
@@ -194,6 +250,20 @@ def test_runner_trades_live_strategies_with_the_owners_limits(tc, run):
     assert sent == []                                                          # coin busy: no second trade
     bot.step(10_000, True, now=t["deadline"] + 1)
     assert sent[0]["type"] == "close"                                          # time limit
+
+
+def test_runner_stops_when_trading_is_switched_off_mid_cycle(tc, run):
+    bot, sent, _, _ = run
+    pro.set_permission(tc, trading=False)
+    bot.step(10_000, True, now=10 * 3_600_000)          # the caller still thinks trading is on
+    assert sent == []
+
+
+def test_size_uses_the_lowest_leverage_and_counts_costs():
+    margin, lev, qty = runner.size(10_000, 0.25, 100.0, 99.5, 5)      # tight stop: big position
+    assert qty * (0.5 + 100 * runner.ROUND_TRIP_COST) == pytest.approx(25.0)
+    assert lev == 2 and margin <= 10_000 * runner.MARGIN_SHARE                   # 2x is enough, not the max 5x
+    assert runner.size(10_000, 0.25, 100.0, 90.0, 5)[1] == 1                     # wide stop: 1x
 
 
 def test_runner_switch_and_daily_stop(tc, run, monkeypatch):

@@ -17,6 +17,13 @@ def tc(tmp_path, monkeypatch):
     return load_tc()
 
 
+@pytest.fixture(autouse=True)
+def _holdout_passes(monkeypatch):
+    """Deploying runs the hidden holdout test on real data; tests use a passing fake unless they replace it."""
+    from autotrader.bot import strategies as _s
+    monkeypatch.setattr(_s, "run_holdout", lambda tc, name, e, p: (True, {"total": {"trades": 20}}))
+
+
 # ---------------------------------------------------------------- assess (pure)
 
 def test_too_early_to_judge():
@@ -89,13 +96,18 @@ def test_runner_trades_half_size_when_reduced(tc, monkeypatch):
     strategies.save_registry(tc, reg)
     monkeypatch.setattr(decay, "check", lambda *a, **k: {"seventh_bar": {"state": "reduced", "size_factor": 0.5}})
     sent = []
+    pro.set_permission(tc, trading=True)
+    monkeypatch.setattr("autotrader.bot.pro_exec.snapshot", lambda *a, **k: {
+        "equity_usdt": 10_000, "perp": {"positions": [], "unrealized_pnl": 0}, "spot": {"holdings": []}})
+    monkeypatch.setattr(tc, "price", lambda *a, **k: 100.0)
     monkeypatch.setattr(runner.Runner, "positions", lambda self: {})
     monkeypatch.setattr(runner, "execute", lambda a: sent.append(a) or {"ok": True, "did": "done"})
     sig = {"BTCUSDT": {"side": "long", "stop": 99.0, "target": 102.0, "why": "t", "close": 100.0, "bar_t": 0}}
     monkeypatch.setattr(runner.Runner, "signals", lambda self, *a: {"ok": True, "signals": sig})
     st = runner.Runner(tc, lambda k, t: None).step(10_000, True, now=10 * 3_600_000)
     assert st["open"]["BTCUSDT"]["risk_pct"] == 0.1                              # 0.2% halved
-    assert abs(sent[0]["margin_usdt"] * 5 / 100 - 10.0) < 0.05                   # loses 10 USDT (0.1%) at the stop
+    qty = sent[0]["margin_usdt"] * sent[0]["leverage"] / 100
+    assert abs(qty * (1 + 100 * runner.ROUND_TRIP_COST) - 10.0) < 0.05        # loses 10 USDT (0.1%) at the stop
 
 
 # ---------------------------------------------------------------- lessons with evidence

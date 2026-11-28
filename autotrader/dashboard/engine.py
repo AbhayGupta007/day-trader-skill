@@ -277,22 +277,30 @@ class Engine:
             self.stop.wait(5)
 
     # ------------------------------------------------------------ Claude
+    def _claim(self, what):
+        """Atomically mark Claude busy; False if a session or review is already running."""
+        with self.lock:
+            if self.data.get("claude_busy"):
+                return False
+            self.data["claude_busy"] = True
+            self.data["busy_with"] = what
+            self.data["last"]["claude_busy"] = self.tc.now_ms()
+            return True
+
     def run_claude(self, reason):
-        if self.data.get("claude_busy"):
+        if not self._claim("session"):
             return False
-        self.put("claude_busy", True)
         try:
             pro.run_session(reason)
         finally:
             self.put("claude_busy", False)
+            self.put("busy_with", None)
             self.next_due["account"] = 0
         return True
 
     def run_review(self, reason):
-        if self.data.get("claude_busy"):
+        if not self._claim("review"):
             return False
-        self.put("claude_busy", True)
-        self.put("busy_with", "review")
         try:
             review.run_review(reason)
         finally:
@@ -378,7 +386,14 @@ class Engine:
 
     # ------------------------------------------------------------ controls
     def emergency_stop(self):
-        """Trading OFF, cancel stops/targets and close every position at market."""
+        """Trading OFF, cancel stops/targets and close every position at market. Holds the execution lock for the
+        whole stop and halts new risk first, so no order in flight can open a position after it."""
+        from ..bot.pro_exec import EXEC_LOCK, halt_new_risk
+        with EXEC_LOCK:
+            halt_new_risk()
+            return self._emergency_stop()
+
+    def _emergency_stop(self):
         tc = self.tc
         pro.set_permission(tc, trading=False, manage_open=False)
         from ..bot import pending
@@ -395,7 +410,19 @@ class Engine:
         for h in acct.get("spot", {}).get("holdings", []):
             if h["value_usdt"] >= 5:
                 done.append(execute({"type": "close", "symbol": h["asset"] + "USDT", "market": "spot", "by": "owner (emergency stop)"}))
-        pro.event(tc, "emergency", f"EMERGENCY STOP: trading OFF, closed {len(done)} positions",
+        ok = [r for r in done if r.get("ok")]
+        failed = [r for r in done if not r.get("ok")]
+        left = []
+        try:                                             # confirm on Binance what is still open
+            after = snapshot()
+            left = [p["symbol"] for p in after.get("perp", {}).get("positions", [])]
+            left += [h["asset"] for h in after.get("spot", {}).get("holdings", []) if h["value_usdt"] >= 5]
+        except Exception as e:  # noqa: BLE001
+            left = [f"(could not re-check the account: {e})"]
+        pro.event(tc, "emergency" if not (failed or left) else "error",
+                  f"EMERGENCY STOP: trading OFF, closed {len(ok)} of {len(done)} positions"
+                  + (f"; STILL OPEN on Binance: {', '.join(left)} - close them in the Binance app" if left else
+                     "; nothing left open on Binance"),
                   results=[r.get("did") or r.get("why") for r in done])
         self.next_due["account"] = 0
         return done
